@@ -1,0 +1,81 @@
+// Winkelwagen = een cookie met een JSON-array van ticket-id's.
+// De cookie is httpOnly (JavaScript in de browser kan er niet bij) en
+// 30 minuten geldig; elke wijziging (toevoegen/verwijderen) start die 30 minuten opnieuw.
+import { supabase, controleer } from './supabase.js';
+
+const COOKIE_NAAM = 'winkelwagen';
+const GELDIG_SECONDEN = 30 * 60;
+export const MAX_TICKETS = 10;
+
+const UUID_PATROON = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Is dit een geldige uuid? Voorkomt dat rommel uit een cookie of formulier de database in gaat. */
+export function isUuid(waarde) {
+	return typeof waarde === 'string' && UUID_PATROON.test(waarde);
+}
+
+/** Leest de ticket-id's uit de cookie. Kapotte of ongeldige inhoud wordt genegeerd. */
+export function leesIds(cookies) {
+	const ruw = cookies.get(COOKIE_NAAM);
+	if (!ruw) return [];
+
+	try {
+		const ids = JSON.parse(ruw);
+		if (!Array.isArray(ids)) return [];
+		// Alleen geldige uuid's, en elke id maar één keer.
+		return [...new Set(ids.filter(isUuid))];
+	} catch {
+		return [];
+	}
+}
+
+/** Schrijft de ticket-id's naar de cookie (of verwijdert de cookie als hij leeg is). */
+export function schrijfIds(cookies, ids) {
+	if (ids.length === 0) {
+		cookies.delete(COOKIE_NAAM, { path: '/' });
+		return;
+	}
+
+	cookies.set(COOKIE_NAAM, JSON.stringify(ids), {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		maxAge: GELDIG_SECONDEN
+		// `secure` zet SvelteKit zelf aan, behalve op http://localhost.
+	});
+}
+
+/**
+ * Haalt de tickets uit de winkelwagen op en controleert of ze nog beschikbaar zijn.
+ * Tickets die niet meer bestaan of niet meer 'beschikbaar' zijn, gaan uit de cookie.
+ *
+ * Geeft terug: { tickets, verwijderd }
+ *  - tickets: de geldige tickets (met event-info), in de volgorde waarin ze zijn toegevoegd
+ *  - verwijderd: hoeveel tickets er zojuist uit de winkelwagen zijn gehaald
+ */
+export async function laadWinkelwagen(cookies) {
+	const ids = leesIds(cookies);
+	if (ids.length === 0) return { tickets: [], verwijderd: 0 };
+
+	// Let op: inkoopprijs_cent vragen we bewust NIET op; die mag nooit naar de bezoeker.
+	const rijen = controleer(
+		await supabase
+			.from('tickets')
+			.select('id, type, verkoopprijs_cent, status, event:events (naam, datum, locatie, slug)')
+			.in('id', ids)
+	);
+
+	const tickets = ids
+		.map((id) => rijen.find((ticket) => ticket.id === id))
+		.filter((ticket) => ticket && ticket.status === 'beschikbaar');
+
+	const verwijderd = ids.length - tickets.length;
+	if (verwijderd > 0) {
+		schrijfIds(
+			cookies,
+			tickets.map((ticket) => ticket.id)
+		);
+	}
+
+	return { tickets, verwijderd };
+}

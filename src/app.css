@@ -1,0 +1,245 @@
+/* Globale stijlen. Kleuren en maten staan als variabelen bovenaan, zodat je ze makkelijk aanpast. */
+
+:root {
+	--kleur-achtergrond: #f6f6f3;
+	--kleur-vlak: #ffffff;
+	--kleur-tekst: #1d1d1b;
+	--kleur-zacht: #64645e;
+	--kleur-rand: #dcdcd5;
+	--kleur-accent: #0b6e4f;
+	--kleur-accent-donker: #08533b;
+	--kleur-waarschuwing: #fff4d6;
+	--kleur-fout: #fde4e1;
+	--radius: 8px;
+	--breedte: 760px;
+
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	line-height: 1.5;
+	color: var(--kleur-tekst);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--kleur-achtergrond);
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+
+a {
+	color: var(--kleur-accent);
+}
+
+h1 {
+	margin-top: 0;
+}
+
+.container {
+	width: 100%;
+	max-width: var(--breedte);
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+main.container {
+	flex: 1;
+	padding-top: 32px;
+	padding-bottom: 48px;
+}
+
+/* Header */
+.site-header {
+	background: var(--kleur-vlak);
+	border-bottom: 1px solid var(--kleur-rand);
+}
+
+.header-inhoud {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding-top: 16px;
+	padding-bottom: 16px;
+}
+
+.logo {
+	font-weight: 700;
+	font-size: 1.15rem;
+	color: var(--kleur-tekst);
+	text-decoration: none;
+}
+
+.winkelwagen-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	text-decoration: none;
+	font-weight: 600;
+}
+
+.teller {
+	background: var(--kleur-accent);
+	color: white;
+	border-radius: 999px;
+	padding: 0 8px;
+	font-size: 0.85rem;
+}
+
+/* Footer */
+.site-footer {
+	border-top: 1px solid var(--kleur-rand);
+	background: var(--kleur-vlak);
+	color: var(--kleur-zacht);
+	font-size: 0.9rem;
+}
+
+/* Meldingen */
+.melding {
+	padding: 12px 16px;
+	border-radius: var(--radius);
+}
+
+.melding.waarschuwing {
+	background: var(--kleur-waarschuwing);
+}
+
+.melding.fout {
+	background: var(--kleur-fout);
+}
+
+.details,
+.hint,
+.aantal,
+small {
+	color: var(--kleur-zacht);
+}
+
+.uitverkocht {
+	color: var(--kleur-zacht);
+	font-style: italic;
+}
+
+.prijs {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+/* Eventkaarten op de homepage */
+.kaarten {
+	list-style: none;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+}
+
+.kaart-link {
+	display: block;
+	padding: 16px 20px;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	color: inherit;
+	text-decoration: none;
+}
+
+.kaart-link:hover {
+	border-color: var(--kleur-accent);
+}
+
+.kaart-link h2 {
+	margin: 0 0 4px;
+	font-size: 1.2rem;
+}
+
+.kaart-link p {
+	margin: 0;
+}
+
+/* Ticketlijsten (eventpagina en winkelwagen) */
+.ticketlijst {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+}
+
+.ticketregel {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 16px;
+}
+
+.ticketregel + .ticketregel {
+	border-top: 1px solid var(--kleur-rand);
+}
+
+.ticket-type {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+}
+
+.ticketregel form {
+	margin: 0;
+}
+
+.in-winkelwagen {
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+/* Knoppen */
+button {
+	font: inherit;
+	cursor: pointer;
+	border: 1px solid var(--kleur-accent);
+	background: var(--kleur-accent);
+	color: white;
+	padding: 8px 14px;
+	border-radius: var(--radius);
+	white-space: nowrap;
+}
+
+button:hover {
+	background: var(--kleur-accent-donker);
+}
+
+button.secundair {
+	background: transparent;
+	color: var(--kleur-accent);
+}
+
+button.secundair:hover {
+	background: var(--kleur-achtergrond);
+}
+
+/* Winkelwagen-totaal */
+.totaal {
+	display: flex;
+	justify-content: space-between;
+	padding: 16px;
+	font-size: 1.15rem;
+}
+
+.afrekenen {
+	width: 100%;
+	padding: 12px;
+	font-size: 1.05rem;
+}
+
+/* Smalle schermen: tickets onder elkaar */
+@media (max-width: 520px) {
+	.ticketregel {
+		flex-wrap: wrap;
+	}
+
+	.ticket-type {
+		flex-basis: 100%;
+	}
+}
