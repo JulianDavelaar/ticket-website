@@ -209,7 +209,7 @@
 	color: var(--kleur-urgent);
 }
 
-.orderkaart form {
+.orderkaart .geleverd-formulier {
 	margin: 4px 0 0;
 }
 
@@ -231,7 +231,7 @@
 		grid-column: 1;
 	}
 
-	.orderkaart form {
+	.orderkaart .geleverd-formulier {
 		grid-column: 2;
 		grid-row: 1 / span 4;
 		align-self: center;
@@ -302,7 +302,7 @@
 
 @media (min-width: 640px) {
 	.totalen {
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 	}
 }
 
@@ -345,4 +345,131 @@
 .status-verkocht {
 	background: var(--kleur-achtergrond);
 	color: var(--kleur-zacht);
+}
+
+.admin-melding.waarschuwing {
+	background: var(--kleur-waarschuwing);
+	color: var(--kleur-tekst);
+}
+
+/* Refund: knop + uitklapbare bevestiging (<details>) */
+.refund {
+	font-size: 0.9rem;
+}
+
+.refund summary {
+	cursor: pointer;
+	color: var(--kleur-urgent);
+	font-weight: 600;
+	width: fit-content;
+	padding: 4px 0;
+	list-style-position: inside;
+}
+
+.refund[open] {
+	border: 1px solid var(--kleur-urgent);
+	border-radius: var(--radius);
+	padding: 8px 12px 12px;
+	background: var(--kleur-vlak);
+	min-width: 260px;
+}
+
+.refund form {
+	display: grid;
+	gap: 10px;
+	margin: 8px 0 0;
+}
+
+.refund-bedrag {
+	margin: 0;
+}
+
+.refund fieldset {
+	border: none;
+	padding: 0;
+	margin: 0;
+	display: grid;
+	gap: 8px;
+}
+
+.refund legend {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.refund label {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	cursor: pointer;
+}
+
+.refund label input {
+	margin-top: 3px;
+}
+
+.refund label span {
+	display: grid;
+}
+
+.refund .admin-melding {
+	margin: 0;
+	font-size: 0.85rem;
+}
+
+.knop-refund {
+	background: var(--kleur-urgent);
+	border-color: var(--kleur-urgent);
+	padding: 10px 14px;
+	white-space: normal;
+}
+
+.knop-refund:hover {
+	background: #8f1c13;
+}
+
+.admin td.actie {
+	min-width: 140px;
+}
+
+/* Refund-status (melding bovenaan en kolom in "Terugbetaald") */
+.refund-status {
+	display: inline-block;
+	border-radius: 4px;
+	padding: 1px 6px;
+	font-size: 0.85em;
+}
+
+.refund-ok {
+	background: #e3f4ec;
+	color: var(--kleur-accent-donker);
+}
+
+.refund-bezig {
+	background: #e8eefc;
+	color: #1d3f8f;
+}
+
+.refund-waarschuwing {
+	background: var(--kleur-waarschuwing);
+	color: #7a4b00;
+	font-weight: 600;
+}
+
+.refund-fout {
+	background: var(--kleur-urgent-zacht);
+	color: var(--kleur-urgent);
+	font-weight: 600;
+}
+
+.status-vervallen {
+	background: var(--kleur-urgent-zacht);
+	color: var(--kleur-urgent);
+}
+
+/* Vijf totalen: op een telefoon (2 kolommen) neemt de marge de hele breedte */
+@media (max-width: 639px) {
+	.totalen div:last-child {
+		grid-column: span 2;
+	}
 }

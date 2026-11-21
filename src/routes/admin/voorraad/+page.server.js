@@ -44,6 +44,9 @@ export async function load() {
 			beschikbaar: tel('beschikbaar'),
 			gereserveerd: tel('gereserveerd'),
 			verkocht: tel('verkocht'),
+			vervallen: tel('vervallen'),
+			// Alleen verkochte tickets. Vervallen tickets (refund "niet verkregen")
+			// tellen bewust niet mee.
 			margeVerkochtCent: tickets
 				.filter((ticket) => ticket.status === 'verkocht')
 				.reduce((som, ticket) => som + ticket.margeCent, 0)

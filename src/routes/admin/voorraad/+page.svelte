@@ -30,6 +30,10 @@
 		<dd>{data.totalen.verkocht}</dd>
 	</div>
 	<div>
+		<dt>Vervallen</dt>
+		<dd>{data.totalen.vervallen}</dd>
+	</div>
+	<div>
 		<dt>Marge verkocht</dt>
 		<dd>{formatEuro(data.totalen.margeVerkochtCent)}</dd>
 	</div>

@@ -1,6 +1,8 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { formatEuro, formatDuur, formatKortDatum } from '#lib/format.js';
+	import { refundStatusInfo } from '#lib/refunds.js';
+	import RefundFormulier from '#lib/admin/RefundFormulier.svelte';
 
 	let { data, form } = $props();
 
@@ -20,6 +22,14 @@
 
 {#if form?.melding}
 	<p class="admin-melding fout" role="alert">{form.melding}</p>
+{/if}
+
+{#if data.refundMelding}
+	{@const info = refundStatusInfo(data.refundMelding.status)}
+	<p class="admin-melding refund-{info.soort}" role="status">
+		Order <code>{data.refundMelding.kortId}</code> is terugbetaald. Status bij Mollie:
+		<strong>{info.tekst}</strong>
+	</p>
 {/if}
 
 <!-- 1. Te leveren: het belangrijkste -->
@@ -61,6 +71,7 @@
 					<form
 						method="POST"
 						action="?/geleverd"
+						class="geleverd-formulier"
 						use:enhance={() => {
 							bezigMet = order.id;
 							return async ({ update }) => {
@@ -74,6 +85,8 @@
 							{bezigMet === order.id ? 'Bezig…' : 'Geleverd'}
 						</button>
 					</form>
+
+					<RefundFormulier {order} fout={form?.refundOrderId === order.id ? form.melding : null} />
 				</li>
 			{/each}
 		</ul>
@@ -96,6 +109,7 @@
 						<th>E-mail</th>
 						<th>Tickets</th>
 						<th class="getal">Bedrag</th>
+						<th>Actie</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -106,6 +120,7 @@
 							<td>{order.email}</td>
 							<td>{order.tickets.map((t) => `${t.event} · ${t.type}`).join(', ')}</td>
 							<td class="getal">{formatEuro(order.bedragCent)}</td>
+							<td class="actie"><RefundFormulier {order} fout={form?.refundOrderId === order.id ? form.melding : null} /></td>
 						</tr>
 					{/each}
 				</tbody>
@@ -114,7 +129,48 @@
 	{/if}
 </section>
 
-<!-- 3. Openstaand: alleen ter info -->
+<!-- 3. Terugbetaald: voor de eigen administratie -->
+<section>
+	<h2>Terugbetaald <span class="zacht">(laatste 20)</span></h2>
+
+	{#if data.terugbetaald.length === 0}
+		<p class="leeg">Nog niets terugbetaald.</p>
+	{:else}
+		<div class="tabel-kader">
+			<table>
+				<thead>
+					<tr>
+						<th>Order</th>
+						<th>Terugbetaald</th>
+						<th>E-mail</th>
+						<th class="getal">Bedrag</th>
+						<th>Reden</th>
+						<th>Refund-id</th>
+						<th>Status bij Mollie</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.terugbetaald as order (order.id)}
+						{@const info = refundStatusInfo(order.refundStatus)}
+						<tr>
+							<td><code>{order.kortId}</code></td>
+							<td class="nowrap">
+								{order.terugbetaaldOp ? formatKortDatum(order.terugbetaaldOp) : '–'}
+							</td>
+							<td>{order.email}</td>
+							<td class="getal">{formatEuro(order.bedragCent)}</td>
+							<td>{order.refundReden ?? '–'}</td>
+							<td><code>{order.refundId ?? '–'}</code></td>
+							<td><span class="refund-status refund-{info.soort}">{info.tekst}</span></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
+
+<!-- 4. Openstaand: alleen ter info -->
 <section>
 	<h2>Openstaand <span class="zacht">(ouder dan 30 min, afgebroken betalingen)</span></h2>
 

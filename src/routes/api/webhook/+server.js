@@ -33,16 +33,7 @@ async function verwerkWebhook(request) {
 		return;
 	}
 
-	// 2. De betaling zelf ophalen bij Mollie: dit is de enige bron voor de status
-	let betaling;
-	try {
-		betaling = await mollie.payments.get(paymentId);
-	} catch (fout) {
-		console.warn(`[webhook] ${paymentId}: onbekend bij Mollie of niet op te halen`, fout.message);
-		return;
-	}
-
-	// 3. Order opzoeken via het opgeslagen payment-id
+	// 2. Order opzoeken via het opgeslagen payment-id
 	const order = controleer(
 		await supabase
 			.from('orders')
@@ -56,10 +47,29 @@ async function verwerkWebhook(request) {
 		return;
 	}
 
+	// 3. Terugbetaalde order: NIETS doen.
+	// Mollie roept deze webhook ook aan bij een refund. De betaling blijft dan
+	// op 'paid' staan; zonder deze check zou je kunnen denken dat de order opnieuw
+	// verwerkt moet worden. (De databasefuncties weigeren dat ook al, omdat ze
+	// alleen 'open' orders aanpassen, maar we stoppen hier expliciet.)
+	if (order.status === 'terugbetaald') {
+		console.log(`[webhook] ${paymentId} (order ${order.id}): order is terugbetaald, niets gedaan`);
+		return;
+	}
+
+	// 4. De betaling zelf ophalen bij Mollie: dit is de enige bron voor de status
+	let betaling;
+	try {
+		betaling = await mollie.payments.get(paymentId);
+	} catch (fout) {
+		console.warn(`[webhook] ${paymentId}: onbekend bij Mollie of niet op te halen`, fout.message);
+		return;
+	}
+
 	const log = (tekst) =>
 		console.log(`[webhook] ${paymentId} (order ${order.id}, Mollie-status ${betaling.status}): ${tekst}`);
 
-	// 4. Handelen op basis van de status bij Mollie.
+	// 5. Handelen op basis van de status bij Mollie.
 	// (Idempotentie zit in de databasefuncties: die doen niets als de order al verwerkt is.)
 	switch (betaling.status) {
 		case 'paid': {

@@ -5,6 +5,7 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 1:** events en tickets tonen, winkelwagen.
 - **Fase 2:** afrekenen via Mollie, **alleen in testmodus**.
 - **Fase 3:** admin met werklijst ("te leveren") en voorraad, achter een wachtwoord.
+- **Fase 4:** volledige refunds vanuit de admin, via Mollie.
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, plain CSS.
 
@@ -18,9 +19,11 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
       voor reserveren en betalen.
    3. [`supabase/fase3.sql`](supabase/fase3.sql): de kolommen `betaald_op` en `geleverd_op` voor de
       werklijst. Dit bestand vervangt ook `verwerk_betaald()` uit fase 2.
+   4. [`supabase/fase4.sql`](supabase/fase4.sql): refund-velden, de status `vervallen` en de
+      functie `verwerk_refund()`.
 
-   Fase 2 en 3 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan daarna
-   ook `fase3.sql` weer uit.
+   Fase 2 tot en met 4 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
+   daarna ook `fase3.sql` weer uit.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
 4. **Installeren en starten:**
@@ -125,6 +128,7 @@ Open de checkout-URL die het script toont, kies een bank en dan een status.
 supabase/schema.sql                 Fase 1: tabellen, RLS, testdata
 supabase/fase2.sql                  Fase 2: tickets.order_id + databasefuncties
 supabase/fase3.sql                  Fase 3: orders.betaald_op / geleverd_op
+supabase/fase4.sql                  Fase 4: refund-velden, status 'vervallen', verwerk_refund()
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 Beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/supabase.js          Supabase-client + controleer()
@@ -132,6 +136,9 @@ src/lib/server/winkelwagen.js       Cookie lezen/schrijven en valideren
 src/lib/server/mollie.js            Mollie-client + centNaarMollieBedrag()
 src/lib/server/reserveringen.js     Wrappers om de databasefuncties, o.a. releaseExpiredReservations()
 src/lib/server/admin-sessie.js      Admin-wachtwoord controleren, ondertekende sessie-cookie
+src/lib/server/refunds.js           betaalOrderTerug() en refund-statussen ophalen bij Mollie
+src/lib/refunds.js                  Teksten voor refund-redenen en -statussen
+src/lib/admin/RefundFormulier.svelte  Knop "Terugbetalen" met bevestiging
 src/lib/format.js                   formatEuro, formatDatum, formatDuur, formatKortDatum
 
 src/routes/+layout.svelte           Root: alleen CSS en favicon
@@ -144,7 +151,7 @@ src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
 src/routes/admin/                   De admin, met eigen layout (admin.css)
   login/+page.*                       /admin/login       inloggen
   uitloggen/+server.js                POST /admin/uitloggen
-  +page.*                             /admin             werklijst + action "geleverd"
+  +page.*                             /admin             werklijst + actions "geleverd", "terugbetalen"
   voorraad/+page.*                    /admin/voorraad    alle tickets met marge
 src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
@@ -176,6 +183,10 @@ scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie 
 - **Status alleen van Mollie.** Mollie stuurt alleen een payment-id. De app haalt de betaling
   op met `payments.get(id)` en vertrouwt verder niets uit het verzoek.
 - **Order opzoeken** via `mollie_payment_id`.
+- **Terugbetaalde order: niets doen.** Mollie roept de webhook ook aan bij een refund, en de
+  betaling blijft dan `paid`. Staat de order op `terugbetaald`, dan stopt de webhook direct (nog
+  vóór de Mollie-aanroep). De databasefuncties zouden zo'n order ook niet aanraken, want ze passen
+  alleen `open` orders aan, maar de check staat er expliciet.
 - **Afhandeling per status:**
   - `paid` → `verwerk_betaald()`;
   - `expired`, `failed` of `canceled` → `geef_tickets_vrij()`;
@@ -244,11 +255,69 @@ Leest alleen uit de eigen database:
    - **Geleverd** zet de order op `geleverd` (alleen als hij nog op `betaald` stond) en stuurt je
      terug naar de werklijst. Een refresh herhaalt de actie dus niet.
 2. **Recent geleverd.** De laatste 20.
-3. **Openstaand.** `open` en ouder dan 30 minuten: afgebroken betalingen, alleen ter info.
+3. **Terugbetaald.** De laatste 20, met reden, refund-id en de actuele status bij Mollie (zie
+   hieronder).
+4. **Openstaand.** `open` en ouder dan 30 minuten: afgebroken betalingen, alleen ter info.
+
+Bij elke order in "Te leveren" en "Recent geleverd" staat **Terugbetalen**.
+
+### Terugbetalen
+1. **Bevestigen.** Tik op **Terugbetalen**. Er klapt een blok open met het bedrag en een
+   verplichte reden:
+   - **Ticket niet verkregen** → de tickets worden `vervallen` (niet meer te koop);
+   - **Koper zag ervan af** → de tickets gaan terug op `beschikbaar` (weer te koop).
+
+   Bij een al geleverde order staat er een waarschuwing: de koper heeft het ticket dan al.
+2. **Uitvoeren.** **Bevestig terugbetaling** voert het uit:
+   1. De server controleert de order: `betaald` of `geleverd`, en nog geen refund.
+   2. Mollie maakt een refund van het **volledige** bedrag. Weigert Mollie, dan verandert er
+      niets en zie je Mollie's melding letterlijk.
+   3. In één databasetransactie (`verwerk_refund()`):
+      - refund-id, reden en tijdstip opslaan;
+      - order op `terugbetaald`;
+      - tickets aanpassen. Alleen tickets die echt bij deze order horen worden aangeraakt.
+
+Twee keer snel klikken levert geen dubbele refund op: Mollie krijgt een vaste idempotency key
+(`refund-<order-id>`).
+
+### Status van een refund
+Een refund is bij Mollie niet meteen uitbetaald. De status staat bovenaan na het terugbetalen, en
+live in de sectie "Terugbetaald":
+
+| Status bij Mollie | Wat je ziet | Betekenis |
+|---|---|---|
+| `queued` | **Gele waarschuwing:** "Wacht op saldo – stort geld in het Mollie-dashboard" | Niet genoeg saldo; de koper heeft nog niets |
+| `pending` / `processing` | "Wordt verwerkt" | Onderweg |
+| `refunded` | "Uitbetaald aan de koper" | Klaar |
+| `failed` / `canceled` | **Rood** | Niet uitbetaald; zelf uitzoeken in het Mollie-dashboard |
+
+Lukt het ophalen bij Mollie niet (binnen 5 seconden), dan staat er "status onbekend" en werkt de
+rest van de pagina gewoon.
+
+### Een refund testen in testmodus
+1. **Betaalde testorder maken.** Rond een testbetaling af met de status `paid`, via de gewone
+   flow of met `node --env-file=.env scripts/maak-testbetaling.cjs`. De order staat daarna onder
+   "Te leveren".
+2. **Terugbetalen.** Kies in `/admin` bij die order **Terugbetalen**, kies een reden en bevestig.
+3. **Controleren:**
+   - Bovenaan staat de refund-status. In testmodus blijft een refund op `pending` staan
+     ("Wordt verwerkt"); hij gaat daar niet vanzelf door naar `refunded`.
+   - De order staat onder "Terugbetaald".
+   - In `/admin/voorraad` is het ticket `vervallen` of weer `beschikbaar`.
+4. **In Mollie:** in het Mollie Dashboard (testmodus) → Payments → de betaling zie je de refund.
+   Mollie roept ook de webhook aan; in de log zie je
+   `[webhook] … order is terugbetaald, niets gedaan`.
+5. **Foutpad testen:** betaal een testbetaling eerst rechtstreeks terug in het Mollie Dashboard
+   en probeer het daarna in de admin. Mollie weigert dan ("A duplicate refund has been
+   detected"), je ziet die melding in het refund-blok en bovenaan, en de order blijft `betaald`.
+   Zet zo'n order daarna met de hand op `terugbetaald` (zie [Wat er nog NIET werkt](#wat-er-nog-niet-werkt)).
+6. **`queued`** krijg je in testmodus niet zomaar (testsaldo is geen echt saldo). De weergave
+   kun je bekijken met `/admin?terugbetaald=<order-id>&refundstatus=queued`.
 
 ### Voorraad (`/admin/voorraad`)
 - **Tabel:** alle tickets met inkoop, verkoop, marge en status. Alleen lezen.
-- **Overzicht bovenaan:** de aantallen per status en de totale marge op verkochte tickets.
+- **Overzicht bovenaan:** de aantallen per status (beschikbaar, gereserveerd, verkocht, vervallen)
+  en de totale marge op verkochte tickets. Vervallen tickets tellen niet mee in de marge.
 - **Inkoopprijs:** komt alleen op deze pagina voor, achter de login.
 
 ## Wat er nog NIET werkt
@@ -280,9 +349,23 @@ Leest alleen uit de eigen database:
   de werklijst op **Geleverd**.
 - **"Geleverd" is niet ongedaan te maken** in de admin. Per ongeluk getikt? Zet hem terug via SQL:
   `update orders set status = 'betaald', geleverd_op = null where id = '<order-id>';`
-- **Terugbetalen.** Er is nog geen refund-knop (volgende fase). Terugbetalingen, chargebacks en de
-  status `terugbetaald` lopen niet via de app. Komt er een refund-webhook binnen voor een betaalde
-  order, dan gebeurt er niets.
+- **Alleen volledige refunds** vanuit de admin, geen deelbedragen. Ook bij een order waarvan een
+  ticket niet leverbaar was, betaal je dus alles terug.
+- **Refunds buiten de app om worden niet gezien.** Betaal je terug in het Mollie Dashboard, dan
+  blijft de order in de app `betaald` of `geleverd`. Een refund-webhook verandert niets. Zet de
+  order dan met de hand op `terugbetaald`:
+  `update orders set status = 'terugbetaald', mollie_refund_id = 're_…', refund_reden = 'koper_zag_af', terugbetaald_op = now() where id = '<order-id>';`
+  Zet ook de tickets met de hand op `vervallen` of `beschikbaar`.
+- **Een refund in de wachtrij (`queued`) kun je niet annuleren** vanuit de app; dat kan in het
+  Mollie Dashboard.
+- **Mislukte refund.** Wordt een refund later `failed` of `canceled`, dan staat de order in de app
+  wél op `terugbetaald`. Je ziet het rood in de sectie "Terugbetaald", maar herstellen gaat met
+  de hand (opnieuw terugbetalen in het Mollie Dashboard).
+- **Mollie wel, database niet.** Gaat het bijwerken van de database mis nádat Mollie de refund
+  heeft geaccepteerd, dan zie je een rode melding met het refund-id, en de server logt
+  `[refund] LET OP`. Zet de order dan met de hand op `terugbetaald` (zie de query hierboven).
+  Opnieuw klikken geeft dankzij de idempotency key geen tweede refund.
+- **Chargebacks** (een koper die via de bank terugboekt) worden niet verwerkt.
 - **Admin met één wachtwoord.** Er zijn geen individuele accounts en er wordt niet gelogd wie wat
   deed.
   - Een gestolen cookie blijft tot 7 dagen geldig, tenzij je `ADMIN_SECRET` wijzigt.
@@ -295,7 +378,8 @@ Leest alleen uit de eigen database:
   - logt de server `[webhook] LET OP … Handmatig terugbetalen!`;
   - toont de bedankpagina dat niet alle tickets beschikbaar waren.
 
-  Terugbetalen doe je met de hand in het Mollie Dashboard.
+  Vanuit de admin kun je alleen de hele order terugbetalen. Alleen het ontbrekende deel
+  terugbetalen doe je met de hand in het Mollie Dashboard.
 - **Afhaken bij Mollie toont lang "verwerken".** Klikt een klant op Mollie's betaalpagina terug
   naar de webshop of kiest die geen methode, dan blijft de betaling `open` (zie
   [Testbetalingen](#testbetalingen-doen)). De bedankpagina toont dan "We verwerken je betaling…"
