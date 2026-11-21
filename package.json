@@ -21,6 +21,7 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
+		"@mollie/api-client": "^4.6.0",
 		"@supabase/supabase-js": "^2.119.0"
 	}
 }

@@ -1,105 +1,231 @@
-# Ticketdoorverkoop – fase 1
+# Ticketdoorverkoop
 
-Prototype van een site voor doorverkoop van tickets: events en tickets tonen,
-plus een winkelwagen. **Er zijn nog geen betalingen.**
+Prototype van een site voor doorverkoop van tickets.
 
-Stack: SvelteKit 3 (JavaScript), Supabase, plain CSS.
+- **Fase 1:** events en tickets tonen, winkelwagen.
+- **Fase 2:** afrekenen via Mollie, **alleen in testmodus**.
+
+Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, plain CSS.
 
 ## Starten
 
 Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
 
-1. **Database klaarzetten.** Open in Supabase de **SQL Editor**, plak de inhoud van
-   [`supabase/schema.sql`](supabase/schema.sql) en klik op **Run**. Dat maakt de tabellen
-   aan, zet Row Level Security aan en voegt 3 events en 8 tickets toe als testdata.
-2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul je waarden in
-   (zie hieronder).
-3. **Installeren en starten:**
+1. **Database klaarzetten.** Voer in de Supabase **SQL Editor** na elkaar uit:
+   1. [`supabase/schema.sql`](supabase/schema.sql): tabellen, Row Level Security en testdata (3 events, 8 tickets).
+   2. [`supabase/fase2.sql`](supabase/fase2.sql): de kolom `tickets.order_id` en de databasefuncties
+      voor reserveren en betalen. Dit bestand kun je veilig vaker uitvoeren.
+2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
+3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
+4. **Installeren en starten:**
    ```bash
    npm install
    npm run dev
    ```
-4. Open <http://localhost:5173>.
+5. Open de site via je **tunnel-URL** (of via <http://localhost:5173> als je alleen wilt kijken).
 
-Andere commando's: `npm run build` maakt een productiebuild, `npm run preview` draait die build lokaal.
+Na elke wijziging in `.env` moet je de dev-server herstarten.
 
 ## Omgevingsvariabelen (`.env`)
 
-| Variabele             | Waar te vinden in Supabase                         | Waarvoor                                     |
-| --------------------- | -------------------------------------------------- | -------------------------------------------- |
-| `PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL               | Adres van je database                        |
-| `SUPABASE_SECRET_KEY` | Project Settings → API Keys → Secret key (`sb_secret_…`), of de oude `service_role`-key | Server-side toegang tot de database |
+| Variabele             | Waar te vinden                                                        | Waarvoor                                     |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| `PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL (**zonder** `/rest/v1`) | Adres van je database                        |
+| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key (`sb_secret_…`)   | Server-side toegang tot de database          |
+| `MOLLIE_API_KEY`      | Mollie Dashboard → Developers → API keys → **Test** API key (`test_…`) | Betalingen aanmaken en ophalen               |
+| `PUBLIC_BASE_URL`     | De URL die cloudflared je geeft, bv. `https://iets-iets.trycloudflare.com` | Redirect na betalen en webhook-adres     |
 
-De secret key omzeilt Row Level Security. Hij wordt alleen op de server gebruikt en komt
-nooit in de browser (gecontroleerd in de build). Commit `.env` nooit; hij staat al in `.gitignore`.
+- **Validatie bij het opstarten.** De app stopt met een duidelijke melding als een waarde
+  ontbreekt of fout is. Dat gebeurt bijvoorbeeld bij een live-key van Mollie, bij `/rest/v1`
+  achter de Supabase-URL, of bij een `PUBLIC_BASE_URL` die niet met `https://` begint.
+- **Geheimen.** De Supabase-secret en de Mollie-key worden alleen op de server gebruikt;
+  gecontroleerd is dat ze niet in de browserbundel zitten. Commit `.env` nooit; hij staat al in
+  `.gitignore`.
 
-> **Let op, SvelteKit 3:** `$env/static/private` en `$env/static/public` zijn in SvelteKit 3
-> verouderd. Zonder extra configuratie leveren ze zelfs geen enkele variabele meer op. De
-> variabelen staan daarom gedeclareerd in [`src/env.js`](src/env.js) en de code importeert ze
-> uit `$app/env/private` en `$app/env/public`. Wil je een nieuwe variabele toevoegen? Zet hem
-> dan eerst in `src/env.js`. Omdat ze `static` zijn, moeten ze ook bij `npm run build` aanwezig zijn.
->
-> Ook nieuw in SvelteKit 3: de alias `$lib` heet nu `#lib`.
+> **SvelteKit 3:** `$env/static/private` en `$env/static/public` zijn verouderd en werken zonder
+> extra configuratie niet meer. Alle variabelen staan daarom gedeclareerd in [`src/env.js`](src/env.js),
+> en de code importeert ze uit `$app/env/private` en `$app/env/public`. Nieuwe variabele? Zet hem
+> eerst in `src/env.js`; de **waarde** hoort in `.env`. De alias `$lib` heet nu `#lib`.
+
+## Testbetalingen doen
+
+### 1. Tunnel opzetten
+Mollie moet je app kunnen bereiken voor de webhook; `localhost` werkt daarvoor niet.
+
+```bash
+winget install --id Cloudflare.cloudflared
+```
+
+```bash
+cloudflared tunnel --url http://localhost:5173
+```
+
+- cloudflared toont een URL zoals `https://iets-iets.trycloudflare.com`. Zet die in `.env` als
+  `PUBLIC_BASE_URL` en herstart `npm run dev`.
+- Een quick tunnel krijgt bij elke start een **nieuwe** URL. Dan moet je `.env` opnieuw aanpassen
+  en de dev-server herstarten.
+- `vite.config.js` staat `*.trycloudflare.com` al toe als hostnaam (`server.allowedHosts`).
+
+### 2. Een betaling doorlopen
+1. Open de site via de tunnel-URL. Zet tickets in je winkelwagen, vul een e-mailadres in en klik op **Afrekenen**.
+2. Je komt op de testbetaalpagina van Mollie. Er wordt **geen echt geld** afgeschreven.
+3. Kies **iDEAL** en een bank (bijvoorbeeld ABN AMRO). Je komt dan op Mollie's testpagina, waar
+   je zelf de uitkomst kiest: `open`, `paid`, `failed`, `canceled` of `expired`. Klik daarna op
+   **Ga verder**.
+4. Bij `paid` stuurt Mollie je terug naar `/bedankt/<order-id>` en roept het tegelijk de webhook
+   aan. Komt je eerder terug dan de webhook, dan zie je kort "We verwerken je betaling…".
+
+**Let op, getest gedrag van Mollie.** In de gewone flow kiest de klant zelf de betaalmethode.
+Kies je dan `failed`, `canceled` of `expired`, dan maakt Mollie die status **niet** definitief:
+je komt terug bij de methodekeuze, zodat de klant het opnieuw kan proberen, en de betaling
+blijft `open`. Hetzelfde gebeurt met "‹ Vorige pagina" terug naar de webshop. Er komt dan pas
+een webhook als de hele betaling bij Mollie verloopt.
+
+Om de mislukte paden toch te testen, maakt een hulpscript een order met **iDEAL vooraf gekozen**.
+Dan zijn alle statussen direct definitief:
+
+```bash
+node --env-file=.env scripts/maak-testbetaling.cjs
+```
+
+Open de checkout-URL die het script toont, kies een bank en dan een status.
+
+| Teststatus   | Wat de app doet                                                     | Wat je ziet op `/bedankt/…`        | Getest |
+| ------------ | ------------------------------------------------------------------- | ---------------------------------- | ------ |
+| `paid`       | order → `betaald`, tickets → `verkocht`                             | Bevestiging                        | ✓ gewone flow |
+| `failed`     | tickets terug op `beschikbaar`, order blijft `open`                 | "Betaling niet gelukt"             | ✓ via script |
+| `canceled`   | idem                                                                | "Betaling niet gelukt"             | ✓ via script |
+| `expired`    | idem                                                                | "Betaling niet gelukt"             | ✓ met de SQL-test |
+| `open` / `pending` / `authorized` | niets (nog geen eindstatus)                    | "We verwerken je betaling…" (ververst elke 3 s) | ✓ |
+
+### 3. Debuggen
+- **Server-log.** In de terminal van `npm run dev` zie je per stap een regel, met `[afrekenen]`,
+  `[webhook]` of `[reserveringen]` ervoor.
+- **Mollie Dashboard** (testmodus): onder Payments zie je elke betaling met haar status. In de
+  details van een betaling staan ook de webhook-aanroepen en hun antwoord.
+- **Database.** Onderaan [`supabase/fase2.sql`](supabase/fase2.sql) staan handige queries: de
+  laatste orders met hun tickets, en hoe je alle tickets weer vrijgeeft in je testomgeving.
+- **Webhook met de hand opnieuw aanroepen.** Dat is veilig: de app haalt de echte status altijd
+  zelf bij Mollie op.
+  ```bash
+  curl -X POST -d "id=tr_xxxxxxxx" https://iets-iets.trycloudflare.com/api/webhook
+  ```
 
 ## Hoe het in elkaar zit
 
 ```
-supabase/schema.sql              Tabellen, RLS en testdata
-src/env.js                       Declaratie van de omgevingsvariabelen
-src/hooks.server.js              Leest en valideert de winkelwagen bij ELK verzoek
-src/lib/server/supabase.js       Supabase-client + controleer() voor nette foutafhandeling
-src/lib/server/winkelwagen.js    Cookie lezen/schrijven en valideren tegen de database
-src/lib/format.js                formatEuro(cent) en formatDatum(iso)
-src/routes/+layout.*             Header met teller, melding, footer met disclaimer
-src/routes/+page.*               /                 overzicht met "vanaf"-prijs
-src/routes/event/[slug]/+page.*  /event/[slug]     tickets + action "toevoegen"
-src/routes/winkelwagen/+page.*   /winkelwagen      overzicht + action "verwijderen"
-src/app.css                      Alle stijlen (kleuren als CSS-variabelen bovenaan)
+supabase/schema.sql                 Fase 1: tabellen, RLS, testdata
+supabase/fase2.sql                  Fase 2: tickets.order_id + databasefuncties
+src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
+src/hooks.server.js                 Leest en valideert de winkelwagen bij ELK verzoek
+src/lib/server/supabase.js          Supabase-client + controleer()
+src/lib/server/winkelwagen.js       Cookie lezen/schrijven en valideren
+src/lib/server/mollie.js            Mollie-client + centNaarMollieBedrag()
+src/lib/server/reserveringen.js     Wrappers om de databasefuncties, o.a. releaseExpiredReservations()
+src/lib/format.js                   formatEuro(cent), formatDatum(iso)
+src/routes/+page.*                  /                  overzicht ("vanaf"-prijs)
+src/routes/event/[slug]/+page.*     /event/[slug]      tickets + action "toevoegen"
+src/routes/winkelwagen/+page.*      /winkelwagen       actions "verwijderen" en "afrekenen"
+src/routes/api/webhook/+server.js   POST /api/webhook  webhook van Mollie
+src/routes/bedankt/[orderId]/+page.* /bedankt/[id]     status van de bestelling
+scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
 ```
 
-**Uitgangspunten:**
-
-- **Database alleen server-side.** Alle queries draaien op de server. Alles in een map
+### Uitgangspunten
+- **Server-side.** Alle database- en Mollie-aanroepen draaien op de server. Alles in een map
   `server/` kan SvelteKit niet naar de browser bundelen.
-- **Inkoopprijs blijft geheim.** Queries vragen alleen de kolommen op die een pagina nodig
-  heeft; `inkoopprijs_cent` gaat nooit naar de browser.
-- **Bedragen in centen.** Bedragen zijn overal integers in centen. Alleen `formatEuro()`
-  deelt door 100, voor de weergave.
-- **Winkelwagen in een cookie.** Cookie `winkelwagen` bevat een JSON-array van ticket-id's
-  (`httpOnly`, `SameSite=Lax`, 30 minuten geldig). Bij elke toevoeging of verwijdering
-  begint die 30 minuten opnieuw. Er passen maximaal 10 tickets in.
-- **Validatie bij elk verzoek.**
-  - `hooks.server.js` haalt de tickets uit de cookie op en gooit alles eruit wat niet meer
-    bestaat of niet meer `beschikbaar` is.
-  - De bezoeker ziet dan een melding bovenaan de pagina.
-  - Kapotte cookies of ongeldige id's worden stil genegeerd.
-- **Form actions met Post/Redirect/Get.**
-  - Toevoegen en verwijderen gaan via form actions; er wordt nergens vanuit de browser gefetcht.
-  - `use:enhance` voorkomt alleen een volledige page reload. Zonder JavaScript werkt alles ook.
-  - Na een geslaagde action volgt een redirect (303), zodat de pagina de nieuwe winkelwagen laat zien.
+- **Bedragen.** Bedragen zijn overal integers in centen. Ze worden alleen omgezet:
+  - naar Mollie, door `centNaarMollieBedrag()` (`4950` → `"49.50"`, zonder floats);
+  - voor de weergave, door `formatEuro()`.
+- **Inkoopprijs.** `inkoopprijs_cent` gaat nooit naar de browser.
+- **Winkelwagen.**
+  - Cookie `winkelwagen` met ticket-id's (`httpOnly`, 30 minuten geldig, maximaal 10 tickets).
+  - Bij elk verzoek controleert `hooks.server.js` of de tickets nog `beschikbaar` zijn.
 
-**Validatie testen.** Zet een ticket in je winkelwagen en voer in Supabase dit uit:
-`update tickets set status = 'verkocht' where type = 'Staanplaats';`. Herlaad daarna de site.
-Onderaan `schema.sql` staat ook hoe je het terugzet.
+### Afrekenen (`/winkelwagen`, action `afrekenen`)
+1. **Reserveren in één transactie.** `reserveer_tickets()` in de database:
+   - vergrendelt de tickets en controleert of ze allemaal `beschikbaar` zijn;
+   - zet ze op `gereserveerd` (20 minuten) met `order_id`;
+   - maakt de order (`open`, bedrag uit de database) en de `order_tickets` aan.
+
+   Is een ticket niet meer beschikbaar, dan verandert er niets en gaat het uit de winkelwagen.
+2. **Mollie-betaling aanmaken** en `mollie_payment_id` opslaan. Gaat dat mis, dan draait
+   `annuleer_reservering()` alles terug: tickets vrij, order weg.
+3. **Doorsturen.** De winkelwagen-cookie wordt geleegd en de klant gaat naar Mollie.
+
+### Webhook (`POST /api/webhook`)
+- **Status alleen van Mollie.** Mollie stuurt alleen een payment-id. De app haalt de betaling
+  op met `payments.get(id)` en vertrouwt verder niets uit het verzoek.
+- **Order opzoeken** via `mollie_payment_id`.
+- **Afhandeling per status:**
+  - `paid` → `verwerk_betaald()`;
+  - `expired`, `failed` of `canceled` → `geef_tickets_vrij()`;
+  - de rest → niets.
+- **Idempotent.** De databasefuncties vergrendelen de order en doen niets als die al verwerkt is.
+- **Altijd 200.** Het antwoord is altijd HTTP 200, ook bij een onbekend id of een fout.
+- **Dankzij `tickets.order_id`** raakt een webhook alleen tickets van zijn eigen order. Een late
+  `expired` geeft dus nooit de reservering van iemand anders vrij.
+
+### Bedankpagina (`/bedankt/[orderId]`)
+Leest alleen uit de eigen database:
+
+| Situatie | Wat de pagina toont |
+|---|---|
+| `betaald` of `geleverd` | Bevestiging, met de melding dat de tickets handmatig gemaild worden |
+| `open`, en er zijn nog tickets voor deze order gereserveerd | "We verwerken je betaling…", met een meta refresh van 3 seconden |
+| `open`, zonder gereserveerde tickets (betaling mislukt of verlopen) | "Betaling niet gelukt" |
+| Onbekende order | 404 |
+
+### Verlopen reserveringen
+- `releaseExpiredReservations()` zet tickets met een verlopen `gereserveerd_tot` terug op `beschikbaar`.
+- Hij draait bij het laden van `/`, `/event/[slug]` en `/bedankt/[orderId]`.
+- `reserveer_tickets()` voert hem ook zelf eerst uit.
+- Er is geen cron.
 
 ## Wat er nog NIET werkt
 
-- **Geen betalingen en geen orders.** "Afrekenen" geeft alleen een melding. De tabellen
-  `orders` en `order_tickets` bestaan wel, maar worden nog niet gebruikt (geen Mollie, geen
-  e-mail, geen levering van tickets).
-- **Geen reservering.**
-  - Een ticket in je winkelwagen blijft `beschikbaar` voor anderen, dus twee bezoekers kunnen
-    hetzelfde ticket in hun winkelwagen hebben.
-  - `gereserveerd_tot` wordt nog niet gebruikt. Een ticket met status `gereserveerd` geldt als
-    niet beschikbaar, ook als de reserveringstijd voorbij is.
-  - Dit moet in fase 2 bij het afrekenen opgelost worden, het liefst met één atomaire
-    database-update.
-- **Geen beheer.** Events en tickets voeg je toe via de Supabase-tabeleditor of SQL.
-- **Geen gebruikersaccounts, tests of deployment.** De app gebruikt `adapter-auto`; kies een
-  adapter als je weet waar hij komt te draaien.
-- **Kleine kanttekening bij "actueel".** SvelteKit laadt de gegevens van een link al zodra je
-  eroverheen hovert (`data-sveltekit-preload-data="hover"` in `src/app.html`). Wie binnen een
-  paar seconden na het hoveren klikt, ziet die iets eerder opgehaalde gegevens. Bij elke echte
-  page load en na elke action wordt opnieuw gevalideerd. Wil je dit strikt? Haal dan dat
-  attribuut weg uit `src/app.html`.
+**Moet opgelost zijn vóór live gaan:**
+- **De webhook werkt niet in productie.** SvelteKit blokkeert in productie form-POSTs zonder
+  `Origin`-header (CSRF-bescherming), en Mollie stuurt geen `Origin`. In `npm run dev` werkt
+  het wel, want daar staat die check uit.
+  - Oplossing voor later: `csrf: { trustedOrigins: ['*'] }` in de SvelteKit-config. Dat zet de
+    bescherming wel voor de hele app uit.
+  - Of de webhook achter een eigen route/proxy die geen form-content-type verwacht.
+- **"Altijd 200" kan een betaling laten verdwijnen.** Is de database of Mollie even
+  onbereikbaar, dan logt de webhook een fout maar antwoordt hij toch 200. Mollie probeert het
+  dan niet opnieuw.
+  - Bij een `paid`-betaling blijft de order dan `open`. De reservering verloopt na 20 minuten
+    en de tickets kunnen opnieuw verkocht worden.
+  - Beter is: 200 bij een onbekend id, maar 500 bij een tijdelijke fout, zodat Mollie het later
+    opnieuw probeert. Tot die tijd: houd de server-log in de gaten (`[webhook] onverwachte fout`).
+- **Alleen testmodus.** Een live-key wordt bewust geweigerd.
+
+**Handmatig of nog niet gebouwd:**
+- **Levering.** Tickets worden niet automatisch gemaild of geleverd. Orders gaan nooit naar
+  `geleverd`; dat zet je met de hand.
+- **Terugbetalen.** Terugbetalingen, chargebacks en de status `terugbetaald` lopen niet via de
+  app. Komt er een refund-webhook binnen voor een betaalde order, dan gebeurt er niets.
+- **Betaald, maar ticket weg.** Komt `paid` binnen nadat de reservering verlopen is én een ticket
+  intussen aan iemand anders is gegeven, dan:
+  - wordt de order toch `betaald` (het geld is binnen);
+  - logt de server `[webhook] LET OP … Handmatig terugbetalen!`;
+  - toont de bedankpagina dat niet alle tickets beschikbaar waren.
+
+  Terugbetalen doe je met de hand in het Mollie Dashboard.
+- **Afhaken bij Mollie toont lang "verwerken".** Klikt een klant op Mollie's betaalpagina terug
+  naar de webshop of kiest die geen methode, dan blijft de betaling `open` (zie
+  [Testbetalingen](#testbetalingen-doen)). De bedankpagina toont dan "We verwerken je betaling…"
+  tot de reservering na 20 minuten verloopt; daarna toont hij "Betaling niet gelukt".
+  - Verbetering voor later: een aparte `cancelUrl` bij het aanmaken van de betaling, met een
+    eigen pagina die de reservering direct vrijgeeft.
+- **Lege winkelwagen na een mislukte betaling.** De winkelwagen wordt bij het afrekenen geleegd.
+  Annuleer je bij Mollie, dan zijn de tickets wel weer vrij, maar moet je ze opnieuw in je
+  winkelwagen zetten.
+- **Opruimen zonder cron.** Verlopen reserveringen worden alleen opgeruimd als iemand een
+  pagina bezoekt (zie hierboven).
+- **Geen beheer.** Events, tickets en orders beheer je via Supabase.
+- **Geen accounts, tests of deployment.** De app gebruikt `adapter-auto`.
+- **Hover-preload.** SvelteKit laadt de gegevens van een link al zodra je eroverheen hovert
+  (`data-sveltekit-preload-data="hover"` in `src/app.html`). Wie binnen een paar seconden daarna
+  klikt, ziet iets eerder opgehaalde gegevens. Bij afrekenen wordt altijd opnieuw gecontroleerd.
 - **Verlopen events** verdwijnen van de homepage, maar hun eventpagina blijft bereikbaar.

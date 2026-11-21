@@ -28,5 +28,33 @@ export const variables = defineEnvVars({
 		static: true,
 		description:
 			'Secret key (sb_secret_…) of service_role-key van Supabase. Alleen server-side gebruiken!'
+	},
+	MOLLIE_API_KEY: {
+		public: false,
+		static: true,
+		description: 'Test-API-key van Mollie (test_…). Alleen server-side gebruiken!',
+		// Fase 2 werkt alleen in testmodus: een live-key weigeren we bewust.
+		schema: (waarde) => {
+			if (!waarde) throw new Error('MOLLIE_API_KEY ontbreekt in .env');
+			if (!waarde.startsWith('test_')) {
+				throw new Error('MOLLIE_API_KEY moet een test-key zijn (begint met test_)');
+			}
+			return waarde;
+		}
+	},
+	PUBLIC_BASE_URL: {
+		public: true,
+		static: true,
+		description:
+			'Publieke https-URL waarop deze app bereikbaar is (je cloudflared-tunnel), bv. https://iets-iets.trycloudflare.com. Mollie gebruikt hem voor de redirect en de webhook.',
+		schema: (waarde) => {
+			if (!waarde) throw new Error('PUBLIC_BASE_URL ontbreekt in .env');
+			if (!waarde.startsWith('https://')) {
+				throw new Error(
+					'PUBLIC_BASE_URL moet met https:// beginnen; Mollie kan localhost niet bereiken (gebruik je tunnel-URL)'
+				);
+			}
+			return waarde.replace(/\/+$/, '');
+		}
 	}
 });

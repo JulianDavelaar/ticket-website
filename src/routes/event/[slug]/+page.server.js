@@ -2,8 +2,12 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { isUuid, leesIds, schrijfIds, MAX_TICKETS } from '#lib/server/winkelwagen.js';
+import { releaseExpiredReservations } from '#lib/server/reserveringen.js';
 
 export async function load({ params, locals }) {
+	// Eerst verlopen reserveringen vrijgeven, zodat die tickets weer te koop staan.
+	await releaseExpiredReservations();
+
 	const event = controleer(
 		await supabase
 			.from('events')

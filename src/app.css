@@ -243,3 +243,62 @@ button.secundair:hover {
 		flex-basis: 100%;
 	}
 }
+
+/* Afrekenformulier */
+.afrekenen-formulier {
+	display: grid;
+	gap: 8px;
+}
+
+.afrekenen-formulier label {
+	font-weight: 600;
+}
+
+input[type='email'] {
+	font: inherit;
+	padding: 10px 12px;
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	background: var(--kleur-vlak);
+}
+
+input[type='email']:focus {
+	outline: 2px solid var(--kleur-accent);
+	outline-offset: 1px;
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+/* Bedankpagina */
+.status-blok {
+	padding: 20px;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	margin-bottom: 24px;
+}
+
+.status-blok h1 {
+	margin-bottom: 8px;
+}
+
+.status-blok.gelukt {
+	border-color: var(--kleur-accent);
+}
+
+.status-blok.waarschuwing {
+	background: var(--kleur-waarschuwing);
+}
+
+.status-blok.fout {
+	background: var(--kleur-fout);
+}
+
+.ordernummer {
+	font-family: ui-monospace, monospace;
+	font-size: 0.9rem;
+	word-break: break-all;
+}

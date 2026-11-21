@@ -1,7 +1,11 @@
 // Overzicht: alle komende events, met de laagste prijs van de nog beschikbare tickets.
 import { supabase, controleer } from '#lib/server/supabase.js';
+import { releaseExpiredReservations } from '#lib/server/reserveringen.js';
 
 export async function load() {
+	// Eerst verlopen reserveringen vrijgeven, zodat die tickets weer meetellen.
+	await releaseExpiredReservations();
+
 	const events = controleer(
 		await supabase
 			.from('events')
