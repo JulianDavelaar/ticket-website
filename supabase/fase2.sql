@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Ticket-doorverkoop – fase 2: betalingen
--- Voer dit uit NA schema.sql. Plak het hele bestand in de Supabase
+-- Voer dit uit NA schema.sql, en daarna fase3.sql (die vervangt
+-- verwerk_betaald). Plak het hele bestand in de Supabase
 -- SQL-editor en klik "Run". Je kunt het veilig vaker uitvoeren.
 --
 -- Waarom databasefuncties? supabase-js kent geen transacties. Alles wat

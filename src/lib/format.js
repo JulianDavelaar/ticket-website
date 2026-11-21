@@ -22,3 +22,27 @@ const datumTijd = new Intl.DateTimeFormat('nl-NL', {
 export function formatDatum(iso) {
 	return datumTijd.format(new Date(iso));
 }
+
+/** Aantal minuten → "45 min", "3 u 12 min" of "2 d 4 u". */
+export function formatDuur(minuten) {
+	const m = Math.max(0, Math.floor(minuten));
+	if (m < 60) return `${m} min`;
+
+	const uren = Math.floor(m / 60);
+	if (uren < 24) return `${uren} u ${m % 60} min`;
+
+	return `${Math.floor(uren / 24)} d ${uren % 24} u`;
+}
+
+const kortDatumTijd = new Intl.DateTimeFormat('nl-NL', {
+	day: 'numeric',
+	month: 'short',
+	hour: '2-digit',
+	minute: '2-digit',
+	timeZone: 'Europe/Amsterdam'
+});
+
+/** "2026-11-20T13:43:09Z" → "20 nov, 14:43" (compact, voor tabellen) */
+export function formatKortDatum(iso) {
+	return kortDatumTijd.format(new Date(iso));
+}

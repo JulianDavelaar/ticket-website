@@ -4,6 +4,7 @@ Prototype van een site voor doorverkoop van tickets.
 
 - **Fase 1:** events en tickets tonen, winkelwagen.
 - **Fase 2:** afrekenen via Mollie, **alleen in testmodus**.
+- **Fase 3:** admin met werklijst ("te leveren") en voorraad, achter een wachtwoord.
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, plain CSS.
 
@@ -14,7 +15,12 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
 1. **Database klaarzetten.** Voer in de Supabase **SQL Editor** na elkaar uit:
    1. [`supabase/schema.sql`](supabase/schema.sql): tabellen, Row Level Security en testdata (3 events, 8 tickets).
    2. [`supabase/fase2.sql`](supabase/fase2.sql): de kolom `tickets.order_id` en de databasefuncties
-      voor reserveren en betalen. Dit bestand kun je veilig vaker uitvoeren.
+      voor reserveren en betalen.
+   3. [`supabase/fase3.sql`](supabase/fase3.sql): de kolommen `betaald_op` en `geleverd_op` voor de
+      werklijst. Dit bestand vervangt ook `verwerk_betaald()` uit fase 2.
+
+   Fase 2 en 3 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan daarna
+   ook `fase3.sql` weer uit.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
 4. **Installeren en starten:**
@@ -34,12 +40,14 @@ Na elke wijziging in `.env` moet je de dev-server herstarten.
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key (`sb_secret_…`)   | Server-side toegang tot de database          |
 | `MOLLIE_API_KEY`      | Mollie Dashboard → Developers → API keys → **Test** API key (`test_…`) | Betalingen aanmaken en ophalen               |
 | `PUBLIC_BASE_URL`     | De URL die cloudflared je geeft, bv. `https://iets-iets.trycloudflare.com` | Redirect na betalen en webhook-adres     |
+| `ADMIN_PASSWORD`      | Zelf verzinnen, minimaal 12 tekens                                    | Inloggen op `/admin`                         |
+| `ADMIN_SECRET`        | Zelf genereren, minimaal 32 tekens (zie [Admin](#admin))              | Ondertekenen van de admin-cookie             |
 
 - **Validatie bij het opstarten.** De app stopt met een duidelijke melding als een waarde
   ontbreekt of fout is. Dat gebeurt bijvoorbeeld bij een live-key van Mollie, bij `/rest/v1`
   achter de Supabase-URL, of bij een `PUBLIC_BASE_URL` die niet met `https://` begint.
-- **Geheimen.** De Supabase-secret en de Mollie-key worden alleen op de server gebruikt;
-  gecontroleerd is dat ze niet in de browserbundel zitten. Commit `.env` nooit; hij staat al in
+- **Geheimen.** De Supabase-secret, de Mollie-key en de admin-waarden worden alleen op de server
+  gebruikt; gecontroleerd is dat ze niet in de browserbundel zitten. Commit `.env` nooit; hij staat al in
   `.gitignore`.
 
 > **SvelteKit 3:** `$env/static/private` en `$env/static/public` zijn verouderd en werken zonder
@@ -116,18 +124,29 @@ Open de checkout-URL die het script toont, kies een bank en dan een status.
 ```
 supabase/schema.sql                 Fase 1: tabellen, RLS, testdata
 supabase/fase2.sql                  Fase 2: tickets.order_id + databasefuncties
+supabase/fase3.sql                  Fase 3: orders.betaald_op / geleverd_op
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
-src/hooks.server.js                 Leest en valideert de winkelwagen bij ELK verzoek
+src/hooks.server.js                 Beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/supabase.js          Supabase-client + controleer()
 src/lib/server/winkelwagen.js       Cookie lezen/schrijven en valideren
 src/lib/server/mollie.js            Mollie-client + centNaarMollieBedrag()
 src/lib/server/reserveringen.js     Wrappers om de databasefuncties, o.a. releaseExpiredReservations()
-src/lib/format.js                   formatEuro(cent), formatDatum(iso)
-src/routes/+page.*                  /                  overzicht ("vanaf"-prijs)
-src/routes/event/[slug]/+page.*     /event/[slug]      tickets + action "toevoegen"
-src/routes/winkelwagen/+page.*      /winkelwagen       actions "verwijderen" en "afrekenen"
-src/routes/api/webhook/+server.js   POST /api/webhook  webhook van Mollie
-src/routes/bedankt/[orderId]/+page.* /bedankt/[id]     status van de bestelling
+src/lib/server/admin-sessie.js      Admin-wachtwoord controleren, ondertekende sessie-cookie
+src/lib/format.js                   formatEuro, formatDatum, formatDuur, formatKortDatum
+
+src/routes/+layout.svelte           Root: alleen CSS en favicon
+src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
+  +layout.*                           header met winkelwagenteller, disclaimer
+  +page.*                             /                  overzicht ("vanaf"-prijs)
+  event/[slug]/+page.*                /event/[slug]      tickets + action "toevoegen"
+  winkelwagen/+page.*                 /winkelwagen       actions "verwijderen" en "afrekenen"
+  bedankt/[orderId]/+page.*           /bedankt/[id]      status van de bestelling
+src/routes/admin/                   De admin, met eigen layout (admin.css)
+  login/+page.*                       /admin/login       inloggen
+  uitloggen/+server.js                POST /admin/uitloggen
+  +page.*                             /admin             werklijst + action "geleverd"
+  voorraad/+page.*                    /admin/voorraad    alle tickets met marge
+src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
 ```
 
@@ -180,7 +199,57 @@ Leest alleen uit de eigen database:
 - `releaseExpiredReservations()` zet tickets met een verlopen `gereserveerd_tot` terug op `beschikbaar`.
 - Hij draait bij het laden van `/`, `/event/[slug]` en `/bedankt/[orderId]`.
 - `reserveer_tickets()` voert hem ook zelf eerst uit.
+- Hij draait ook bij `/admin/voorraad`, zodat de tellingen kloppen.
 - Er is geen cron.
+
+## Admin
+
+### Instellen
+1. Voer [`supabase/fase3.sql`](supabase/fase3.sql) uit in de Supabase SQL-editor.
+2. Kies een wachtwoord van minimaal 12 tekens en zet het in `.env` als `ADMIN_PASSWORD`.
+3. Genereer een `ADMIN_SECRET`. Dat is een willekeurige sleutel waarmee de server de
+   login-cookie ondertekent; je hoeft hem niet te onthouden.
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+   Zet de uitkomst (64 tekens) in `.env` als `ADMIN_SECRET`.
+4. Herstart `npm run dev`. Zonder deze twee waarden start de app niet.
+
+### Inloggen
+- **Via de tunnel:** ga naar `https://<jouw-tunnel>/admin` en vul het wachtwoord in. Je blijft
+  7 dagen ingelogd. Uitloggen kan rechtsboven.
+- **Lokaal:** `http://localhost:5173/admin` werkt in Chrome, Edge en Firefox. Safari accepteert
+  de beveiligde cookie niet op `http://`; gebruik daar de tunnel.
+- **Iedereen uitloggen:** wijzig `ADMIN_SECRET` en herstart. Alle bestaande cookies zijn dan
+  ongeldig, ook een eventueel gestolen exemplaar.
+
+### Hoe de beveiliging werkt
+- **Toegang via de hook.** `hooks.server.js` laat elke `/admin`-route (ook data-verzoeken en
+  form actions) alleen door met een geldige cookie. De enige uitzondering is `/admin/login`.
+  Zonder geldige cookie ga je naar de login.
+- **Wachtwoord.** Het wachtwoord wordt vergeleken met `crypto.timingSafeEqual`, op de SHA-256 van
+  beide. Zo duurt de vergelijking altijd even lang, ook bij een verschillende lengte.
+- **Fout wachtwoord.** Bij een fout wachtwoord wacht de server 1 seconde voordat hij antwoordt.
+- **Cookie.** `admin_sessie` bevat `<vervaltijd>.<HMAC-SHA256 met ADMIN_SECRET>`, met
+  `httpOnly`, `secure`, `sameSite=strict` en `path=/admin`.
+  - De server controleert de handtekening en de vervaltijd zelf.
+  - Het wachtwoord zit niet in de cookie.
+
+### Werklijst (`/admin`)
+1. **Te leveren.** Betaalde orders, de oudste betaling bovenaan. Na 24 uur zijn ze rood met het
+   label "Urgent".
+   - Het e-mailadres is een `mailto:`-link met het ordernummer al in het onderwerp.
+   - Was een ticket na een late betaling al aan iemand anders gegeven, dan is dat ticket
+     doorgestreept en staat er een waarschuwing bij.
+   - **Geleverd** zet de order op `geleverd` (alleen als hij nog op `betaald` stond) en stuurt je
+     terug naar de werklijst. Een refresh herhaalt de actie dus niet.
+2. **Recent geleverd.** De laatste 20.
+3. **Openstaand.** `open` en ouder dan 30 minuten: afgebroken betalingen, alleen ter info.
+
+### Voorraad (`/admin/voorraad`)
+- **Tabel:** alle tickets met inkoop, verkoop, marge en status. Alleen lezen.
+- **Overzicht bovenaan:** de aantallen per status en de totale marge op verkochte tickets.
+- **Inkoopprijs:** komt alleen op deze pagina voor, achter de login.
 
 ## Wat er nog NIET werkt
 
@@ -199,12 +268,27 @@ Leest alleen uit de eigen database:
   - Beter is: 200 bij een onbekend id, maar 500 bij een tijdelijke fout, zodat Mollie het later
     opnieuw probeert. Tot die tijd: houd de server-log in de gaten (`[webhook] onverwachte fout`).
 - **Alleen testmodus.** Een live-key wordt bewust geweigerd.
+- **Geen echte rate limiting op de admin-login.** Alleen de vertraging van 1 seconde per fout
+  wachtwoord, en meerdere pogingen tegelijk worden niet tegengehouden. Het wachtwoord moet dus
+  lang en uniek zijn. Voor productie hoort er rate limiting per IP bij, bijvoorbeeld bij je host
+  of in Cloudflare.
+- **Admin moet via https.** De admin-cookie is `secure`; buiten `localhost` werkt inloggen alleen
+  via https.
 
 **Handmatig of nog niet gebouwd:**
-- **Levering.** Tickets worden niet automatisch gemaild of geleverd. Orders gaan nooit naar
-  `geleverd`; dat zet je met de hand.
-- **Terugbetalen.** Terugbetalingen, chargebacks en de status `terugbetaald` lopen niet via de
-  app. Komt er een refund-webhook binnen voor een betaalde order, dan gebeurt er niets.
+- **Levering.** Tickets worden niet automatisch gemaild. Je mailt ze zelf en zet de order dan in
+  de werklijst op **Geleverd**.
+- **"Geleverd" is niet ongedaan te maken** in de admin. Per ongeluk getikt? Zet hem terug via SQL:
+  `update orders set status = 'betaald', geleverd_op = null where id = '<order-id>';`
+- **Terugbetalen.** Er is nog geen refund-knop (volgende fase). Terugbetalingen, chargebacks en de
+  status `terugbetaald` lopen niet via de app. Komt er een refund-webhook binnen voor een betaalde
+  order, dan gebeurt er niets.
+- **Admin met één wachtwoord.** Er zijn geen individuele accounts en er wordt niet gelogd wie wat
+  deed.
+  - Een gestolen cookie blijft tot 7 dagen geldig, tenzij je `ADMIN_SECRET` wijzigt.
+  - Door `sameSite=strict` moet je opnieuw inloggen als je via een link uit een andere app (bv.
+    je mail) op `/admin` binnenkomt.
+- **De werklijst ververst niet vanzelf.** Herlaad de pagina om nieuwe betalingen te zien.
 - **Betaald, maar ticket weg.** Komt `paid` binnen nadat de reservering verlopen is én een ticket
   intussen aan iemand anders is gegeven, dan:
   - wordt de order toch `betaald` (het geld is binnen);
@@ -223,7 +307,8 @@ Leest alleen uit de eigen database:
   winkelwagen zetten.
 - **Opruimen zonder cron.** Verlopen reserveringen worden alleen opgeruimd als iemand een
   pagina bezoekt (zie hierboven).
-- **Geen beheer.** Events, tickets en orders beheer je via Supabase.
+- **Geen beheer van events en tickets.** Toevoegen en wijzigen doe je via Supabase; de admin kan
+  alleen leveren en de voorraad tonen.
 - **Geen accounts, tests of deployment.** De app gebruikt `adapter-auto`.
 - **Hover-preload.** SvelteKit laadt de gegevens van een link al zodra je eroverheen hovert
   (`data-sveltekit-preload-data="hover"` in `src/app.html`). Wie binnen een paar seconden daarna

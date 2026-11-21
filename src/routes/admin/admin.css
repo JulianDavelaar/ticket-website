@@ -1,0 +1,348 @@
+/* Admin: functioneel en compact. Alles valt onder .admin, zodat het de winkel niet raakt.
+   Gebruikt de kleurvariabelen uit src/app.css. */
+
+.admin {
+	--kleur-urgent: #b42318;
+	--kleur-urgent-zacht: #fde4e1;
+	font-size: 15px;
+	min-height: 100vh;
+}
+
+.admin h1,
+.admin h2 {
+	margin: 0 0 12px;
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.admin h1 {
+	font-size: 1.35rem;
+}
+
+.admin h2 {
+	font-size: 1.1rem;
+}
+
+.admin section {
+	margin-bottom: 32px;
+}
+
+.admin code {
+	font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+	font-size: 0.9em;
+}
+
+.admin .zacht {
+	color: var(--kleur-zacht);
+	font-weight: normal;
+}
+
+.admin .klein {
+	font-size: 0.85em;
+}
+
+.admin .leeg {
+	color: var(--kleur-zacht);
+	font-style: italic;
+}
+
+.admin .teller {
+	background: var(--kleur-accent);
+	color: white;
+	border-radius: 999px;
+	padding: 0 9px;
+	font-size: 0.85rem;
+}
+
+/* Bovenbalk */
+.admin-balk {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 16px;
+	background: var(--kleur-tekst);
+	color: white;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+
+.admin-balk nav {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+.admin-balk a,
+.admin-balk .link-knop {
+	color: white;
+	text-decoration: none;
+	opacity: 0.8;
+}
+
+.admin-balk a[aria-current='page'] {
+	opacity: 1;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.admin-balk form {
+	margin: 0;
+}
+
+.admin .link-knop {
+	background: none;
+	border: none;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+}
+
+.admin-inhoud {
+	max-width: 1000px;
+	margin: 0 auto;
+	padding: 20px 16px 48px;
+}
+
+/* Meldingen */
+.admin-melding {
+	padding: 8px 12px;
+	border-radius: var(--radius);
+	margin: 0 0 12px;
+}
+
+.admin-melding.fout {
+	background: var(--kleur-urgent-zacht);
+	color: var(--kleur-urgent);
+}
+
+/* Login */
+.admin .login {
+	max-width: 340px;
+	margin: 40px auto;
+}
+
+.admin .login form {
+	display: grid;
+	gap: 8px;
+}
+
+.admin input[type='password'] {
+	font: inherit;
+	padding: 10px 12px;
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+}
+
+/* Te leveren: kaarten, makkelijk te bedienen op een telefoon */
+.orderkaarten {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	display: grid;
+	gap: 10px;
+}
+
+.orderkaart {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-left: 4px solid var(--kleur-accent);
+	border-radius: var(--radius);
+	padding: 12px 14px;
+	display: grid;
+	gap: 6px;
+}
+
+.orderkaart.urgent {
+	border-color: var(--kleur-urgent);
+	border-left-width: 6px;
+	background: #fff8f7;
+}
+
+.orderkop {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+}
+
+.orderkop .bedrag {
+	font-weight: 700;
+}
+
+.orderkop .wacht {
+	margin-left: auto;
+	color: var(--kleur-zacht);
+	font-size: 0.9em;
+}
+
+.orderkaart.urgent .wacht {
+	color: var(--kleur-urgent);
+	font-weight: 600;
+}
+
+.label-urgent {
+	background: var(--kleur-urgent);
+	color: white;
+	border-radius: 4px;
+	padding: 1px 6px;
+	font-size: 0.8em;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	margin-right: 4px;
+}
+
+.orderkaart .email {
+	word-break: break-all;
+}
+
+.ticketregels {
+	margin: 0;
+	padding-left: 18px;
+}
+
+.ticketregels .niet-leverbaar {
+	text-decoration: line-through;
+	color: var(--kleur-urgent);
+}
+
+.orderkaart form {
+	margin: 4px 0 0;
+}
+
+.knop-geleverd {
+	width: 100%;
+	padding: 12px;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+/* Op een breder scherm: knop rechts naast de inhoud, niet over de hele breedte */
+@media (min-width: 640px) {
+	.orderkaart {
+		grid-template-columns: 1fr auto;
+		column-gap: 16px;
+	}
+
+	.orderkaart > * {
+		grid-column: 1;
+	}
+
+	.orderkaart form {
+		grid-column: 2;
+		grid-row: 1 / span 4;
+		align-self: center;
+		margin: 0;
+	}
+
+	.knop-geleverd {
+		width: auto;
+		padding: 10px 20px;
+	}
+}
+
+/* Tabellen: scrollen binnen hun kader op een smal scherm */
+.tabel-kader {
+	overflow-x: auto;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+}
+
+.admin table {
+	width: 100%;
+	/* Op een smal scherm liever scrollen dan kolommen van één letter breed */
+	min-width: 640px;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+}
+
+.admin th,
+.admin td {
+	text-align: left;
+	padding: 7px 10px;
+	border-bottom: 1px solid var(--kleur-rand);
+	vertical-align: top;
+}
+
+.admin th {
+	background: var(--kleur-achtergrond);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.admin tbody tr:last-child td {
+	border-bottom: none;
+}
+
+.admin .getal {
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin .nowrap {
+	white-space: nowrap;
+}
+
+.admin .negatief {
+	color: var(--kleur-urgent);
+}
+
+/* Voorraad-totalen */
+.totalen {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 8px;
+	margin: 0 0 16px;
+}
+
+@media (min-width: 640px) {
+	.totalen {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}
+
+.totalen div {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	padding: 10px 12px;
+}
+
+.totalen dt {
+	color: var(--kleur-zacht);
+	font-size: 0.85rem;
+}
+
+.totalen dd {
+	margin: 0;
+	font-size: 1.3rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Statuslabels */
+.status {
+	display: inline-block;
+	border-radius: 4px;
+	padding: 0 6px;
+	font-size: 0.85em;
+}
+
+.status-beschikbaar {
+	background: #e3f4ec;
+	color: var(--kleur-accent-donker);
+}
+
+.status-gereserveerd {
+	background: var(--kleur-waarschuwing);
+}
+
+.status-verkocht {
+	background: var(--kleur-achtergrond);
+	color: var(--kleur-zacht);
+}

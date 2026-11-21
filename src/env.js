@@ -56,5 +56,28 @@ export const variables = defineEnvVars({
 			}
 			return waarde.replace(/\/+$/, '');
 		}
+	},
+	ADMIN_PASSWORD: {
+		public: false,
+		static: true,
+		description: 'Wachtwoord voor /admin. Minimaal 12 tekens.',
+		schema: (waarde) => {
+			if (!waarde || waarde.length < 12) {
+				throw new Error('ADMIN_PASSWORD ontbreekt of is korter dan 12 tekens');
+			}
+			return waarde;
+		}
+	},
+	ADMIN_SECRET: {
+		public: false,
+		static: true,
+		description:
+			'Geheime sleutel om de admin-cookie te ondertekenen (HMAC). Minimaal 32 tekens, willekeurig gegenereerd; zie README.',
+		schema: (waarde) => {
+			if (!waarde || waarde.length < 32) {
+				throw new Error('ADMIN_SECRET ontbreekt of is korter dan 32 tekens (zie README om er een te genereren)');
+			}
+			return waarde;
+		}
 	}
 });
