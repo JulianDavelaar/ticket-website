@@ -1,6 +1,6 @@
 // Winkelwagenpagina. De tickets zijn al gelezen en gevalideerd in src/hooks.server.js.
 import { fail, redirect } from '@sveltejs/kit';
-import { PUBLIC_BASE_URL } from '$app/env/public';
+import { BASE_URL } from '#lib/server/base-url.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { leesIds, schrijfIds } from '#lib/server/winkelwagen.js';
 import { mollie, centNaarMollieBedrag } from '#lib/server/mollie.js';
@@ -83,8 +83,8 @@ export const actions = {
 			const betaling = await mollie.payments.create({
 				amount: { currency: 'EUR', value: centNaarMollieBedrag(bedragCent) },
 				description: `Order ${orderId}`,
-				redirectUrl: `${PUBLIC_BASE_URL}/bedankt/${orderId}`,
-				webhookUrl: `${PUBLIC_BASE_URL}/api/webhook`,
+				redirectUrl: `${BASE_URL}/bedankt/${orderId}`,
+				webhookUrl: `${BASE_URL}/api/webhook`,
 				metadata: { orderId },
 				locale: 'nl_NL'
 			});

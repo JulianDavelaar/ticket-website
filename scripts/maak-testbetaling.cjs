@@ -13,14 +13,14 @@
 const { createClient } = require('@supabase/supabase-js');
 const { createMollieClient } = require('@mollie/api-client');
 
-const { PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, MOLLIE_API_KEY, PUBLIC_BASE_URL } = process.env;
+const { SUPABASE_URL, SUPABASE_SECRET_KEY, MOLLIE_API_KEY, PUBLIC_BASE_URL } = process.env;
 
 if (!MOLLIE_API_KEY?.startsWith('test_')) {
 	console.error('Dit script werkt alleen met een Mollie TEST-key (test_...).');
 	process.exit(1);
 }
 
-const supabase = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, {
+const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
 	auth: { persistSession: false }
 });
 const mollie = createMollieClient({ apiKey: MOLLIE_API_KEY });

@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -11,10 +11,17 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-			// See https://svelte.dev/docs/kit/adapters for more information about adapters.
-			adapter: adapter()
+			// Deploy naar Vercel (zie README, hoofdstuk Deployen).
+			adapter: adapter(),
+
+			// CSRF: de ingebouwde Origin-check staat UIT, omdat die geen uitzonderingen
+			// per pad kent en Mollie's webhook (zonder Origin-header) dan een 403 krijgt.
+			// De check is nagebouwd in src/hooks.server.js, met precies één uitzondering:
+			// /api/webhook. Haal deze regel niet weg zonder ook de hook aan te passen.
+			// (In SvelteKit 3 is `csrf.checkOrigin` verwijderd; '*' is de manier om uit te zetten.)
+			csrf: {
+				trustedOrigins: ['*']
+			}
 		})
 	],
 

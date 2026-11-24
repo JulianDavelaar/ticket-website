@@ -3,10 +3,9 @@
 // in code die naar de browser gaat. De secret key blijft zo op de server.
 import { createClient } from '@supabase/supabase-js';
 import { error } from '@sveltejs/kit';
-import { PUBLIC_SUPABASE_URL } from '$app/env/public';
-import { SUPABASE_SECRET_KEY } from '$app/env/private';
+import { SUPABASE_URL, SUPABASE_SECRET_KEY } from '$app/env/private';
 
-export const supabase = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, {
+export const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
 	// We gebruiken geen Supabase Auth, dus geen sessies bijhouden.
 	auth: { persistSession: false, autoRefreshToken: false }
 });

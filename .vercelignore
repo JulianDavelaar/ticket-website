@@ -1,0 +1,9 @@
+# Bestanden die `vercel deploy` NIET mag uploaden.
+# Vooral: je lokale .env met geheimen. Op Vercel zet je de variabelen in het dashboard.
+.env
+.env.*
+!.env.example
+
+node_modules
+.svelte-kit
+build

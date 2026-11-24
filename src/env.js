@@ -7,17 +7,22 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 export const variables = defineEnvVars({
-	PUBLIC_SUPABASE_URL: {
-		public: true,
+	SUPABASE_URL: {
+		// Privé: alleen de server praat met Supabase (vroeger PUBLIC_SUPABASE_URL).
+		public: false,
 		static: true,
 		description:
 			'URL van je Supabase-project, zonder /rest/v1 erachter, bv. https://abcdefgh.supabase.co',
 		// Vangt een veelgemaakte fout af: de REST-URL in plaats van de project-URL.
 		schema: (waarde) => {
-			if (!waarde) throw new Error('PUBLIC_SUPABASE_URL ontbreekt in .env');
+			if (!waarde) {
+				throw new Error(
+					'SUPABASE_URL ontbreekt in .env (heette vroeger PUBLIC_SUPABASE_URL; hernoem die regel)'
+				);
+			}
 			if (waarde.includes('/rest/v1')) {
 				throw new Error(
-					'PUBLIC_SUPABASE_URL moet de project-URL zijn, zonder /rest/v1 (bv. https://abcdefgh.supabase.co)'
+					'SUPABASE_URL moet de project-URL zijn, zonder /rest/v1 (bv. https://abcdefgh.supabase.co)'
 				);
 			}
 			return waarde.replace(/\/+$/, '');
@@ -46,9 +51,10 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Publieke https-URL waarop deze app bereikbaar is (je cloudflared-tunnel), bv. https://iets-iets.trycloudflare.com. Mollie gebruikt hem voor de redirect en de webhook.',
+			'Publieke https-URL waarop deze app bereikbaar is, bv. je cloudflared-tunnel. Mollie gebruikt hem voor de redirect en de webhook. Op Vercel mag hij leeg blijven: dan wordt VERCEL_PROJECT_PRODUCTION_URL gebruikt (zie src/lib/server/base-url.js).',
 		schema: (waarde) => {
-			if (!waarde) throw new Error('PUBLIC_BASE_URL ontbreekt in .env');
+			// Leeg mag; base-url.js valt dan terug op de URL die Vercel zelf meegeeft.
+			if (!waarde) return undefined;
 			if (!waarde.startsWith('https://')) {
 				throw new Error(
 					'PUBLIC_BASE_URL moet met https:// beginnen; Mollie kan localhost niet bereiken (gebruik je tunnel-URL)'
@@ -56,6 +62,14 @@ export const variables = defineEnvVars({
 			}
 			return waarde.replace(/\/+$/, '');
 		}
+	},
+	VERCEL_PROJECT_PRODUCTION_URL: {
+		public: false,
+		static: true,
+		description:
+			'Wordt door Vercel zelf gezet (bv. ticket-site-abc.vercel.app, zonder https://). Niet zelf invullen.',
+		// Optioneel: lokaal bestaat hij niet.
+		schema: (waarde) => waarde || undefined
 	},
 	ADMIN_PASSWORD: {
 		public: false,

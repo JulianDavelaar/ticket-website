@@ -1,13 +1,32 @@
 // Draait bij ELK verzoek aan de server (pagina's, navigatie, form actions).
 //
-// 1. /admin: controleren of je bent ingelogd (behalve op /admin/login).
-// 2. Winkel: de winkelwagen lezen en valideren, zodat elke load-functie en
+// 1. CSRF: cross-site formulieren weigeren (behalve Mollie's webhook).
+// 2. /admin: controleren of je bent ingelogd (behalve op /admin/login).
+// 3. Winkel: de winkelwagen lezen en valideren, zodat elke load-functie en
 //    action via `locals` een actuele, gecontroleerde winkelwagen heeft.
 import { redirect } from '@sveltejs/kit';
+import { dev } from '$app/env';
 import { laadWinkelwagen } from '#lib/server/winkelwagen.js';
 import { isIngelogd } from '#lib/server/admin-sessie.js';
+import { isCsrfVerboden } from '#lib/server/csrf.js';
+// Niet voor gebruik hier, maar zodat een ontbrekende PUBLIC_BASE_URL meteen bij
+// het eerste verzoek opvalt in plaats van pas bij het afrekenen.
+import '#lib/server/base-url.js';
 
 export async function handle({ event, resolve }) {
+	// ── 1. CSRF (zie src/lib/server/csrf.js). Net als de ingebouwde check van
+	// SvelteKit alleen buiten dev: via de tunnel ziet de dev-server http:// terwijl
+	// de browser https:// als Origin stuurt, en dan zou elk formulier falen.
+	if (!dev && isCsrfVerboden(event.request, event.url)) {
+		console.warn(
+			`[csrf] geweigerd: ${event.request.method} ${event.url.pathname} met Origin ${event.request.headers.get('origin') ?? '(geen)'}`
+		);
+		const melding = `Cross-site ${event.request.method} form submissions are forbidden`;
+		return event.request.headers.get('accept') === 'application/json'
+			? Response.json({ message: melding }, { status: 403 })
+			: new Response(melding, { status: 403 });
+	}
+
 	// route.id is de map van de route, bv. '/admin/voorraad'. Die is ook gezet bij
 	// data-verzoeken (navigatie) en form actions, dus die vallen er allemaal onder.
 	const routeId = event.route.id ?? '';
