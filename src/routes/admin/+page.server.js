@@ -4,13 +4,15 @@ import { supabase, controleer } from '#lib/server/supabase.js';
 import { isUuid } from '#lib/server/winkelwagen.js';
 import { betaalOrderTerug, haalRefundStatussenOp } from '#lib/server/refunds.js';
 import { REFUND_REDENEN, REFUND_STATUSSEN, isRefundReden } from '#lib/refunds.js';
+import { stuurBevestiging, foutTekst } from '#lib/server/mail.js';
+import { nogInTeVullen } from '#lib/winkelgegevens.js';
 
 const URGENT_NA_MINUTEN = 24 * 60;
 const OPEN_NA_MINUTEN = 30;
 
 const ORDER_VELDEN = `
 	id, email, bedrag_cent, status, aangemaakt_op, betaald_op, geleverd_op,
-	mollie_payment_id, mollie_refund_id, refund_reden, terugbetaald_op,
+	mollie_payment_id, mollie_refund_id, refund_reden, terugbetaald_op, email_verzonden_op,
 	order_tickets (ticket:tickets (type, order_id, event:events (naam, datum)))
 `;
 
@@ -40,6 +42,7 @@ function naarWeergave(order, nu) {
 		aangemaaktOp: order.aangemaakt_op,
 		geleverdOp: order.geleverd_op,
 		terugbetaaldOp: order.terugbetaald_op,
+		mailVerstuurdOp: order.email_verzonden_op,
 		refundId: order.mollie_refund_id,
 		refundReden: REFUND_REDENEN[order.refund_reden]?.label ?? order.refund_reden,
 		wachtMinuten,
@@ -102,6 +105,9 @@ export async function load({ url }) {
 
 	return {
 		refundMelding,
+		// Bedrijfsgegevens met [[…]] erin (src/lib/winkelgegevens.js): die komen ook in de mail.
+		placeholders: nogInTeVullen(),
+		mailMelding: url.searchParams.get('mail') === 'verstuurd' ? 'Bevestigingsmail verstuurd.' : null,
 		teLeveren: controleer(teLeveren).map((order) => naarWeergave(order, nu)),
 		recentGeleverd: controleer(recentGeleverd).map((order) => naarWeergave(order, nu)),
 		terugbetaald: terugbetaaldRijen.map((order) => ({
@@ -142,6 +148,38 @@ export const actions = {
 
 		// Post/Redirect/Get: een refresh herhaalt de actie niet.
 		redirect(303, '/admin');
+	},
+
+	mailOpnieuw: async ({ request }) => {
+		const formulier = await request.formData();
+		const orderId = formulier.get('order_id');
+
+		if (!isUuid(orderId)) {
+			return fail(400, { melding: 'Onbekende order.' });
+		}
+
+		// Bewust zonder idempotency key: een eerder mislukte poging met dezelfde key
+		// zou deze nieuwe poging anders kunnen blokkeren. Dubbel versturen voorkomt
+		// stuurBevestiging zelf, via email_verzonden_op.
+		let resultaat;
+		try {
+			resultaat = await stuurBevestiging(orderId);
+		} catch (fout) {
+			console.error(`[mail] MISLUKT (opnieuw sturen) voor order ${orderId}: ${foutTekst(fout)}`);
+			return fail(502, { melding: `Mail niet verstuurd. ${foutTekst(fout)}`, mailOrderId: orderId });
+		}
+
+		const kort = orderId.slice(0, 8);
+		if (resultaat.resultaat === 'al_verstuurd') {
+			return fail(409, { melding: `De bevestiging voor order ${kort} was al verstuurd.` });
+		}
+		if (resultaat.resultaat !== 'verstuurd') {
+			return fail(409, {
+				melding: `Geen mail verstuurd voor order ${kort} (${resultaat.resultaat}).`
+			});
+		}
+
+		redirect(303, '/admin?mail=verstuurd');
 	},
 
 	terugbetalen: async ({ request }) => {

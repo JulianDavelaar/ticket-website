@@ -8,8 +8,10 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 4:** volledige refunds vanuit de admin, via Mollie.
 - **Fase 5:** productieklaar: eigen CSRF-check met uitzondering voor de webhook, webhook-retries,
   deploy naar Vercel. Mollie blijft in testmodus.
+- **Fase 6:** bevestigingsmail via Resend, en de pagina's voorwaarden, contact, privacy en retour
+  (nog met placeholders).
 
-Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, plain CSS, Vercel.
+Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
 ## Starten
 
@@ -23,8 +25,10 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
       werklijst. Dit bestand vervangt ook `verwerk_betaald()` uit fase 2.
    4. [`supabase/fase4.sql`](supabase/fase4.sql): refund-velden, de status `vervallen` en de
       functie `verwerk_refund()`.
+   5. [`supabase/fase6.sql`](supabase/fase6.sql): de kolom `email_verzonden_op` voor de
+      bevestigingsmail.
 
-   Fase 2 tot en met 4 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
+   Fase 2 tot en met 6 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
    daarna ook `fase3.sql` weer uit.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
@@ -50,6 +54,9 @@ Online zetten: zie [Deployen naar Vercel](#deployen-naar-vercel).
 | `PUBLIC_BASE_URL`     | Lokaal: de URL die cloudflared je geeft. Op Vercel: leeg laten (zie [Deployen](#deployen-naar-vercel)) | Redirect na betalen en webhook-adres     |
 | `ADMIN_PASSWORD`      | Zelf verzinnen, minimaal 12 tekens                                    | Inloggen op `/admin`                         |
 | `ADMIN_SECRET`        | Zelf genereren, minimaal 32 tekens (zie [Admin](#admin))              | Ondertekenen van de admin-cookie             |
+| `RESEND_API_KEY`      | resend.com → **API Keys** (`re_…`)                                     | Bevestigingsmail versturen                   |
+| `MAIL_VAN`            | Afzender op een bij Resend geverifieerd domein (zie [Bevestigingsmail](#bevestigingsmail)) | Afzender van de mail       |
+| `MAIL_ANTWOORD_NAAR`  | Je eigen e-mailadres                                                   | Antwoorden op de mail, en contactadres op de site |
 
 - **Validatie bij het opstarten.** De app stopt met een duidelijke melding als een waarde
   ontbreekt of fout is. Dat gebeurt bijvoorbeeld bij een live-key van Mollie, bij `/rest/v1`
@@ -136,6 +143,7 @@ supabase/schema.sql                 Fase 1: tabellen, RLS, testdata
 supabase/fase2.sql                  Fase 2: tickets.order_id + databasefuncties
 supabase/fase3.sql                  Fase 3: orders.betaald_op / geleverd_op
 supabase/fase4.sql                  Fase 4: refund-velden, status 'vervallen', verwerk_refund()
+supabase/fase6.sql                  Fase 6: orders.email_verzonden_op
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
@@ -148,19 +156,24 @@ src/lib/server/admin-sessie.js      Admin-wachtwoord controleren, ondertekende s
 src/lib/server/refunds.js           betaalOrderTerug() en refund-statussen ophalen bij Mollie
 src/lib/refunds.js                  Teksten voor refund-redenen en -statussen
 src/lib/admin/RefundFormulier.svelte  Knop "Terugbetalen" met bevestiging
+src/lib/admin/MailStatus.svelte     Mailstatus per order + knop "Mail opnieuw sturen"
+src/lib/server/mail.js              Bevestigingsmail opbouwen en versturen via Resend
+src/lib/winkelgegevens.js           Bedrijfsgegevens (naam, adres, KvK, btw, levertijd): op één plek
+src/lib/Disclaimer.svelte           Disclaimer over doorverkochte tickets (footer + eventpagina)
 src/lib/format.js                   formatEuro, formatDatum, formatDuur, formatKortDatum
 
 src/routes/+layout.svelte           Root: alleen CSS en favicon
 src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
-  +layout.*                           header met winkelwagenteller, disclaimer
+  +layout.*                           header met winkelwagenteller, footer met disclaimer en links
   +page.*                             /                  overzicht ("vanaf"-prijs)
-  event/[slug]/+page.*                /event/[slug]      tickets + action "toevoegen"
+  event/[slug]/+page.*                /event/[slug]      tickets + action "toevoegen" + disclaimer
   winkelwagen/+page.*                 /winkelwagen       actions "verwijderen" en "afrekenen"
   bedankt/[orderId]/+page.*           /bedankt/[id]      status van de bestelling
+  voorwaarden/, contact/, privacy/, retour/   de verplichte pagina's (met placeholders)
 src/routes/admin/                   De admin, met eigen layout (admin.css)
   login/+page.*                       /admin/login       inloggen
   uitloggen/+server.js                POST /admin/uitloggen
-  +page.*                             /admin             werklijst + actions "geleverd", "terugbetalen"
+  +page.*                             /admin             werklijst + actions "geleverd", "terugbetalen", "mailOpnieuw"
   voorraad/+page.*                    /admin/voorraad    alle tickets met marge
 src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
@@ -368,6 +381,136 @@ rest van de pagina gewoon.
   en de totale marge op verkochte tickets. Vervallen tickets tellen niet mee in de marge.
 - **Inkoopprijs:** komt alleen op deze pagina voor, achter de login.
 
+## Bevestigingsmail
+
+### Hoe het werkt
+- **Moment van versturen.** De webhook stuurt de mail direct nadat een order op `betaald` is gezet
+  ([`src/lib/server/mail.js`](src/lib/server/mail.js)).
+- **Inhoud:** bedrag, ordernummer, en per ticket het event, de datum, de locatie en het type. Verder
+  staat erin dat de tickets met de hand volgen (meestal binnen `levertijd` uit
+  `winkelgegevens.js`) met een tweede mail, plus de disclaimer en het contactadres
+  (`MAIL_ANTWOORD_NAAR`). De mail is plain text én HTML, zonder afbeeldingen.
+- **Idempotent.**
+  - Staat `orders.email_verzonden_op` al ingevuld, dan gaat er niets de deur uit.
+  - Het tijdstip wordt pas ná een geslaagde verzending opgeslagen.
+  - De webhook stuurt ook een vaste idempotency key mee (`bevestiging-<order-id>`): twee
+    gelijktijdige webhooks leveren dus één mail op.
+- **Een mislukte mail laat de webhook nooit falen.** De betaling is dan al verwerkt. De fout komt in
+  de log als `[mail] MISLUKT voor order …`, en de webhook antwoordt gewoon 200.
+- **In `/admin`** staat bij elke order "✉ Mail verstuurd <tijd>" of "✉ Geen bevestiging verstuurd".
+  In het tweede geval staat er een knop **Mail opnieuw sturen**; mislukt die, dan zie je de melding
+  van Resend.
+- **Placeholders.** Zolang `src/lib/winkelgegevens.js` nog `[[…]]` bevat, toont `/admin` een gele
+  waarschuwing, omdat die placeholders anders in de mail aan klanten komen.
+
+### Resend instellen
+1. Maak een account op resend.com en een API-key (**API Keys**). Zet die in `.env` als
+   `RESEND_API_KEY`.
+2. **Zonder eigen domein:** zet `MAIL_VAN=onboarding@resend.dev`. Resend laat je dan alleen mailen
+   naar je eigen Resend-accountadres en naar testadressen zoals `delivered@resend.dev`. Echte
+   klanten krijgen zo nog **geen** mail.
+3. **Met eigen domein** (zie [Eigen domein](#eigen-domein)):
+   1. Voeg je domein toe onder **Domains**.
+   2. Zet de DNS-records die Resend toont bij je domeinbeheerder en wacht tot Resend "Verified" zegt.
+   3. Zet dan bijvoorbeeld `MAIL_VAN=Ticketdoorverkoop <tickets@jouwdomein.nl>`.
+
+### Testen
+- **Testbestelling.** Plaats een bestelling met als e-mailadres `delivered@resend.dev` (Resend's
+  testadres) en betaal met `paid`.
+- **In `/admin`:** de order toont "✉ Mail verstuurd". Wat Resend precies verstuurde, zie je op
+  resend.com onder **Emails**.
+- **Opnieuw sturen testen.** Zet `email_verzonden_op` van een testorder leeg en gebruik de knop:
+  ```sql
+  update orders set email_verzonden_op = null where id = '<order-id>';
+  ```
+
+## Verplichte pagina's
+
+| Pagina | Wat erop staat |
+|---|---|
+| `/voorwaarden` | Algemene voorwaarden: wie wij zijn, doorverkochte tickets, prijzen, levering, niet leverbaar, ongeldig verklaard, aansprakelijkheid, klachten |
+| `/contact` | Bedrijfsnaam, adres, e-mail, telefoon, KvK, btw |
+| `/privacy` | Welke gegevens, waarvoor, hoe lang, verwerkers (Supabase, Mollie, Resend, Vercel), cookies, verwijdering |
+| `/retour` | Herroeping en wanneer/hoe er terugbetaald wordt |
+
+- **Links:** de footer van elke winkelpagina linkt naar alle vier.
+- **Disclaimer:** die over ongeldig verklaarde tickets staat in de footer én op elke eventpagina.
+- **Geen verzonnen juridische tekst.** Er staan alleen kopjes, feitelijke beschrijvingen van wat de
+  site doet, en placeholders `[[…]]`.
+- **Lijstje per pagina.** Onderaan elk `.svelte`-bestand staat een HTML-comment met wat je nog moet
+  invullen. Svelte haalt die comments weg uit de pagina, dus bezoekers zien ze niet.
+
+### Alle placeholders
+
+**Eén keer invullen in [`src/lib/winkelgegevens.js`](src/lib/winkelgegevens.js).** Deze verschijnen
+op de pagina's, in de footer en in de bevestigingsmail:
+
+| Placeholder | Waar te zien |
+|---|---|
+| `[[BEDRIJFSNAAM]]` | Footer, contact, voorwaarden, privacy, mail |
+| `[[ADRES]]`, `[[POSTCODE EN PLAATS]]` | Contact, voorwaarden, privacy, mail |
+| `[[KVK-NUMMER]]` | Footer, contact, voorwaarden, privacy, mail |
+| `[[BTW-NUMMER]]` | Footer, contact, voorwaarden |
+| `[[TELEFOONNUMMER …]]` | Contact (of die regel weghalen) |
+| `[[LEVERTIJD]]` | Voorwaarden en **de bevestigingsmail** ("meestal binnen …") |
+
+Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel.
+
+**Per pagina, in het `.svelte`-bestand zelf:**
+
+| Pagina | Placeholders |
+|---|---|
+| Alle vier | `[[CONCEPT …]]`-blok bovenaan (weghalen als de pagina klaar is) |
+| `/contact` | `[[KORTE INLEIDING]]`, `[[BEREIKBAARHEID / REACTIETIJD OP E-MAIL]]` |
+| `/voorwaarden` | `[[DATUM VAN DEZE VERSIE]]`, `[[TOEPASSELIJKHEID]]`, `[[TOELICHTING]]` (doorverkochte tickets), `[[PRIJZEN]]`, `[[BETAALMETHODEN EN MOMENT VAN BETALING]]`, `[[LEVERING]]`, `[[WAT ER GEBEURT]]` (niet leverbaar), `[[GEVOLGEN]]` (ongeldig verklaard), `[[AANSPRAKELIJKHEID]]`, `[[KLACHTENREGELING]]`, `[[TOEPASSELIJK RECHT EN BEVOEGDE RECHTER]]` |
+| `/privacy` | `[[DATUM VAN DEZE VERSIE]]`, `[[AANVULLEN]]`, `[[ANDERE DOELEN]]`, `[[GRONDSLAG]]`, `[[BEWAARTERMIJN]]`, `[[VESTIGINGSLAND / REGIO VAN DE DATABASE]]`, `[[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]`, `[[VESTIGINGSLAND]]` (Resend, Vercel), `[[VERWERKERSOVEREENKOMSTEN]]`, `[[COOKIETEKST]]`, `[[REACTIETERMIJN EN UITZONDERINGEN]]`, `[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]` |
+| `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[TERMIJN]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
+
+**Laten nakijken**, naast de placeholders:
+- **Herroepingsrecht:** geldt het wettelijke herroepingsrecht (bedenktijd) voor tickets voor een
+  evenement op een vaste datum?
+- **Bewaartermijn:** in verband met de fiscale bewaarplicht.
+- **Mag doorverkoop?** Is doorverkoop, en eventueel verkoop boven de nominale waarde, toegestaan
+  voor de evenementen die je verkoopt?
+- **Accepteert Mollie het?** Vraag Mollie of doorverkoop van tickets voor jouw account is
+  toegestaan, vóór de beoordeling van je site.
+- **Feitelijke zinnen:** de pagina's bevatten ook feitelijke beschrijvingen van wat de site doet
+  (welke gegevens, welke cookies, terugbetaling via Mollie, levering per mail). Laat die ook
+  meelezen.
+
+Alle placeholders vinden:
+```bash
+grep -rn "\[\[" src
+```
+
+## Eigen domein
+
+Er staat geen vaste eigen URL in de code. Redirect, webhook en de link in de bevestigingsmail lopen
+allemaal via `PUBLIC_BASE_URL`, of anders de Vercel-productie-URL (zie
+[`src/lib/server/base-url.js`](src/lib/server/base-url.js)). De enige vaste URL in de code is
+`https://www.mollie.com`: het domein van Mollie's betaalpagina, waar we naartoe mogen doorsturen.
+
+Als je domein er is:
+1. **Vercel:** project → **Settings → Domains** → domein toevoegen, en de DNS-records instellen die
+   Vercel toont.
+2. **Vercel:** zet `PUBLIC_BASE_URL` onder Environment Variables, zonder `/` aan het eind. Gebruik
+   precies de variant waar Vercel **niet** naar doorverwijst. Stuurt `jouwdomein.nl` door naar
+   `www.jouwdomein.nl` (te zien onder Settings → Domains), gebruik dan `https://www.jouwdomein.nl`.
+   - Anders gaat elke webhook eerst via een 308-doorverwijzing. Mollie volgt die (getest), maar
+     het is een onnodige extra stap die je niet wilt laten afhangen van het gedrag van een andere
+     partij.
+3. **Resend:** verifieer het domein (zie [Resend instellen](#resend-instellen)) en zet `MAIL_VAN`
+   in Vercel op een adres op dat domein.
+4. **Mollie Dashboard:** pas de website-URL van je profiel aan naar het nieuwe domein.
+5. **Opnieuw deployen**, want de variabelen worden bij de build ingebakken:
+   ```bash
+   npx vercel deploy --prod
+   ```
+6. Loop de [checklist na de deploy](#checklist-na-de-deploy) opnieuw af op het nieuwe domein.
+
+Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De oude
+`*.vercel.app`-URL blijft werken, dus die komen gewoon aan.
+
 ## Handige SQL
 
 Plak deze in de Supabase **SQL Editor** en vervang wat tussen `< >` staat. De volledige order-id
@@ -445,6 +588,9 @@ In het dashboard: project → **Settings → Environment Variables**. Voeg elke 
 | `PUBLIC_BASE_URL` | **Niet invullen.** De app gebruikt dan de productie-URL die Vercel meegeeft. Alleen invullen als je iets anders wilt, bv. later een eigen domein (`https://…`, zonder `/` aan het eind) | **Ja**: lokaal is dit je tunnel |
 | `ADMIN_PASSWORD` | Een **nieuw**, lang wachtwoord | **Ja**: de admin staat nu echt online |
 | `ADMIN_SECRET` | Een **nieuwe** waarde, gegenereerd met het commando bij [Admin](#admin) | **Ja**: gebruik nooit je lokale secret in productie, dan geldt een lokale cookie daar ook |
+| `RESEND_API_KEY` | Je Resend-key (`re_…`) | Mag dezelfde zijn. Netter is een aparte key per omgeving, dan kun je er één intrekken |
+| `MAIL_VAN` | Afzender op je geverifieerde domein; zolang dat er niet is `onboarding@resend.dev` | Meestal niet |
+| `MAIL_ANTWOORD_NAAR` | Je eigen e-mailadres | Nee |
 
 Let op:
 - **Alle variabelen worden tijdens de build ingebakken.** Na het toevoegen of wijzigen moet je
@@ -521,6 +667,12 @@ Loop dit af op je productie-URL.
 **Moet opgelost zijn vóór live gaan:**
 - **Alleen testmodus.** Een live-key wordt bewust geweigerd. Voor live: haal de `test_`-controle
   uit `src/env.js`, zet de live-key in Vercel en loop de checklist opnieuw af.
+- **Verplichte pagina's zijn nog concept.** `/voorwaarden`, `/contact`, `/privacy` en `/retour`
+  staan vol placeholders. Vul ze in en laat ze nakijken vóór Mollie je site beoordeelt (zie
+  [Alle placeholders](#alle-placeholders)).
+- **Echte klanten krijgen nog geen bevestigingsmail** zolang je domein niet bij Resend
+  geverifieerd is. Met `onboarding@resend.dev` gaat mail alleen naar je eigen Resend-adres en naar
+  testadressen.
 - **Eén database voor alles.** Lokaal, preview en productie delen dezelfde Supabase-database.
   Maak voor echt live een apart Supabase-project.
 - **Preview-deploys gebruiken de productie-URL** voor Mollie's redirect en webhook. Een betaling
@@ -531,8 +683,12 @@ Loop dit af op je productie-URL.
   rate-limit-regel op `/admin/login` in Vercel's Firewall.
 
 **Handmatig of nog niet gebouwd:**
-- **Levering.** Tickets worden niet automatisch gemaild. Je mailt ze zelf en zet de order dan in
-  de werklijst op **Geleverd**.
+- **Levering.** De bevestigingsmail gaat automatisch, maar de tickets zelf niet. Die mail je zelf
+  (de "tweede mail"), en daarna zet je de order in de werklijst op **Geleverd**.
+- **Geen andere mails.** Er gaat geen mail bij een mislukte betaling, een refund of bij
+  "Geleverd".
+- **Mail mislukt en niemand kijkt.** Mislukt de bevestigingsmail, dan zie je dat alleen in `/admin`
+  ("Geen bevestiging verstuurd") en in de log. Je krijgt er geen melding van.
 - **"Geleverd" is niet ongedaan te maken** in de admin. Per ongeluk getikt? Zet hem terug met de
   query in [Handige SQL](#handige-sql).
 - **Alleen volledige refunds** vanuit de admin, geen deelbedragen. Ook bij een order waarvan een

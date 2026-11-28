@@ -473,3 +473,35 @@
 		grid-column: span 2;
 	}
 }
+
+/* Mailstatus per order */
+.mailstatus {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	font-size: 0.85rem;
+}
+
+.mailstatus form {
+	margin: 0;
+}
+
+.mail-ok {
+	color: var(--kleur-accent-donker);
+}
+
+.mail-nee {
+	color: #7a4b00;
+	font-weight: 600;
+}
+
+.klein-knop {
+	padding: 4px 10px;
+	font-size: 0.85rem;
+}
+
+.mailstatus .admin-melding {
+	flex-basis: 100%;
+	margin: 0;
+}

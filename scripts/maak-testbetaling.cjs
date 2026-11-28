@@ -7,8 +7,13 @@
 // voor mislukte betalingen kunt testen.
 //
 // Gebruik (dev-server en tunnel moeten draaien):
-//   node --env-file=.env scripts/maak-testbetaling.cjs
+//   node --env-file=.env scripts/maak-testbetaling.cjs [e-mailadres koper]
 // Open daarna de checkout-URL die het script toont en kies een status.
+//
+// Het e-mailadres krijgt bij 'paid' een ECHTE bevestigingsmail (via Resend).
+// Standaard is dat delivered@resend.dev: Resend's testadres, dat alles accepteert
+// zonder dat er iets bounced. Gebruik geen verzonnen adressen als test@example.com:
+// bounces zijn slecht voor de reputatie van je afzenderdomein.
 
 const { createClient } = require('@supabase/supabase-js');
 const { createMollieClient } = require('@mollie/api-client');
@@ -25,6 +30,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
 });
 const mollie = createMollieClient({ apiKey: MOLLIE_API_KEY });
 const baseUrl = PUBLIC_BASE_URL.replace(/\/+$/, '');
+const koperEmail = process.argv[2] || 'delivered@resend.dev';
 
 async function main() {
 	// Goedkoopste beschikbare ticket
@@ -41,7 +47,7 @@ async function main() {
 	// Zelfde databasefunctie als de app
 	const { data: reservering, error: reserveerFout } = await supabase.rpc('reserveer_tickets', {
 		p_ticket_ids: [ticket.id],
-		p_email: 'test@example.com'
+		p_email: koperEmail
 	});
 	if (reserveerFout) throw reserveerFout;
 	if (!reservering.order_id) throw new Error('Reserveren mislukt: ' + JSON.stringify(reservering));

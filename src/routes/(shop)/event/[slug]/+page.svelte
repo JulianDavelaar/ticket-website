@@ -1,13 +1,15 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { formatEuro, formatDatum } from '#lib/format.js';
+	import Disclaimer from '#lib/Disclaimer.svelte';
+	import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { melding: '...' }.
 	let { data, form } = $props();
 </script>
 
 <svelte:head>
-	<title>{data.event.naam} · Ticketdoorverkoop</title>
+	<title>{data.event.naam} · {WINKELGEGEVENS.winkelnaam}</title>
 </svelte:head>
 
 <p><a href="/">← Alle events</a></p>
@@ -18,6 +20,9 @@
 {#if form?.melding}
 	<p class="melding fout" role="alert">{form.melding}</p>
 {/if}
+
+<!-- Bewust hier én in de footer: bezoekers moeten dit zien vóór ze een ticket kiezen. -->
+<Disclaimer opvallend />
 
 <h2>Beschikbare tickets</h2>
 

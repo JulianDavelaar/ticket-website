@@ -3,6 +3,10 @@
 	import { formatEuro, formatDuur, formatKortDatum } from '#lib/format.js';
 	import { refundStatusInfo } from '#lib/refunds.js';
 	import RefundFormulier from '#lib/admin/RefundFormulier.svelte';
+	import MailStatus from '#lib/admin/MailStatus.svelte';
+
+	/** Foutmelding van "Mail opnieuw sturen" voor deze order, of null. */
+	const mailFout = (order) => (form?.mailOrderId === order.id ? form.melding : null);
 
 	let { data, form } = $props();
 
@@ -22,6 +26,17 @@
 
 {#if form?.melding}
 	<p class="admin-melding fout" role="alert">{form.melding}</p>
+{/if}
+
+{#if data.mailMelding}
+	<p class="admin-melding refund-ok" role="status">{data.mailMelding}</p>
+{/if}
+
+{#if data.placeholders.length > 0}
+	<p class="admin-melding waarschuwing">
+		<strong>Nog in te vullen:</strong> in <code>src/lib/winkelgegevens.js</code> staan nog placeholders
+		({data.placeholders.join(', ')}). Die komen ook in de bevestigingsmail aan klanten terecht.
+	</p>
 {/if}
 
 {#if data.refundMelding}
@@ -52,6 +67,8 @@
 					</div>
 
 					<a class="email" href={mailLink(order)}>{order.email}</a>
+
+					<MailStatus {order} fout={mailFout(order)} />
 
 					{#if order.nietLeverbaar > 0}
 						<p class="admin-melding fout">
@@ -107,6 +124,7 @@
 						<th>Order</th>
 						<th>Geleverd</th>
 						<th>E-mail</th>
+						<th>Bevestiging</th>
 						<th>Tickets</th>
 						<th class="getal">Bedrag</th>
 						<th>Actie</th>
@@ -118,6 +136,7 @@
 							<td><code>{order.kortId}</code></td>
 							<td class="nowrap">{order.geleverdOp ? formatKortDatum(order.geleverdOp) : '–'}</td>
 							<td>{order.email}</td>
+							<td class="actie"><MailStatus {order} fout={mailFout(order)} /></td>
 							<td>{order.tickets.map((t) => `${t.event} · ${t.type}`).join(', ')}</td>
 							<td class="getal">{formatEuro(order.bedragCent)}</td>
 							<td class="actie"><RefundFormulier {order} fout={form?.refundOrderId === order.id ? form.melding : null} /></td>

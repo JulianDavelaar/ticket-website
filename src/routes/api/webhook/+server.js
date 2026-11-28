@@ -15,6 +15,7 @@
 import { mollie } from '#lib/server/mollie.js';
 import { supabase } from '#lib/server/supabase.js';
 import { verwerkBetaald, geefTicketsVrij } from '#lib/server/reserveringen.js';
+import { stuurBevestigingVeilig } from '#lib/server/mail.js';
 
 /** Fout waarbij Mollie het later opnieuw moet proberen. */
 class TijdelijkeFout extends Error {}
@@ -100,6 +101,12 @@ async function verwerkWebhook(paymentId) {
 			} else {
 				log('order op betaald, tickets op verkocht');
 			}
+
+			// Bevestigingsmail. Ook bij 'al_verwerkt': als een eerdere webhook de order
+			// wel betaalde maar vóór de mail stopte, gaat hij alsnog. stuurBevestiging
+			// verstuurt niets als email_verzonden_op al gevuld is, en deze aanroep gooit
+			// nooit een fout: een mislukte mail mag de webhook niet laten falen.
+			await stuurBevestigingVeilig(order.id);
 			break;
 		}
 

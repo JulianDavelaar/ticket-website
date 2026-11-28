@@ -1,0 +1,222 @@
+// Bevestigingsmail na een geslaagde betaling, verstuurd via Resend (resend.com).
+//
+// stuurBevestiging(orderId) is idempotent:
+//   - staat orders.email_verzonden_op al ingevuld → er gaat niets de deur uit;
+//   - het tijdstip wordt pas ná een geslaagde verzending opgeslagen.
+//
+// De webhook gebruikt stuurBevestigingVeilig(): die gooit nooit een fout, zodat
+// een mislukte mail nooit de (al verwerkte) betaling laat falen.
+import { RESEND_API_KEY, MAIL_VAN, MAIL_ANTWOORD_NAAR } from '$app/env/private';
+import { supabase, controleer } from './supabase.js';
+import { BASE_URL } from './base-url.js';
+import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
+import { formatEuro, formatDatum } from '#lib/format.js';
+
+const RESEND_URL = 'https://api.resend.com/emails';
+
+/** Fout van Resend (of het netwerk), met de melding die we aan de admin tonen. */
+export class MailFout extends Error {}
+
+/**
+ * Verstuurt de bevestigingsmail voor een order, als dat nog niet gebeurd is.
+ * @param {string} orderId
+ * @param {{ idempotencyKey?: string }} [opties]
+ *   idempotencyKey: alleen meegeven vanuit de webhook. Stuurt Mollie twee webhooks
+ *   tegelijk, dan verstuurt Resend met dezelfde key maar één mail.
+ * @returns {Promise<{ resultaat: 'verstuurd' | 'al_verstuurd' | 'niet_betaald' | 'onbekende_order', waarschuwing?: string }>}
+ * @throws {MailFout} als Resend de mail weigert of niet bereikbaar is
+ */
+export async function stuurBevestiging(orderId, { idempotencyKey } = {}) {
+	const order = controleer(
+		await supabase
+			.from('orders')
+			.select(
+				'id, email, status, bedrag_cent, email_verzonden_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
+			)
+			.eq('id', orderId)
+			.maybeSingle()
+	);
+
+	if (!order) return { resultaat: 'onbekende_order' };
+	if (order.email_verzonden_op) return { resultaat: 'al_verstuurd' };
+	if (order.status !== 'betaald' && order.status !== 'geleverd') return { resultaat: 'niet_betaald' };
+
+	const mail = bouwBevestigingsmail(order);
+
+	// ── Versturen
+	let antwoord;
+	try {
+		antwoord = await fetch(RESEND_URL, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${RESEND_API_KEY}`,
+				'Content-Type': 'application/json',
+				...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+			},
+			body: JSON.stringify({
+				from: MAIL_VAN,
+				to: [order.email],
+				reply_to: MAIL_ANTWOORD_NAAR,
+				subject: mail.onderwerp,
+				text: mail.tekst,
+				html: mail.html
+			}),
+			signal: AbortSignal.timeout(10_000)
+		});
+	} catch (fout) {
+		throw new MailFout(`Resend niet bereikbaar: ${fout.message}`);
+	}
+
+	if (!antwoord.ok) {
+		const inhoud = await antwoord.json().catch(() => ({}));
+		throw new MailFout(`Resend weigerde de mail (${antwoord.status}): ${inhoud.message ?? 'onbekende fout'}`);
+	}
+
+	const { id: resendId } = await antwoord.json().catch(() => ({}));
+	console.log(`[mail] bevestiging voor order ${order.id} verstuurd (Resend ${resendId ?? '?'})`);
+
+	// ── Pas NU het tijdstip opslaan. Lukt dat niet, dan is de mail wél weg:
+	// geen fout gooien (anders zou iemand hem opnieuw sturen), maar wel melden.
+	const { error: dbFout } = await supabase
+		.from('orders')
+		.update({ email_verzonden_op: new Date().toISOString() })
+		.eq('id', order.id)
+		.is('email_verzonden_op', null);
+
+	if (dbFout) {
+		console.error(
+			`[mail] LET OP: mail voor order ${order.id} is verstuurd, maar email_verzonden_op kon niet worden opgeslagen`,
+			dbFout
+		);
+		return {
+			resultaat: 'verstuurd',
+			waarschuwing: 'De mail is verstuurd, maar het tijdstip kon niet worden opgeslagen.'
+		};
+	}
+
+	return { resultaat: 'verstuurd' };
+}
+
+/**
+ * Voor de webhook: verstuurt de bevestiging, maar gooit NOOIT een fout.
+ * De betaling is op dit moment al verwerkt; een mislukte mail is jammer, maar
+ * mag Mollie niet laten denken dat de webhook mislukt is. In /admin zie je
+ * welke orders geen mail kregen, met een knop om hem opnieuw te sturen.
+ */
+export async function stuurBevestigingVeilig(orderId) {
+	try {
+		const { resultaat, waarschuwing } = await stuurBevestiging(orderId, {
+			idempotencyKey: `bevestiging-${orderId}`
+		});
+		if (resultaat === 'al_verstuurd') {
+			console.log(`[mail] order ${orderId}: bevestiging was al verstuurd, niets gedaan`);
+		} else if (resultaat !== 'verstuurd') {
+			console.warn(`[mail] order ${orderId}: geen mail verstuurd (${resultaat})`);
+		}
+		if (waarschuwing) console.warn(`[mail] order ${orderId}: ${waarschuwing}`);
+	} catch (fout) {
+		console.error(`[mail] MISLUKT voor order ${orderId}: ${foutTekst(fout)}`);
+	}
+}
+
+/**
+ * Leesbare tekst van een fout. Een SvelteKit-fout (bv. uit controleer() bij een
+ * databasefout) heeft zijn tekst in body.message in plaats van message.
+ */
+export function foutTekst(fout) {
+	return fout?.message ?? fout?.body?.message ?? String(fout);
+}
+
+// ── Inhoud van de mail ────────────────────────────────────────────────────
+
+/** Maakt onderwerp, platte tekst en HTML van de bevestigingsmail. */
+export function bouwBevestigingsmail(order) {
+	const w = WINKELGEGEVENS;
+	const kortId = order.id.slice(0, 8);
+	const bedrag = formatEuro(order.bedrag_cent);
+	const bestelLink = `${BASE_URL}/bedankt/${order.id}`;
+
+	const regels = order.order_tickets.map(({ ticket }) => ({
+		event: ticket.event.naam,
+		type: ticket.type,
+		wanneerWaar: `${formatDatum(ticket.event.datum)}, ${ticket.event.locatie}`,
+		// Na een late betaling kan een ticket al aan iemand anders gegeven zijn (zie fase2.sql)
+		leverbaar: ticket.order_id === order.id
+	}));
+	const nietLeverbaar = regels.filter((r) => !r.leverbaar).length;
+
+	const onderwerp = `Betaling ontvangen – bestelling ${kortId}`;
+
+	const levering = `Je tickets sturen we handmatig naar dit e-mailadres, meestal binnen ${w.levertijd}. Daarvoor krijg je een tweede e-mail. Deze mail is alleen de bevestiging van je betaling, geen toegangsbewijs.`;
+	const disclaimer =
+		'Let op: de tickets worden doorverkocht. De organisator van een evenement kan doorverkochte tickets ongeldig verklaren.';
+	const probleem =
+		nietLeverbaar > 0
+			? `${nietLeverbaar} ticket(s) uit je bestelling bleken niet meer beschikbaar. We nemen hierover contact met je op en betalen het verschil terug.`
+			: null;
+
+	const tekst = [
+		'Hallo,',
+		'',
+		`Bedankt voor je bestelling bij ${w.winkelnaam}. We hebben je betaling van ${bedrag} ontvangen.`,
+		'',
+		`Je bestelling (ordernummer ${order.id}):`,
+		...regels.map(
+			(r) => `- ${r.event} – ${r.type}${r.leverbaar ? '' : ' (niet beschikbaar)'}\n  ${r.wanneerWaar}`
+		),
+		'',
+		...(probleem ? [probleem, ''] : []),
+		'Hoe gaat het verder?',
+		levering,
+		'',
+		disclaimer,
+		'',
+		`Vragen? Beantwoord deze mail of mail naar ${MAIL_ANTWOORD_NAAR}. Vermeld je ordernummer (${kortId}).`,
+		'',
+		`Je bestelling bekijken: ${bestelLink}`,
+		'',
+		'Met vriendelijke groet,',
+		w.winkelnaam,
+		`${w.bedrijfsnaam} · KvK ${w.kvkNummer}`
+	].join('\n');
+
+	const e = escapeHtml;
+	const html = `<!doctype html>
+<html lang="nl">
+<body style="margin:0;padding:24px;background:#f6f6f3;font-family:Arial,Helvetica,sans-serif;color:#1d1d1b;line-height:1.5;">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dcdcd5;border-radius:8px;padding:24px;">
+<h1 style="font-size:20px;margin:0 0 16px;">Betaling ontvangen</h1>
+<p>Hallo,</p>
+<p>Bedankt voor je bestelling bij ${e(w.winkelnaam)}. We hebben je betaling van <strong>${e(bedrag)}</strong> ontvangen.</p>
+<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:#64645e;font-size:13px;">Ordernummer: ${e(order.id)}</span></p>
+<ul style="padding-left:20px;margin-top:8px;">
+${regels
+	.map(
+		(r) =>
+			`<li style="margin-bottom:8px;${r.leverbaar ? '' : 'color:#b42318;'}"><strong>${e(r.event)}</strong> – ${e(r.type)}${r.leverbaar ? '' : ' (niet beschikbaar)'}<br><span style="color:#64645e;">${e(r.wanneerWaar)}</span></li>`
+	)
+	.join('\n')}
+</ul>
+${probleem ? `<p style="background:#fde4e1;padding:8px 12px;border-radius:6px;">${e(probleem)}</p>` : ''}
+<h2 style="font-size:16px;margin:20px 0 4px;">Hoe gaat het verder?</h2>
+<p style="margin-top:0;">${e(levering)}</p>
+<p style="background:#fff4d6;padding:8px 12px;border-radius:6px;font-size:14px;">${e(disclaimer)}</p>
+<p>Vragen? Beantwoord deze mail of mail naar <a href="mailto:${e(MAIL_ANTWOORD_NAAR)}">${e(MAIL_ANTWOORD_NAAR)}</a>. Vermeld je ordernummer (${e(kortId)}).</p>
+<p><a href="${e(bestelLink)}">Je bestelling bekijken</a></p>
+<p>Met vriendelijke groet,<br>${e(w.winkelnaam)}</p>
+<p style="color:#64645e;font-size:12px;border-top:1px solid #dcdcd5;padding-top:12px;margin-bottom:0;">${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(w.postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>
+</div>
+</body>
+</html>`;
+
+	return { onderwerp, tekst, html };
+}
+
+function escapeHtml(waarde) {
+	return String(waarde)
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&#39;');
+}

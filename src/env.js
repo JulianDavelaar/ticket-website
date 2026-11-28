@@ -93,5 +93,39 @@ export const variables = defineEnvVars({
 			}
 			return waarde;
 		}
+	},
+	RESEND_API_KEY: {
+		public: false,
+		static: true,
+		description: 'API-key van Resend (re_…), voor de bevestigingsmail. Alleen server-side.',
+		schema: (waarde) => {
+			if (!waarde || !waarde.startsWith('re_')) {
+				throw new Error('RESEND_API_KEY ontbreekt of begint niet met re_ (Resend → API Keys)');
+			}
+			return waarde;
+		}
+	},
+	MAIL_VAN: {
+		public: false,
+		static: true,
+		description:
+			'Afzender van de bevestigingsmail, bv. tickets@mijndomein.nl of "Ticketdoorverkoop <tickets@mijndomein.nl>". Het domein moet bij Resend geverifieerd zijn.',
+		schema: (waarde) => valideerMailadres('MAIL_VAN', waarde)
+	},
+	MAIL_ANTWOORD_NAAR: {
+		public: false,
+		static: true,
+		description:
+			'Jouw eigen adres: hier komen antwoorden op de bevestigingsmail binnen, en dit adres staat als contactadres op /contact en in de mail.',
+		schema: (waarde) => valideerMailadres('MAIL_ANTWOORD_NAAR', waarde)
 	}
 });
+
+/** Accepteert "iemand@domein.nl" of "Naam <iemand@domein.nl>". */
+function valideerMailadres(naam, waarde) {
+	const adres = waarde?.match(/<([^>]+)>\s*$/)?.[1] ?? waarde;
+	if (!adres || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(adres.trim())) {
+		throw new Error(`${naam} ontbreekt of is geen geldig e-mailadres`);
+	}
+	return waarde.trim();
+}

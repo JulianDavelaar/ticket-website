@@ -302,3 +302,46 @@ button:disabled {
 	font-size: 0.9rem;
 	word-break: break-all;
 }
+
+/* Footer: links naar de verplichte pagina's */
+.footer-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	margin: 8px 0;
+}
+
+.footer-bedrijf {
+	font-size: 0.8rem;
+}
+
+/* Informatiepagina's (voorwaarden, privacy, …) */
+.infopagina {
+	max-width: 680px;
+}
+
+.infopagina h2 {
+	font-size: 1.15rem;
+	margin-top: 28px;
+}
+
+.infopagina .placeholder-uitleg {
+	background: var(--kleur-waarschuwing);
+	padding: 8px 12px;
+	border-radius: var(--radius);
+	font-size: 0.9rem;
+}
+
+.infopagina dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 4px 16px;
+}
+
+.infopagina dt {
+	color: var(--kleur-zacht);
+}
+
+.infopagina dd {
+	margin: 0;
+}
