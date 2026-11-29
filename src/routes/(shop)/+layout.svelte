@@ -2,13 +2,18 @@
 	// Layout van de winkel (alles in de map `(shop)`).
 	// De haakjes maken er een "routegroep" van: ze tellen niet mee in de URL.
 	// De admin (src/routes/admin) heeft een eigen layout zonder winkelheader.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { WHATSAPP_NUMMER } from '$app/env/public';
 	import Disclaimer from '#lib/Disclaimer.svelte';
 	import WhatsAppKnop from '#lib/WhatsAppKnop.svelte';
 	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { startAnalytics } from '#lib/analytics.js';
 
 	let { data, children } = $props();
+
+	// Vercel Web Analytics: alleen in de winkel, alleen in de browser (zie src/lib/analytics.js)
+	onMount(startAnalytics);
 
 	const navigatie = [
 		{ href: '/tickets', tekst: 'Tickets' },

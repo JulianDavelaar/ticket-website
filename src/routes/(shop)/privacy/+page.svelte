@@ -85,6 +85,14 @@
 		winkelwagen zitten, 30 minuten geldig) en, alleen voor beheerders, <code>admin_sessie</code>.
 		Er worden geen tracking- of advertentiecookies geplaatst.
 	</p>
+	<h2>Bezoekersstatistieken</h2>
+	<p>
+		Om te zien hoeveel bezoekers de site heeft en welke pagina's ze bekijken, gebruiken we
+		<strong>Vercel Web Analytics</strong>. Dat werkt zonder cookies. Persoonlijke kenmerken in
+		adressen van pagina's (zoals ordernummers en de codes in nieuwsbrieflinks) halen we eruit
+		voordat er iets wordt verstuurd. [[STATISTIEKEN: laat nakijken hoe je dit omschrijft, en
+		verwijs naar de privacyinformatie van Vercel]]
+	</p>
 	<p>[[COOKIETEKST – laat nakijken]]</p>
 
 	<h2>Inzage, correctie en verwijdering</h2>
@@ -112,6 +120,7 @@
 	- [[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]
 	- [[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]
 	- [[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]
+	- [[STATISTIEKEN: omschrijving Vercel Web Analytics + verwijzing naar Vercel]]
 	- [[CONCEPT]]-blok bovenaan weghalen
 	Feitelijk (klopt met de code): e-mailadres, bestelgegevens en Mollie-kenmerk worden bewaard;
 	bij aanvragen: event, datum, aantal, e-mail, telefoon; bij de nieuwsbrief: e-mail, telefoon,

@@ -17,7 +17,7 @@ export const WINKELGEGEVENS = {
 	heroTekst: 'We regelen tickets via ons netwerk en sturen ze je per mail.',
 
 	// Officiële gegevens
-	bedrijfsnaam: '[[BEDRIJFSNAAM]]', // zoals ingeschreven bij de KvK
+	bedrijfsnaam: '[[Ticketmaatje]]', // zoals ingeschreven bij de KvK
 	adres: '[[ADRES]]', // straat + huisnummer
 	postcodeEnPlaats: '[[POSTCODE EN PLAATS]]',
 	kvkNummer: '[[KVK-NUMMER]]',

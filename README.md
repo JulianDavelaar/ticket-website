@@ -173,6 +173,7 @@ src/lib/Honeypot.svelte             Onzichtbaar veld tegen spambots
 src/lib/server/events.js            Komende events met beschikbare tickets (homepage, /tickets)
 src/lib/server/formulieren.js       E-mail/telefoon controleren, honeypot
 src/lib/server/nieuwsbrief.js       Aanmelden (double opt-in), bevestigen, uitschrijven, tellingen
+src/lib/analytics.js                Vercel Web Analytics (alleen winkel), URL's opgeschoond
 src/lib/format.js                   formatEuro, formatDatum, formatDuur, formatKortDatum
 src/thema.css                       ALLE kleuren, het lettertype en de maten van de winkel
 src/app.css                         Opmaak van de winkel (gebruikt alleen variabelen uit thema.css)
@@ -495,7 +496,7 @@ Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel; het WhatsAp
 | `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[TERMIJN]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
 | `/hoe-het-werkt` | `[[KORTE INTRODUCTIE]]`, `[[TERMIJN]]` (terugbetaling; gelijk aan /retour), `[[BEREIKBAARHEID]]`, en `[[WHATSAPP …]]` zolang `WHATSAPP_NUMMER` leeg is |
 | `/nieuwsbrief` | `[[NIEUWSBRIEF: hoe vaak en waarover je berichten stuurt]]` |
-| `/privacy` (fase 7) | `[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]`, `[[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]` |
+| `/privacy` (fase 7) | `[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]`, `[[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]`, `[[STATISTIEKEN: …]]` (Vercel Web Analytics) |
 
 **Laten nakijken**, naast de placeholders:
 - **Herroepingsrecht:** geldt het wettelijke herroepingsrecht (bedenktijd) voor tickets voor een
@@ -636,6 +637,24 @@ order by bevestigd_op desc;
   nooit het laatste element bedekt.
 - **Het logo** is het officiële WhatsApp-icoon, ongewijzigd. Meta staat toe dat je het gebruikt om
   naar een WhatsApp-gesprek te linken.
+
+## Bezoekersstatistieken (Vercel Web Analytics)
+- **Waar:** alleen in de winkel. De shop-layout roept `startAnalytics()` aan
+  ([`src/lib/analytics.js`](src/lib/analytics.js)); de admin gebruikt die layout niet en heeft dus
+  geen script. Navigaties binnen de site tellen ook mee.
+- **Zonder cookies.** Vóór het versturen haalt `beforeSend` er de gevoelige delen uit:
+  - `/admin` wordt nooit verstuurd;
+  - de `token` in nieuwsbrieflinks gaat eraf (andere parameters, zoals `utm_source`, blijven);
+  - `/bedankt/<order-id>` wordt `/bedankt/[order]`.
+- **In dev** wordt er niets verstuurd; het script logt alleen in de browserconsole
+  (`[Vercel Web Analytics] [view] …`). Zo kun je zien welke URL er gemeld zou worden.
+- **Cijfers bekijken:** in het Vercel-dashboard, project → **Analytics**. Web Analytics moet daar
+  aan staan (dat is zo). Het kan een paar minuten duren voor bezoeken zichtbaar zijn.
+- **SvelteKit 3.** `@vercel/analytics` noemt officieel alleen SvelteKit 1 en 2. Daarom:
+  - gebruiken we de framework-onafhankelijke `inject()` en niet de `sveltekit`-subexport;
+  - staat in `.npmrc` `legacy-peer-deps=true`. Zonder die regel weigert `npm install` (ook bij
+    Vercel tijdens de deploy). Nadeel: npm waarschuwt bij geen enkel pakket meer voor
+    peer-conflicten. Haal de regel weg zodra `@vercel/analytics` SvelteKit 3 ondersteunt.
 
 ## Handige SQL
 
