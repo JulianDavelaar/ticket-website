@@ -1,7 +1,7 @@
 // Eventpagina: details van één event + de tickets die nog beschikbaar zijn.
 import { error, fail, redirect } from '@sveltejs/kit';
 import { supabase, controleer } from '#lib/server/supabase.js';
-import { isUuid, leesIds, schrijfIds, MAX_TICKETS } from '#lib/server/winkelwagen.js';
+import { voegToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
 import { releaseExpiredReservations } from '#lib/server/reserveringen.js';
 
 export async function load({ params, locals }) {
@@ -11,7 +11,7 @@ export async function load({ params, locals }) {
 	const event = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, datum, locatie')
+			.select('id, naam, datum, locatie, slug')
 			.eq('slug', params.slug)
 			.maybeSingle()
 	);
@@ -40,29 +40,11 @@ export async function load({ params, locals }) {
 
 export const actions = {
 	toevoegen: async ({ request, cookies, url }) => {
-		const formulier = await request.formData();
-		const ticketId = formulier.get('ticket_id');
+		const ticketId = (await request.formData()).get('ticket_id');
+		const resultaat = await voegToeAanWinkelwagen(cookies, ticketId);
 
-		if (!isUuid(ticketId)) {
-			return fail(400, { melding: 'Onbekend ticket.' });
-		}
-
-		// Altijd opnieuw in de database kijken: het formulier kan oud zijn.
-		const ticket = controleer(
-			await supabase.from('tickets').select('id, status').eq('id', ticketId).maybeSingle()
-		);
-
-		if (!ticket || ticket.status !== 'beschikbaar') {
-			return fail(409, { melding: 'Dit ticket is helaas niet meer beschikbaar.' });
-		}
-
-		const ids = leesIds(cookies);
-
-		if (!ids.includes(ticketId)) {
-			if (ids.length >= MAX_TICKETS) {
-				return fail(400, { melding: `Je kunt maximaal ${MAX_TICKETS} tickets tegelijk kopen.` });
-			}
-			schrijfIds(cookies, [...ids, ticketId]);
+		if (!resultaat.ok) {
+			return fail(resultaat.status, { melding: resultaat.melding });
 		}
 
 		// Post/Redirect/Get: na het toevoegen laden we de pagina opnieuw,

@@ -11,6 +11,11 @@ export const WINKELGEGEVENS = {
 	// Naam zoals bezoekers hem zien (staat ook bovenaan de site)
 	winkelnaam: 'Ticketdoorverkoop',
 
+	// Hero bovenaan de homepage: korte belofte. Gebaseerd op je eigen omschrijving;
+	// pas gerust aan, maar beloof niets wat niet in de voorwaarden staat.
+	heroTitel: 'Tickets voor uitverkochte events',
+	heroTekst: 'We regelen tickets via ons netwerk en sturen ze je per mail.',
+
 	// Officiële gegevens
 	bedrijfsnaam: '[[BEDRIJFSNAAM]]', // zoals ingeschreven bij de KvK
 	adres: '[[ADRES]]', // straat + huisnummer

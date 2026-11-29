@@ -110,6 +110,70 @@
 	{/if}
 </section>
 
+<!-- Aanvragen via /aanvragen -->
+<section id="aanvragen">
+	<h2>
+		Aanvragen
+		<span class="teller">{data.aanvragen.filter((a) => a.status === 'nieuw').length}</span>
+		<span class="zacht">nieuw</span>
+	</h2>
+
+	{#if data.aanvragen.length === 0}
+		<p class="leeg">Nog geen aanvragen.</p>
+	{:else}
+		<div class="tabel-kader">
+			<table>
+				<thead>
+					<tr>
+						<th>Binnen</th>
+						<th>Event</th>
+						<th>Datum</th>
+						<th class="getal">Aantal</th>
+						<th>Contact</th>
+						<th>Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.aanvragen as aanvraag (aanvraag.id)}
+						<tr class:afgehandeld={aanvraag.status === 'afgehandeld'}>
+							<td class="nowrap">{formatKortDatum(aanvraag.aangemaakt_op)}</td>
+							<td>{aanvraag.event_naam}</td>
+							<td class="nowrap">{aanvraag.datum}</td>
+							<td class="getal">{aanvraag.aantal}</td>
+							<td>
+								<a href="mailto:{aanvraag.email}?subject={encodeURIComponent(`Je aanvraag: ${aanvraag.event_naam}`)}"
+									>{aanvraag.email}</a
+								>
+								{#if aanvraag.telefoon}<div class="zacht klein">{aanvraag.telefoon}</div>{/if}
+							</td>
+							<td class="nowrap">
+								{#if aanvraag.status === 'nieuw'}
+									<form method="POST" action="?/aanvraagAfgehandeld" use:enhance>
+										<input type="hidden" name="aanvraag_id" value={aanvraag.id} />
+										<button type="submit" class="secundair klein-knop">Afgehandeld</button>
+									</form>
+								{:else}
+									<span class="zacht">afgehandeld</span>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
+
+<!-- Nieuwsbrief: alleen tellingen (versturen komt later) -->
+<section>
+	<h2>Nieuwsbrief</h2>
+	<p>
+		<strong>{data.nieuwsbrief.totaal}</strong> actieve aanmelding(en):
+		{data.nieuwsbrief.perMail} per e-mail, {data.nieuwsbrief.perWhatsapp} per WhatsApp/sms.
+		<span class="zacht">({data.nieuwsbrief.wachtend} wachten nog op bevestiging)</span>
+	</p>
+</section>
+
 <!-- 2. Recent geleverd -->
 <section>
 	<h2>Recent geleverd</h2>

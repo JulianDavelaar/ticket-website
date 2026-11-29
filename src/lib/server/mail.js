@@ -18,6 +18,68 @@ const RESEND_URL = 'https://api.resend.com/emails';
 export class MailFout extends Error {}
 
 /**
+ * Verstuurt één mail via Resend. Gebruikt door de bevestigingsmail, de
+ * aanvragen en de nieuwsbrief.
+ * @param {{ aan: string, onderwerp: string, tekst: string, html: string,
+ *           antwoordNaar?: string, idempotencyKey?: string }} mail
+ *   antwoordNaar: waar antwoorden heen gaan (standaard MAIL_ANTWOORD_NAAR)
+ * @returns {Promise<string | undefined>} het id van de mail bij Resend
+ * @throws {MailFout}
+ */
+export async function verstuurMail({ aan, onderwerp, tekst, html, antwoordNaar, idempotencyKey }) {
+	let antwoord;
+	try {
+		antwoord = await fetch(RESEND_URL, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${RESEND_API_KEY}`,
+				'Content-Type': 'application/json',
+				...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+			},
+			body: JSON.stringify({
+				from: MAIL_VAN,
+				to: [aan],
+				reply_to: antwoordNaar ?? MAIL_ANTWOORD_NAAR,
+				subject: onderwerp,
+				text: tekst,
+				html
+			}),
+			signal: AbortSignal.timeout(10_000)
+		});
+	} catch (fout) {
+		throw new MailFout(`Resend niet bereikbaar: ${fout.message}`);
+	}
+
+	if (!antwoord.ok) {
+		const inhoud = await antwoord.json().catch(() => ({}));
+		throw new MailFout(`Resend weigerde de mail (${antwoord.status}): ${inhoud.message ?? 'onbekende fout'}`);
+	}
+
+	const { id } = await antwoord.json().catch(() => ({}));
+	return id;
+}
+
+/**
+ * Eenvoudige HTML-opmaak voor korte mails (aanvraag, nieuwsbrief): een kader met
+ * een kop en alinea's. Alle tekst wordt ge-escaped; `links` worden knoppen.
+ * @param {{ titel: string, alineas: string[], links?: { tekst: string, url: string }[] }} inhoud
+ */
+export function eenvoudigeMailHtml({ titel, alineas, links = [] }) {
+	const e = escapeHtml;
+	return `<!doctype html>
+<html lang="nl">
+<body style="margin:0;padding:24px;background:#f4f5fa;font-family:Arial,Helvetica,sans-serif;color:#16182b;line-height:1.5;">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dcdeea;border-radius:8px;padding:24px;">
+<h1 style="font-size:20px;margin:0 0 16px;">${e(titel)}</h1>
+${alineas.map((a) => `<p style="white-space:pre-line;">${e(a)}</p>`).join('\n')}
+${links.map((l) => `<p><a href="${e(l.url)}">${e(l.tekst)}</a></p>`).join('\n')}
+<p style="color:#5a5e73;font-size:12px;border-top:1px solid #dcdeea;padding-top:12px;margin-bottom:0;">${e(WINKELGEGEVENS.winkelnaam)}</p>
+</div>
+</body>
+</html>`;
+}
+
+/**
  * Verstuurt de bevestigingsmail voor een order, als dat nog niet gebeurd is.
  * @param {string} orderId
  * @param {{ idempotencyKey?: string }} [opties]
@@ -43,36 +105,14 @@ export async function stuurBevestiging(orderId, { idempotencyKey } = {}) {
 
 	const mail = bouwBevestigingsmail(order);
 
-	// ── Versturen
-	let antwoord;
-	try {
-		antwoord = await fetch(RESEND_URL, {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${RESEND_API_KEY}`,
-				'Content-Type': 'application/json',
-				...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
-			},
-			body: JSON.stringify({
-				from: MAIL_VAN,
-				to: [order.email],
-				reply_to: MAIL_ANTWOORD_NAAR,
-				subject: mail.onderwerp,
-				text: mail.tekst,
-				html: mail.html
-			}),
-			signal: AbortSignal.timeout(10_000)
-		});
-	} catch (fout) {
-		throw new MailFout(`Resend niet bereikbaar: ${fout.message}`);
-	}
-
-	if (!antwoord.ok) {
-		const inhoud = await antwoord.json().catch(() => ({}));
-		throw new MailFout(`Resend weigerde de mail (${antwoord.status}): ${inhoud.message ?? 'onbekende fout'}`);
-	}
-
-	const { id: resendId } = await antwoord.json().catch(() => ({}));
+	// ── Versturen (gooit MailFout als het niet lukt)
+	const resendId = await verstuurMail({
+		aan: order.email,
+		onderwerp: mail.onderwerp,
+		tekst: mail.tekst,
+		html: mail.html,
+		idempotencyKey
+	});
 	console.log(`[mail] bevestiging voor order ${order.id} verstuurd (Resend ${resendId ?? '?'})`);
 
 	// ── Pas NU het tijdstip opslaan. Lukt dat niet, dan is de mail wél weg:
@@ -212,7 +252,7 @@ ${probleem ? `<p style="background:#fde4e1;padding:8px 12px;border-radius:6px;">
 	return { onderwerp, tekst, html };
 }
 
-function escapeHtml(waarde) {
+export function escapeHtml(waarde) {
 	return String(waarde)
 		.replaceAll('&', '&amp;')
 		.replaceAll('<', '&lt;')

@@ -7,7 +7,7 @@
 	let { opvallend = false } = $props();
 </script>
 
-<p class={opvallend ? 'disclaimer melding waarschuwing' : 'disclaimer'}>
+<p class={opvallend ? 'disclaimer melding let-op' : 'disclaimer'}>
 	<strong>Let op:</strong> alle tickets op deze site worden doorverkocht. De organisator van een
 	evenement kan doorverkochte tickets ongeldig verklaren.
 	<a href="/voorwaarden">Lees de voorwaarden</a>.

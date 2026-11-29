@@ -79,3 +79,30 @@ export async function laadWinkelwagen(cookies) {
 
 	return { tickets, verwijderd };
 }
+
+/**
+ * Zet een ticket in de winkelwagen (gebruikt door de eventpagina en /tickets).
+ * Kijkt altijd opnieuw in de database: het formulier kan oud zijn.
+ * @returns {Promise<{ ok: true } | { ok: false, status: number, melding: string }>}
+ */
+export async function voegToeAanWinkelwagen(cookies, ticketId) {
+	if (!isUuid(ticketId)) {
+		return { ok: false, status: 400, melding: 'Onbekend ticket.' };
+	}
+
+	const ticket = controleer(
+		await supabase.from('tickets').select('id, status').eq('id', ticketId).maybeSingle()
+	);
+	if (!ticket || ticket.status !== 'beschikbaar') {
+		return { ok: false, status: 409, melding: 'Dit ticket is helaas niet meer beschikbaar.' };
+	}
+
+	const ids = leesIds(cookies);
+	if (!ids.includes(ticketId)) {
+		if (ids.length >= MAX_TICKETS) {
+			return { ok: false, status: 400, melding: `Je kunt maximaal ${MAX_TICKETS} tickets tegelijk kopen.` };
+		}
+		schrijfIds(cookies, [...ids, ticketId]);
+	}
+	return { ok: true };
+}

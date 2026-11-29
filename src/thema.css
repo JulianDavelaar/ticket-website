@@ -1,0 +1,48 @@
+/* =====================================================================
+   THEMA VAN DE WINKEL
+   Alle kleuren, het lettertype en de vormen staan hier. Pas je hier iets
+   aan, dan verandert de hele winkel mee. (De admin niet: die heeft eigen,
+   vaste kleuren in src/routes/admin/admin.css.)
+
+   Lichtere en donkerdere tinten (bv. de hero, hover-effecten) worden
+   automatisch uit deze kleuren berekend; daar zijn geen aparte variabelen
+   voor nodig.
+
+   Na een kleurwijziging: controleer of tekst goed leesbaar blijft
+   (zie README, "Kleuren aanpassen").
+   ===================================================================== */
+
+:root {
+	/* ── Kleuren ─────────────────────────────────────────────────────── */
+
+	/* Hoofdkleur: links, gewone knoppen, accenten. De hero bovenaan de
+	   homepage is een donkere versie hiervan. */
+	--kleur-merk: #2b3990;
+
+	/* ALLEEN voor knoppen waarmee je iets koopt (In winkelwagen, Afrekenen). */
+	--kleur-koopknop: #c4441c;
+
+	/* Tekst */
+	--kleur-tekst: #161a33;
+	--kleur-tekst-zacht: #545a75; /* uitleg, datums, kleine tekst */
+
+	/* Vlakken */
+	--kleur-achtergrond: #f4f5fa; /* achter de pagina */
+	--kleur-vlak: #ffffff; /* kaarten, header, formulieren */
+	--kleur-rand: #dcdfec; /* lijnen en randen */
+
+	/* Meldingen */
+	--kleur-goed: #1b7a4a; /* bevestigingen ("Bedankt, …") */
+	--kleur-let-op: #fff3d1; /* achtergrond van waarschuwingen en de disclaimer */
+	--kleur-fout: #b3261e; /* foutmeldingen */
+
+	/* ── Lettertype ──────────────────────────────────────────────────── */
+	/* Het standaardlettertype van het apparaat: snel en altijd scherp.
+	   Ander lettertype? Vervang deze regel (en laad het font in src/app.html). */
+	--lettertype: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+	/* ── Vormen en maten ─────────────────────────────────────────────── */
+	--afronding: 12px; /* hoe rond hoeken van kaarten en knoppen zijn */
+	--ruimte: 16px; /* basisafstand; grotere en kleinere afstanden zijn hiervan afgeleid */
+	--paginabreedte: 1080px; /* maximale breedte van de inhoud */
+}

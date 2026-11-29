@@ -35,6 +35,15 @@
 			Een <strong>betaalkenmerk van Mollie</strong>. Je bank- of kaartgegevens zien en bewaren wij
 			niet; die gaan rechtstreeks naar Mollie.
 		</li>
+		<li>
+			Bij een <strong>aanvraag</strong> (<a href="/aanvragen">/aanvragen</a>): het event, de datum,
+			het aantal tickets, je e-mailadres en, als je dat invult, je telefoonnummer.
+		</li>
+		<li>
+			Bij een <strong>aanmelding voor de nieuwsbrief</strong>: je e-mailadres, je telefoonnummer
+			(als je dat invult), per kanaal (e-mail, WhatsApp/sms) het moment waarop je toestemming gaf,
+			en wanneer je je aanmelding bevestigde of je uitschreef.
+		</li>
 	</ul>
 	<p>[[AANVULLEN als je meer gegevens verwerkt, bv. naam of telefoonnummer bij contact per mail]]</p>
 
@@ -43,8 +52,14 @@
 		<li>Om je bestelling te verwerken en je tickets per e-mail te leveren.</li>
 		<li>Om je een bevestiging van je betaling te sturen.</li>
 		<li>Om een terugbetaling uit te voeren als dat nodig is.</li>
+		<li>Om op je aanvraag te reageren.</li>
+		<li>
+			Om je de nieuwsbrief te sturen, alleen via de kanalen waarvoor je toestemming gaf. Je kunt je
+			altijd uitschrijven via de link in elke mail.
+		</li>
 		<li>[[ANDERE DOELEN, bv. administratie]]</li>
 	</ul>
+	<p>[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]</p>
 	<p>[[GRONDSLAG voor de verwerking]]</p>
 
 	<h2>Hoe lang bewaren we ze?</h2>
@@ -58,6 +73,10 @@
 		<li><strong>Resend</strong>: verstuurt de bevestigingsmail en ziet daardoor je e-mailadres en bestelgegevens. [[VESTIGINGSLAND]]</li>
 		<li><strong>Vercel</strong>: host de website en verwerkt daarbij technische gegevens zoals IP-adressen. [[VESTIGINGSLAND]]</li>
 	</ul>
+	<p>
+		Neem je contact op via <strong>WhatsApp</strong>, dan verloopt dat gesprek via WhatsApp (Meta) en
+		gelden ook hun voorwaarden. [[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]
+	</p>
 	<p>[[VERWERKERSOVEREENKOMSTEN en eventuele doorgifte buiten de EU]]</p>
 
 	<h2>Cookies</h2>
@@ -91,7 +110,11 @@
 	- [[COOKIETEKST]]
 	- [[REACTIETERMIJN EN UITZONDERINGEN]] bij verwijderverzoeken
 	- [[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]
+	- [[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]
+	- [[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]
 	- [[CONCEPT]]-blok bovenaan weghalen
 	Feitelijk (klopt met de code): e-mailadres, bestelgegevens en Mollie-kenmerk worden bewaard;
+	bij aanvragen: event, datum, aantal, e-mail, telefoon; bij de nieuwsbrief: e-mail, telefoon,
+	toestemming per kanaal met tijdstip, bevestigd/uitgeschreven;
 	cookies alleen winkelwagen (30 min) en admin_sessie; verwerkers Supabase, Mollie, Resend, Vercel.
 -->

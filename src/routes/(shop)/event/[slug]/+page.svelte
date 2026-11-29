@@ -1,21 +1,33 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { formatEuro, formatDatum } from '#lib/format.js';
+	import { eventVerloop, datumBlok } from '#lib/eventkleur.js';
 	import Disclaimer from '#lib/Disclaimer.svelte';
 	import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { melding: '...' }.
 	let { data, form } = $props();
+
+	const blok = $derived(datumBlok(data.event.datum));
 </script>
 
 <svelte:head>
 	<title>{data.event.naam} · {WINKELGEGEVENS.winkelnaam}</title>
 </svelte:head>
 
-<p><a href="/">← Alle events</a></p>
+<p class="terug"><a href="/tickets">← Alle tickets</a></p>
 
-<h1>{data.event.naam}</h1>
-<p class="details">{formatDatum(data.event.datum)} · {data.event.locatie}</p>
+<header class="eventkop" style:background={eventVerloop(data.event.slug)}>
+	<div class="eventkop-datum" aria-hidden="true">
+		<span class="weekdag">{blok.weekdag}</span>
+		<span class="dag">{blok.dag}</span>
+		<span class="maand">{blok.maand}</span>
+	</div>
+	<div>
+		<h1>{data.event.naam}</h1>
+		<p>{formatDatum(data.event.datum)} · {data.event.locatie}</p>
+	</div>
+</header>
 
 {#if form?.melding}
 	<p class="melding fout" role="alert">{form.melding}</p>
@@ -27,7 +39,8 @@
 <h2>Beschikbare tickets</h2>
 
 {#if data.tickets.length === 0}
-	<p class="uitverkocht">Er zijn voor dit event geen tickets meer beschikbaar.</p>
+	<p class="zacht">Er zijn voor dit event geen tickets meer beschikbaar.</p>
+	<p><a href="/aanvragen" class="knop knop-rustig">Tickets aanvragen</a></p>
 {:else}
 	<ul class="ticketlijst">
 		{#each data.tickets as ticket (ticket.id)}
@@ -41,7 +54,9 @@
 					<!-- Gewoon HTML-formulier naar een form action; use:enhance voorkomt alleen een volledige page reload. -->
 					<form method="POST" action="?/toevoegen" use:enhance>
 						<input type="hidden" name="ticket_id" value={ticket.id} />
-						<button type="submit">In winkelwagen</button>
+						<button type="submit" class="knop knop-kopen">
+							In winkelwagen<span class="visueel-verborgen">: {ticket.type}</span>
+						</button>
 					</form>
 				{/if}
 			</li>

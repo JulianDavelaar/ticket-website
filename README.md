@@ -10,6 +10,8 @@ Prototype van een site voor doorverkoop van tickets.
   deploy naar Vercel. Mollie blijft in testmodus.
 - **Fase 6:** bevestigingsmail via Resend, en de pagina's voorwaarden, contact, privacy en retour
   (nog met placeholders).
+- **Fase 7:** nieuwe opmaak (één themabestand), `/tickets`, `/hoe-het-werkt`, WhatsApp-knop,
+  `/aanvragen` en `/nieuwsbrief` met double opt-in.
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
@@ -27,8 +29,9 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
       functie `verwerk_refund()`.
    5. [`supabase/fase6.sql`](supabase/fase6.sql): de kolom `email_verzonden_op` voor de
       bevestigingsmail.
+   6. [`supabase/fase7.sql`](supabase/fase7.sql): de tabellen `aanvragen` en `nieuwsbrief`.
 
-   Fase 2 tot en met 6 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
+   Fase 2 tot en met 7 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
    daarna ook `fase3.sql` weer uit.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
@@ -56,7 +59,8 @@ Online zetten: zie [Deployen naar Vercel](#deployen-naar-vercel).
 | `ADMIN_SECRET`        | Zelf genereren, minimaal 32 tekens (zie [Admin](#admin))              | Ondertekenen van de admin-cookie             |
 | `RESEND_API_KEY`      | resend.com → **API Keys** (`re_…`)                                     | Bevestigingsmail versturen                   |
 | `MAIL_VAN`            | Afzender op een bij Resend geverifieerd domein (zie [Bevestigingsmail](#bevestigingsmail)) | Afzender van de mail       |
-| `MAIL_ANTWOORD_NAAR`  | Je eigen e-mailadres                                                   | Antwoorden op de mail, en contactadres op de site |
+| `MAIL_ANTWOORD_NAAR`  | Je eigen e-mailadres                                                   | Antwoorden op de mail, contactadres op de site, en waar aanvragen binnenkomen |
+| `WHATSAPP_NUMMER`     | Je WhatsApp-nummer: alleen cijfers, met landcode, zonder + (bv. `31612345678`). **Optioneel** | WhatsApp-knop en -links. Leeg = geen knop |
 
 - **Validatie bij het opstarten.** De app stopt met een duidelijke melding als een waarde
   ontbreekt of fout is. Dat gebeurt bijvoorbeeld bij een live-key van Mollie, bij `/rest/v1`
@@ -144,6 +148,7 @@ supabase/fase2.sql                  Fase 2: tickets.order_id + databasefuncties
 supabase/fase3.sql                  Fase 3: orders.betaald_op / geleverd_op
 supabase/fase4.sql                  Fase 4: refund-velden, status 'vervallen', verwerk_refund()
 supabase/fase6.sql                  Fase 6: orders.email_verzonden_op
+supabase/fase7.sql                  Fase 7: tabellen aanvragen en nieuwsbrief
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
@@ -160,21 +165,37 @@ src/lib/admin/MailStatus.svelte     Mailstatus per order + knop "Mail opnieuw st
 src/lib/server/mail.js              Bevestigingsmail opbouwen en versturen via Resend
 src/lib/winkelgegevens.js           Bedrijfsgegevens (naam, adres, KvK, btw, levertijd): op één plek
 src/lib/Disclaimer.svelte           Disclaimer over doorverkochte tickets (footer + eventpagina)
+src/lib/EventKaart.svelte           Eventkaart: datumblok op kleurverloop, prijs, aantal
+src/lib/eventkleur.js               Kleurverloop per event (uit de slug) en het datumblok
+src/lib/Vertrouwensbalk.svelte      Balk onder de hero (alleen ware claims)
+src/lib/WhatsAppKnop.svelte         Zwevende WhatsApp-knop rechtsonder
+src/lib/Honeypot.svelte             Onzichtbaar veld tegen spambots
+src/lib/server/events.js            Komende events met beschikbare tickets (homepage, /tickets)
+src/lib/server/formulieren.js       E-mail/telefoon controleren, honeypot
+src/lib/server/nieuwsbrief.js       Aanmelden (double opt-in), bevestigen, uitschrijven, tellingen
 src/lib/format.js                   formatEuro, formatDatum, formatDuur, formatKortDatum
+src/thema.css                       ALLE kleuren, het lettertype en de maten van de winkel
+src/app.css                         Opmaak van de winkel (gebruikt alleen variabelen uit thema.css)
 
 src/routes/+layout.svelte           Root: alleen CSS en favicon
 src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
-  +layout.*                           header met winkelwagenteller, footer met disclaimer en links
-  +page.*                             /                  overzicht ("vanaf"-prijs)
+  +layout.*                           header met menu en winkelwagen, footer, WhatsApp-knop
+  +page.*                             /                  hero, vertrouwensbalk, eventkaarten
+  tickets/+page.*                     /tickets           alles per event, "Uitgelicht", zoeken, toevoegen
+  hoe-het-werkt/+page.svelte          /hoe-het-werkt     uitleg in vier stappen
   event/[slug]/+page.*                /event/[slug]      tickets + action "toevoegen" + disclaimer
   winkelwagen/+page.*                 /winkelwagen       actions "verwijderen" en "afrekenen"
   bedankt/[orderId]/+page.*           /bedankt/[id]      status van de bestelling
+  aanvragen/+page.*                   /aanvragen         aanvraagformulier
+  nieuwsbrief/+page.*                 /nieuwsbrief       aanmelden
+  nieuwsbrief/bevestigen/, uitschrijven/   links uit de mail (eerst een knop, dan pas de wijziging)
   voorwaarden/, contact/, privacy/, retour/   de verplichte pagina's (met placeholders)
 src/routes/admin/                   De admin, met eigen layout (admin.css)
   login/+page.*                       /admin/login       inloggen
   uitloggen/+server.js                POST /admin/uitloggen
   +page.*                             /admin             werklijst + actions "geleverd", "terugbetalen", "mailOpnieuw"
   voorraad/+page.*                    /admin/voorraad    alle tickets met marge
+  (werklijst ook: aanvragen met knop "Afgehandeld", aantal nieuwsbriefaanmeldingen)
 src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
 vite.config.js                      SvelteKit-config: adapter-vercel, ingebouwde CSRF-check uit
@@ -452,9 +473,16 @@ op de pagina's, in de footer en in de bevestigingsmail:
 | `[[KVK-NUMMER]]` | Footer, contact, voorwaarden, privacy, mail |
 | `[[BTW-NUMMER]]` | Footer, contact, voorwaarden |
 | `[[TELEFOONNUMMER …]]` | Contact (of die regel weghalen) |
-| `[[LEVERTIJD]]` | Voorwaarden en **de bevestigingsmail** ("meestal binnen …") |
+| `[[LEVERTIJD]]` | Voorwaarden, /hoe-het-werkt en **de bevestigingsmail** ("meestal binnen …") |
 
-Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel.
+Ook in dat bestand, geen placeholder maar wel nakijken:
+- `winkelnaam`: staat in de header, de titels en de mails;
+- `heroTitel` en `heroTekst`: de belofte bovenaan de homepage, op basis van je eigen omschrijving.
+
+"KvK-geregistreerd" in de vertrouwensbalk verschijnt vanzelf zodra `kvkNummer` is ingevuld.
+
+Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel; het WhatsApp-nummer is
+`WHATSAPP_NUMMER`.
 
 **Per pagina, in het `.svelte`-bestand zelf:**
 
@@ -465,6 +493,9 @@ Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel.
 | `/voorwaarden` | `[[DATUM VAN DEZE VERSIE]]`, `[[TOEPASSELIJKHEID]]`, `[[TOELICHTING]]` (doorverkochte tickets), `[[PRIJZEN]]`, `[[BETAALMETHODEN EN MOMENT VAN BETALING]]`, `[[LEVERING]]`, `[[WAT ER GEBEURT]]` (niet leverbaar), `[[GEVOLGEN]]` (ongeldig verklaard), `[[AANSPRAKELIJKHEID]]`, `[[KLACHTENREGELING]]`, `[[TOEPASSELIJK RECHT EN BEVOEGDE RECHTER]]` |
 | `/privacy` | `[[DATUM VAN DEZE VERSIE]]`, `[[AANVULLEN]]`, `[[ANDERE DOELEN]]`, `[[GRONDSLAG]]`, `[[BEWAARTERMIJN]]`, `[[VESTIGINGSLAND / REGIO VAN DE DATABASE]]`, `[[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]`, `[[VESTIGINGSLAND]]` (Resend, Vercel), `[[VERWERKERSOVEREENKOMSTEN]]`, `[[COOKIETEKST]]`, `[[REACTIETERMIJN EN UITZONDERINGEN]]`, `[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]` |
 | `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[TERMIJN]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
+| `/hoe-het-werkt` | `[[KORTE INTRODUCTIE]]`, `[[TERMIJN]]` (terugbetaling; gelijk aan /retour), `[[BEREIKBAARHEID]]`, en `[[WHATSAPP …]]` zolang `WHATSAPP_NUMMER` leeg is |
+| `/nieuwsbrief` | `[[NIEUWSBRIEF: hoe vaak en waarover je berichten stuurt]]` |
+| `/privacy` (fase 7) | `[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]`, `[[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]` |
 
 **Laten nakijken**, naast de placeholders:
 - **Herroepingsrecht:** geldt het wettelijke herroepingsrecht (bedenktijd) voor tickets voor een
@@ -477,6 +508,10 @@ Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel.
 - **Feitelijke zinnen:** de pagina's bevatten ook feitelijke beschrijvingen van wat de site doet
   (welke gegevens, welke cookies, terugbetaling via Mollie, levering per mail). Laat die ook
   meelezen.
+- **Beloftes op de site:** "geld volledig terug als we niet kunnen leveren" (/hoe-het-werkt,
+  vertrouwensbalk) moet hetzelfde zeggen als /voorwaarden en /retour. "Veilig betalen met iDEAL"
+  klopt alleen als iDEAL in je Mollie-profiel aan staat.
+- **Nieuwsbrief:** de tekst bij de twee vinkjes (toestemming per kanaal).
 
 Alle placeholders vinden:
 ```bash
@@ -510,6 +545,97 @@ Als je domein er is:
 
 Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De oude
 `*.vercel.app`-URL blijft werken, dus die komen gewoon aan.
+
+## Kleuren aanpassen
+
+Alle kleuren, het lettertype en de maten van de winkel staan in
+[`src/thema.css`](src/thema.css), met zo weinig mogelijk variabelen:
+
+| Variabele | Waarvoor |
+|---|---|
+| `--kleur-merk` | Hoofdkleur: links, gewone knoppen, menu. Een donkere versie ervan is de hero en de footer |
+| `--kleur-koopknop` | **Alleen** knoppen waarmee je iets koopt (In winkelwagen, Afrekenen) en de winkelwagenteller |
+| `--kleur-tekst`, `--kleur-tekst-zacht` | Gewone tekst, en uitleg/datums |
+| `--kleur-achtergrond`, `--kleur-vlak`, `--kleur-rand` | Achter de pagina, kaarten/header, lijnen |
+| `--kleur-goed`, `--kleur-let-op`, `--kleur-fout` | Bevestigingen, waarschuwingen/disclaimer, fouten |
+| `--lettertype` | Lettertype (nu het standaardlettertype van het apparaat) |
+| `--afronding`, `--ruimte`, `--paginabreedte` | Hoekafronding, basisafstand, maximale breedte |
+
+- **Afgeleide tinten worden berekend.** Lichtere en donkerdere tinten (hero, footer, hover, de rand
+  van invoervelden) volgen automatisch uit deze kleuren, met `color-mix()` in `app.css`.
+- **Admin:** heeft eigen, vaste kleuren in `src/routes/admin/admin.css` en verandert niet mee.
+- **WhatsApp-groen** staat bewust vast in `app.css`; dat is hun herkenbare merkkleur.
+- **Kleurverloop per event:** wordt berekend uit de naam van het event (`src/lib/eventkleur.js`),
+  donker genoeg voor witte tekst bij elke tint.
+
+### Waarom deze kleuren
+- **Diep indigo (`#2b3990`) als hoofdkleur.** Blauwtinten worden geassocieerd met betrouwbaarheid
+  en zijn gangbaar bij betaal- en ticketdiensten. Deze tint is eigen: donkerder en paarser dan het
+  helderblauw van grote ticketplatforms. Wit erop: 10:1.
+- **Warm oranje (`#c4441c`) alleen voor kopen.** Eén warme kleur die je blik naar de koopknop
+  trekt, juist omdat de rest van de site koel is. Wit erop: 5,0:1, net boven de AA-norm.
+- **Koele, lichtgrijze achtergrond** met witte kaarten: rustig en "zakelijk", en de kaarten
+  springen eruit.
+- **Systeemlettertype:** laadt direct (belangrijk op mobiel, waar de meeste bezoekers vandaan
+  komen) en neemt niets over van andere platforms.
+
+### Contrast controleren na een wijziging
+Alle combinaties van tekst en achtergrond voldoen nu aan WCAG AA (≥ 4,5:1 voor tekst, ≥ 3:1 voor
+randen van invoervelden en focusranden). De krapste:
+
+| Combinatie | Contrast |
+|---|---|
+| Witte tekst op de lichtste event-tint (geel) | 4,72:1 |
+| Groene tekst op lichtgroen (bevestiging) | 4,67:1 |
+| Witte tekst op de koopknop | 5,01:1 |
+
+Verander je een kleur, controleer dan met een contrastchecker (bv. de WebAIM Contrast Checker) of
+tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopknop` en op
+`--kleur-merk`.
+
+## Aanvragen
+- **Formulier:** `/aanvragen` vraagt het event, de datum (niet in het verleden), het aantal (1–20),
+  het e-mailadres en eventueel een telefoonnummer.
+- **Opslaan en mailen:** de aanvraag komt in de tabel `aanvragen`, en er gaat een mail naar
+  `MAIL_ANTWOORD_NAAR`. Met **Beantwoorden** mail je direct de aanvrager. Mislukt die mail, dan
+  staat de aanvraag toch in `/admin` (`[mail] MISLUKT` in de log).
+- **In `/admin`:** de sectie "Aanvragen" toont de nieuwe aanvragen eerst, met een knop
+  **Afgehandeld**.
+- **Spam:** een honeypot, een onzichtbaar veld dat bots invullen. Dan doet de site alsof het gelukt
+  is, maar slaat niets op.
+
+## Nieuwsbrief
+- **Aanmelden:** op `/nieuwsbrief` met e-mail (verplicht) en telefoon (optioneel), plus twee aparte
+  vinkjes: per e-mail en per WhatsApp/sms. Per kanaal wordt het tijdstip van toestemming
+  opgeslagen.
+- **Double opt-in:** er gaat een mail met een bevestiglink (7 dagen geldig) en een uitschrijflink.
+  Pas na bevestigen is iemand actief.
+- **Links zonder inloggen**, maar het openen van een link verandert nog niets. De pagina toont eerst
+  een knop. Spamscanners van mailprogramma's openen links automatisch, en anders zouden die mensen
+  ongevraagd aanmelden of uitschrijven.
+- **Geen informatielek:** de bezoeker ziet altijd "check je mail", ook als het adres al op de lijst
+  staat.
+- **Geen mailbommen:** hooguit één bevestigingsmail per adres per 10 minuten.
+- **In `/admin`:** het aantal actieve aanmeldingen, per kanaal, en hoeveel er nog wachten op
+  bevestiging.
+
+Actieve aanmeldingen opzoeken:
+```sql
+select email, telefoon, toestemming_mail_op, toestemming_whatsapp_op, bevestigd_op
+from nieuwsbrief
+where bevestigd_op is not null and uitgeschreven_op is null
+order by bevestigd_op desc;
+```
+
+## WhatsApp-knop
+- **Wanneer hij verschijnt:** zodra `WHATSAPP_NUMMER` is ingesteld, staat de ronde knop rechtsonder
+  op elke winkelpagina, niet in de admin. Hij opent WhatsApp met het bericht "Hoi, ik heb een vraag
+  over".
+- **Niet over de afrekenknop:** op `/winkelwagen` staat op een telefoon geen zwevende knop, maar een
+  gewone link onder **Afrekenen**. Op andere pagina's is er onderaan extra ruimte, zodat de knop
+  nooit het laatste element bedekt.
+- **Het logo** is het officiële WhatsApp-icoon, ongewijzigd. Meta staat toe dat je het gebruikt om
+  naar een WhatsApp-gesprek te linken.
 
 ## Handige SQL
 
@@ -591,6 +717,7 @@ In het dashboard: project → **Settings → Environment Variables**. Voeg elke 
 | `RESEND_API_KEY` | Je Resend-key (`re_…`) | Mag dezelfde zijn. Netter is een aparte key per omgeving, dan kun je er één intrekken |
 | `MAIL_VAN` | Afzender op je geverifieerde domein; zolang dat er niet is `onboarding@resend.dev` | Meestal niet |
 | `MAIL_ANTWOORD_NAAR` | Je eigen e-mailadres | Nee |
+| `WHATSAPP_NUMMER` | Je WhatsApp-nummer (`31612345678`), of weglaten voor geen knop | Nee |
 
 Let op:
 - **Alle variabelen worden tijdens de build ingebakken.** Na het toevoegen of wijzigen moet je
@@ -687,6 +814,15 @@ Loop dit af op je productie-URL.
   (de "tweede mail"), en daarna zet je de order in de werklijst op **Geleverd**.
 - **Geen andere mails.** Er gaat geen mail bij een mislukte betaling, een refund of bij
   "Geleverd".
+- **Nieuwsbrieven versturen** kan nog niet; alleen aanmelden, bevestigen en uitschrijven.
+- **Telefoonnummer niet geverifieerd.** De double opt-in bewijst alleen dat het e-mailadres van de
+  aanmelder is, niet het telefoonnummer. Wie WhatsApp/sms aanvinkt, kan dus andermans nummer
+  invullen. Verifieer het nummer voordat je er berichten naar stuurt.
+- **Voorkeuren wijzigen** kan niet: een actieve aanmelder die zich opnieuw aanmeldt (bv. om WhatsApp
+  toe te voegen), verandert niets. Uitschrijven en opnieuw aanmelden werkt wel.
+- **Spambescherming is basaal.** Alleen een honeypot; slimmere bots komen erdoorheen. Echte rate
+  limiting per IP (bv. in Vercel's Firewall) is er nog niet.
+- **Aanvragen beantwoorden** gaat via je mail; in de admin kun je ze alleen op "Afgehandeld" zetten.
 - **Mail mislukt en niemand kijkt.** Mislukt de bevestigingsmail, dan zie je dat alleen in `/admin`
   ("Geen bevestiging verstuurd") en in de log. Je krijgt er geen melding van.
 - **"Geleverd" is niet ongedaan te maken** in de admin. Per ongeluk getikt? Zet hem terug met de

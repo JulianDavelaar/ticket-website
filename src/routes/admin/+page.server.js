@@ -6,6 +6,7 @@ import { betaalOrderTerug, haalRefundStatussenOp } from '#lib/server/refunds.js'
 import { REFUND_REDENEN, REFUND_STATUSSEN, isRefundReden } from '#lib/refunds.js';
 import { stuurBevestiging, foutTekst } from '#lib/server/mail.js';
 import { nogInTeVullen } from '#lib/winkelgegevens.js';
+import { nieuwsbriefTellingen } from '#lib/server/nieuwsbrief.js';
 
 const URGENT_NA_MINUTEN = 24 * 60;
 const OPEN_NA_MINUTEN = 30;
@@ -56,8 +57,8 @@ export async function load({ url }) {
 	const nu = Date.now();
 	const openGrens = new Date(nu - OPEN_NA_MINUTEN * 60000).toISOString();
 
-	// Vier queries tegelijk.
-	const [teLeveren, recentGeleverd, terugbetaald, openstaand] = await Promise.all([
+	// Alle queries tegelijk.
+	const [teLeveren, recentGeleverd, terugbetaald, openstaand, aanvragen, nieuwsbrief] = await Promise.all([
 		supabase
 			.from('orders')
 			.select(ORDER_VELDEN)
@@ -81,7 +82,15 @@ export async function load({ url }) {
 			.eq('status', 'open')
 			.lt('aangemaakt_op', openGrens)
 			.order('aangemaakt_op', { ascending: false })
-			.limit(50)
+			.limit(50),
+		// Aanvragen: eerst de nieuwe ('nieuw' > 'afgehandeld' alfabetisch), dan de nieuwste
+		supabase
+			.from('aanvragen')
+			.select('id, event_naam, datum, aantal, email, telefoon, status, aangemaakt_op')
+			.order('status', { ascending: false })
+			.order('aangemaakt_op', { ascending: false })
+			.limit(30),
+		nieuwsbriefTellingen()
 	]);
 
 	const terugbetaaldRijen = controleer(terugbetaald);
@@ -114,7 +123,9 @@ export async function load({ url }) {
 			...naarWeergave(order, nu),
 			refundStatus: refundStatussen.get(order.mollie_refund_id) ?? null
 		})),
-		openstaand: controleer(openstaand).map((order) => naarWeergave(order, nu))
+		openstaand: controleer(openstaand).map((order) => naarWeergave(order, nu)),
+		aanvragen: controleer(aanvragen),
+		nieuwsbrief
 	};
 }
 
@@ -148,6 +159,21 @@ export const actions = {
 
 		// Post/Redirect/Get: een refresh herhaalt de actie niet.
 		redirect(303, '/admin');
+	},
+
+	aanvraagAfgehandeld: async ({ request }) => {
+		const aanvraagId = (await request.formData()).get('aanvraag_id');
+		if (!isUuid(aanvraagId)) {
+			return fail(400, { melding: 'Onbekende aanvraag.' });
+		}
+		controleer(
+			await supabase
+				.from('aanvragen')
+				.update({ status: 'afgehandeld', afgehandeld_op: new Date().toISOString() })
+				.eq('id', aanvraagId)
+				.eq('status', 'nieuw')
+		);
+		redirect(303, '/admin#aanvragen');
 	},
 
 	mailOpnieuw: async ({ request }) => {
