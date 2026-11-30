@@ -1,4 +1,4 @@
-# Ticketdoorverkoop
+# Ticketmaatje
 
 Prototype van een site voor doorverkoop van tickets.
 
@@ -12,6 +12,7 @@ Prototype van een site voor doorverkoop van tickets.
   (nog met placeholders).
 - **Fase 7:** nieuwe opmaak (één themabestand), `/tickets`, `/hoe-het-werkt`, WhatsApp-knop,
   `/aanvragen` en `/nieuwsbrief` met double opt-in.
+- **Fase 8:** merknaam Ticketmaatje op één plek, en een leesbaar ordernummer (`TM-7K3Q9X`).
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
@@ -30,9 +31,11 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
    5. [`supabase/fase6.sql`](supabase/fase6.sql): de kolom `email_verzonden_op` voor de
       bevestigingsmail.
    6. [`supabase/fase7.sql`](supabase/fase7.sql): de tabellen `aanvragen` en `nieuwsbrief`.
+   7. [`supabase/fase8.sql`](supabase/fase8.sql): de kolom `orders.ordernummer`. Dit bestand vervangt
+      ook `reserveer_tickets()` uit fase 2.
 
-   Fase 2 tot en met 7 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
-   daarna ook `fase3.sql` weer uit.
+   Fase 2 tot en met 8 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
+   daarna ook `fase3.sql` en `fase8.sql` weer uit.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
 4. **Installeren en starten:**
@@ -149,6 +152,7 @@ supabase/fase3.sql                  Fase 3: orders.betaald_op / geleverd_op
 supabase/fase4.sql                  Fase 4: refund-velden, status 'vervallen', verwerk_refund()
 supabase/fase6.sql                  Fase 6: orders.email_verzonden_op
 supabase/fase7.sql                  Fase 7: tabellen aanvragen en nieuwsbrief
+supabase/fase8.sql                  Fase 8: orders.ordernummer (TM-…), nieuwe reserveer_tickets()
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
@@ -434,7 +438,7 @@ rest van de pagina gewoon.
 3. **Met eigen domein** (zie [Eigen domein](#eigen-domein)):
    1. Voeg je domein toe onder **Domains**.
    2. Zet de DNS-records die Resend toont bij je domeinbeheerder en wacht tot Resend "Verified" zegt.
-   3. Zet dan bijvoorbeeld `MAIL_VAN=Ticketdoorverkoop <tickets@jouwdomein.nl>`.
+   3. Zet dan bijvoorbeeld `MAIL_VAN=tickets@jouwdomein.nl`.
 
 ### Testen
 - **Testbestelling.** Plaats een bestelling met als e-mailadres `delivered@resend.dev` (Resend's
@@ -656,15 +660,34 @@ order by bevestigd_op desc;
     Vercel tijdens de deploy). Nadeel: npm waarschuwt bij geen enkel pakket meer voor
     peer-conflicten. Haal de regel weg zodra `@vercel/analytics` SvelteKit 3 ondersteunt.
 
+## Ordernummer
+- **Twee nummers per order:**
+  - `orders.id` is het interne uuid, ook in de URL van `/bedankt/…`;
+  - `orders.ordernummer` is het leesbare nummer, bijvoorbeeld `TM-7K3Q9X`. Dat zien klant en
+    admin: in de mails, op `/bedankt`, in `/admin`, in het mailto-onderwerp en als omschrijving bij
+    Mollie (en dus op het bankafschrift).
+- **Formaat:** `TM-` plus 6 tekens uit `23456789ABCDEFGHJKMNPQRSTUVWXYZ`. Er komen geen verwarrende
+  tekens in voor (geen 0/O, 1/I/L), en er zijn ruim 887 miljoen combinaties.
+- **Willekeurig, niet oplopend:** zo kan niemand afleiden hoeveel orders er zijn.
+- **Aanmaken:** `reserveer_tickets()` (fase8.sql) maakt het nummer bij een nieuwe order aan.
+  Botst het met een bestaand nummer, dan probeert hij het opnieuw. De kolom heeft ook een
+  standaardwaarde, dus elke order krijgt er altijd een.
+- **Je kunt er geen order mee openen.** Een kort nummer is te raden; daarom blijft de URL van
+  `/bedankt` het uuid, en `/bedankt/TM-…` geeft een 404.
+
 ## Handige SQL
 
-Plak deze in de Supabase **SQL Editor** en vervang wat tussen `< >` staat. De volledige order-id
-(niet de verkorte uit de admin) vind je met de eerste query.
+Plak deze in de Supabase **SQL Editor** en vervang wat tussen `< >` staat. Het `<order-id>` is
+het uuid. Dat vind je bij een ordernummer met:
+
+```sql
+select id from orders where ordernummer = 'TM-XXXXXX';
+```
 
 **Laatste orders met hun tickets** (om order-id's en statussen op te zoeken):
 
 ```sql
-select o.aangemaakt_op, o.id, o.status, o.bedrag_cent, o.mollie_payment_id, o.mollie_refund_id,
+select o.aangemaakt_op, o.ordernummer, o.id, o.status, o.bedrag_cent, o.mollie_payment_id, o.mollie_refund_id,
        t.type, t.status as ticket_status, t.order_id = o.id as ticket_hoort_bij_order
 from orders o
 join order_tickets ot on ot.order_id = o.id

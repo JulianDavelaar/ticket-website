@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ticket-doorverkoop – fase 3: admin-werklijst
+-- Ticketmaatje – fase 3: admin-werklijst
 -- Voer dit uit NA schema.sql en fase2.sql. Je kunt het veilig vaker uitvoeren.
 --
 -- LET OP: dit bestand vervangt de functie verwerk_betaald() uit fase2.sql.

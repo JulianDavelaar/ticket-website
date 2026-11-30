@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ticket-doorverkoop – fase 7: aanvragen en nieuwsbrief
+-- Ticketmaatje – fase 7: aanvragen en nieuwsbrief
 -- Voer dit uit NA de eerdere bestanden. Je kunt het veilig vaker uitvoeren.
 -- =====================================================================
 

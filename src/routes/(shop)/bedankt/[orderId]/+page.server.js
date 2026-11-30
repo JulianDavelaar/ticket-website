@@ -19,7 +19,7 @@ export async function load({ params }) {
 		await supabase
 			.from('orders')
 			.select(
-				'id, status, bedrag_cent, order_tickets (ticket:tickets (type, verkoopprijs_cent, status, order_id, event:events (naam, datum, locatie)))'
+				'id, ordernummer, status, bedrag_cent, order_tickets (ticket:tickets (type, verkoopprijs_cent, status, order_id, event:events (naam, datum, locatie)))'
 			)
 			.eq('id', params.orderId)
 			.maybeSingle()
@@ -46,7 +46,9 @@ export async function load({ params }) {
 
 	return {
 		fase,
-		orderId: order.id,
+		// Alleen het leesbare nummer tonen. De pagina zelf is alleen bereikbaar via het
+		// (niet te raden) uuid in de URL; met het korte nummer kan niemand een order openen.
+		ordernummer: order.ordernummer,
 		bedragCent: order.bedrag_cent,
 		// Alleen wat de pagina toont (geen e-mailadres, geen interne velden).
 		tickets: tickets.map((ticket) => ({

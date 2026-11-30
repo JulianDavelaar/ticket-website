@@ -11,7 +11,7 @@
 	/**
 	 * order: de order om terug te betalen
 	 * fout:  foutmelding van de laatste poging voor DEZE order (of null)
-	 * @type {{ order: { id: string, kortId: string, bedragCent: number, status: string }, fout?: string | null }}
+	 * @type {{ order: { id: string, ordernummer: string, bedragCent: number, status: string }, fout?: string | null }}
 	 */
 	let { order, fout = null } = $props();
 
@@ -41,7 +41,7 @@
 
 		<p class="refund-bedrag">
 			Volledig terugbetalen: <strong>{formatEuro(order.bedragCent)}</strong>
-			<span class="zacht">(order <code>{order.kortId}</code>)</span>
+			<span class="zacht">(order <code>{order.ordernummer}</code>)</span>
 		</p>
 
 		<fieldset>

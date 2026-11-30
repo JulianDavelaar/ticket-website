@@ -18,6 +18,15 @@ const RESEND_URL = 'https://api.resend.com/emails';
 export class MailFout extends Error {}
 
 /**
+ * Afzender van alle mails. Staat in MAIL_VAN alleen een adres, dan zetten we de
+ * merknaam ervoor ("Ticketmaatje <tickets@…>"), zodat ontvangers de naam zien.
+ * Staat er al een naam in MAIL_VAN ("Naam <adres>"), dan gebruiken we die.
+ */
+function afzender() {
+	return MAIL_VAN.includes('<') ? MAIL_VAN : `${WINKELGEGEVENS.winkelnaam} <${MAIL_VAN}>`;
+}
+
+/**
  * Verstuurt één mail via Resend. Gebruikt door de bevestigingsmail, de
  * aanvragen en de nieuwsbrief.
  * @param {{ aan: string, onderwerp: string, tekst: string, html: string,
@@ -37,7 +46,7 @@ export async function verstuurMail({ aan, onderwerp, tekst, html, antwoordNaar, 
 				...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
 			},
 			body: JSON.stringify({
-				from: MAIL_VAN,
+				from: afzender(),
 				to: [aan],
 				reply_to: antwoordNaar ?? MAIL_ANTWOORD_NAAR,
 				subject: onderwerp,
@@ -93,7 +102,7 @@ export async function stuurBevestiging(orderId, { idempotencyKey } = {}) {
 		await supabase
 			.from('orders')
 			.select(
-				'id, email, status, bedrag_cent, email_verzonden_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
+				'id, ordernummer, email, status, bedrag_cent, email_verzonden_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
 			)
 			.eq('id', orderId)
 			.maybeSingle()
@@ -172,7 +181,8 @@ export function foutTekst(fout) {
 /** Maakt onderwerp, platte tekst en HTML van de bevestigingsmail. */
 export function bouwBevestigingsmail(order) {
 	const w = WINKELGEGEVENS;
-	const kortId = order.id.slice(0, 8);
+	// Het leesbare ordernummer (TM-…). De link naar de bestelling gebruikt het uuid.
+	const nummer = order.ordernummer;
 	const bedrag = formatEuro(order.bedrag_cent);
 	const bestelLink = `${BASE_URL}/bedankt/${order.id}`;
 
@@ -185,7 +195,7 @@ export function bouwBevestigingsmail(order) {
 	}));
 	const nietLeverbaar = regels.filter((r) => !r.leverbaar).length;
 
-	const onderwerp = `Betaling ontvangen – bestelling ${kortId}`;
+	const onderwerp = `Betaling ontvangen – bestelling ${nummer}`;
 
 	const levering = `Je tickets sturen we handmatig naar dit e-mailadres, meestal binnen ${w.levertijd}. Daarvoor krijg je een tweede e-mail. Deze mail is alleen de bevestiging van je betaling, geen toegangsbewijs.`;
 	const disclaimer =
@@ -200,7 +210,7 @@ export function bouwBevestigingsmail(order) {
 		'',
 		`Bedankt voor je bestelling bij ${w.winkelnaam}. We hebben je betaling van ${bedrag} ontvangen.`,
 		'',
-		`Je bestelling (ordernummer ${order.id}):`,
+		`Je bestelling (ordernummer ${nummer}):`,
 		...regels.map(
 			(r) => `- ${r.event} – ${r.type}${r.leverbaar ? '' : ' (niet beschikbaar)'}\n  ${r.wanneerWaar}`
 		),
@@ -211,7 +221,7 @@ export function bouwBevestigingsmail(order) {
 		'',
 		disclaimer,
 		'',
-		`Vragen? Beantwoord deze mail of mail naar ${MAIL_ANTWOORD_NAAR}. Vermeld je ordernummer (${kortId}).`,
+		`Vragen? Beantwoord deze mail of mail naar ${MAIL_ANTWOORD_NAAR}. Vermeld je ordernummer (${nummer}).`,
 		'',
 		`Je bestelling bekijken: ${bestelLink}`,
 		'',
@@ -228,7 +238,7 @@ export function bouwBevestigingsmail(order) {
 <h1 style="font-size:20px;margin:0 0 16px;">Betaling ontvangen</h1>
 <p>Hallo,</p>
 <p>Bedankt voor je bestelling bij ${e(w.winkelnaam)}. We hebben je betaling van <strong>${e(bedrag)}</strong> ontvangen.</p>
-<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:#64645e;font-size:13px;">Ordernummer: ${e(order.id)}</span></p>
+<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:#64645e;font-size:13px;">Ordernummer: ${e(nummer)}</span></p>
 <ul style="padding-left:20px;margin-top:8px;">
 ${regels
 	.map(
@@ -241,7 +251,7 @@ ${probleem ? `<p style="background:#fde4e1;padding:8px 12px;border-radius:6px;">
 <h2 style="font-size:16px;margin:20px 0 4px;">Hoe gaat het verder?</h2>
 <p style="margin-top:0;">${e(levering)}</p>
 <p style="background:#fff4d6;padding:8px 12px;border-radius:6px;font-size:14px;">${e(disclaimer)}</p>
-<p>Vragen? Beantwoord deze mail of mail naar <a href="mailto:${e(MAIL_ANTWOORD_NAAR)}">${e(MAIL_ANTWOORD_NAAR)}</a>. Vermeld je ordernummer (${e(kortId)}).</p>
+<p>Vragen? Beantwoord deze mail of mail naar <a href="mailto:${e(MAIL_ANTWOORD_NAAR)}">${e(MAIL_ANTWOORD_NAAR)}</a>. Vermeld je ordernummer (${e(nummer)}).</p>
 <p><a href="${e(bestelLink)}">Je bestelling bekijken</a></p>
 <p>Met vriendelijke groet,<br>${e(w.winkelnaam)}</p>
 <p style="color:#64645e;font-size:12px;border-top:1px solid #dcdcd5;padding-top:12px;margin-bottom:0;">${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(w.postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>

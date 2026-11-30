@@ -4,6 +4,7 @@ import { BASE_URL } from '#lib/server/base-url.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { leesIds, schrijfIds } from '#lib/server/winkelwagen.js';
 import { mollie, centNaarMollieBedrag } from '#lib/server/mollie.js';
+import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
 import { reserveerTickets, annuleerReservering } from '#lib/server/reserveringen.js';
 
 // Eenvoudige controle: iets@iets.iets, zonder spaties.
@@ -70,9 +71,9 @@ export const actions = {
 			});
 		}
 
-		const { orderId, bedragCent } = reservering;
+		const { orderId, ordernummer, bedragCent } = reservering;
 		console.log(
-			`[afrekenen] order ${orderId}: ${ticketIds.length} ticket(s) gereserveerd, ${bedragCent} cent`
+			`[afrekenen] order ${orderId} (${ordernummer}): ${ticketIds.length} ticket(s) gereserveerd, ${bedragCent} cent`
 		);
 
 		// ── Stap 4-5: betaling aanmaken bij Mollie en het payment-id opslaan.
@@ -82,10 +83,11 @@ export const actions = {
 		try {
 			const betaling = await mollie.payments.create({
 				amount: { currency: 'EUR', value: centNaarMollieBedrag(bedragCent) },
-				description: `Order ${orderId}`,
+				// Het leesbare ordernummer: dit ziet de klant bij Mollie en op het bankafschrift.
+				description: `Bestelling ${ordernummer} – ${WINKELGEGEVENS.winkelnaam}`,
 				redirectUrl: `${BASE_URL}/bedankt/${orderId}`,
 				webhookUrl: `${BASE_URL}/api/webhook`,
-				metadata: { orderId },
+				metadata: { orderId, ordernummer },
 				locale: 'nl_NL'
 			});
 			console.log(`[afrekenen] order ${orderId}: Mollie-betaling ${betaling.id} aangemaakt`);

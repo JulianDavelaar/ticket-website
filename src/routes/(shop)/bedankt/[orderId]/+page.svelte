@@ -1,11 +1,12 @@
 <script>
 	import { formatEuro, formatDatum } from '#lib/format.js';
+	import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
 
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>Je bestelling · Ticketdoorverkoop</title>
+	<title>Je bestelling · {WINKELGEGEVENS.winkelnaam}</title>
 	{#if data.fase === 'verwerken'}
 		<!-- Zolang de betaling nog niet verwerkt is: elke 3 seconden opnieuw laden. -->
 		<meta http-equiv="refresh" content="3" />
@@ -46,7 +47,7 @@
 {/if}
 
 <h2>Je bestelling</h2>
-<p class="ordernummer">Ordernummer: {data.orderId}</p>
+<p class="ordernummer">Ordernummer: <strong>{data.ordernummer}</strong></p>
 
 <ul class="ticketlijst">
 	{#each data.tickets as ticket, i (i)}

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ticket-doorverkoop – fase 6: bevestigingsmail
+-- Ticketmaatje – fase 6: bevestigingsmail
 -- Voer dit uit NA de eerdere bestanden. Je kunt het veilig vaker uitvoeren.
 -- =====================================================================
 

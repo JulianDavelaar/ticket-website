@@ -12,7 +12,7 @@ const URGENT_NA_MINUTEN = 24 * 60;
 const OPEN_NA_MINUTEN = 30;
 
 const ORDER_VELDEN = `
-	id, email, bedrag_cent, status, aangemaakt_op, betaald_op, geleverd_op,
+	id, ordernummer, email, bedrag_cent, status, aangemaakt_op, betaald_op, geleverd_op,
 	mollie_payment_id, mollie_refund_id, refund_reden, terugbetaald_op, email_verzonden_op,
 	order_tickets (ticket:tickets (type, order_id, event:events (naam, datum)))
 `;
@@ -36,7 +36,8 @@ function naarWeergave(order, nu) {
 
 	return {
 		id: order.id,
-		kortId: order.id.slice(0, 8),
+		// Leesbaar ordernummer (TM-…). Het uuid (id) blijft het interne id.
+		ordernummer: order.ordernummer,
 		email: order.email,
 		status: order.status,
 		bedragCent: order.bedrag_cent,
@@ -109,7 +110,11 @@ export async function load({ url }) {
 	const gemeldeStatus = url.searchParams.get('refundstatus');
 	const refundMelding =
 		isUuid(gemeldeOrder) && Object.hasOwn(REFUND_STATUSSEN, gemeldeStatus ?? '')
-			? { kortId: gemeldeOrder.slice(0, 8), status: gemeldeStatus }
+			? {
+					ordernummer:
+						terugbetaaldRijen.find((order) => order.id === gemeldeOrder)?.ordernummer ?? 'deze order',
+					status: gemeldeStatus
+				}
 			: null;
 
 	return {
@@ -151,7 +156,7 @@ export const actions = {
 
 		if (bijgewerkt.length === 0) {
 			return fail(409, {
-				melding: `Order ${orderId.slice(0, 8)} stond niet (meer) op 'betaald'; er is niets gewijzigd.`
+				melding: "Deze order stond niet (meer) op 'betaald'; er is niets gewijzigd."
 			});
 		}
 
@@ -195,13 +200,12 @@ export const actions = {
 			return fail(502, { melding: `Mail niet verstuurd. ${foutTekst(fout)}`, mailOrderId: orderId });
 		}
 
-		const kort = orderId.slice(0, 8);
 		if (resultaat.resultaat === 'al_verstuurd') {
-			return fail(409, { melding: `De bevestiging voor order ${kort} was al verstuurd.` });
+			return fail(409, { melding: 'De bevestiging voor deze order was al verstuurd.' });
 		}
 		if (resultaat.resultaat !== 'verstuurd') {
 			return fail(409, {
-				melding: `Geen mail verstuurd voor order ${kort} (${resultaat.resultaat}).`
+				melding: `Geen mail verstuurd voor deze order (${resultaat.resultaat}).`
 			});
 		}
 

@@ -109,7 +109,7 @@ export const variables = defineEnvVars({
 		public: false,
 		static: true,
 		description:
-			'Afzender van de bevestigingsmail, bv. tickets@mijndomein.nl of "Ticketdoorverkoop <tickets@mijndomein.nl>". Het domein moet bij Resend geverifieerd zijn.',
+			'Afzender van de mails, bv. tickets@mijndomein.nl (de app zet de winkelnaam ervoor) of "Naam <tickets@mijndomein.nl>". Het domein moet bij Resend geverifieerd zijn.',
 		schema: (waarde) => valideerMailadres('MAIL_VAN', waarde)
 	},
 	MAIL_ANTWOORD_NAAR: {

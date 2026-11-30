@@ -15,7 +15,7 @@
 
 	/** mailto-link met het ordernummer alvast in het onderwerp. */
 	function mailLink(order) {
-		const onderwerp = encodeURIComponent(`Je tickets – order ${order.kortId}`);
+		const onderwerp = encodeURIComponent(`Je tickets – bestelling ${order.ordernummer}`);
 		return `mailto:${order.email}?subject=${onderwerp}`;
 	}
 </script>
@@ -42,7 +42,7 @@
 {#if data.refundMelding}
 	{@const info = refundStatusInfo(data.refundMelding.status)}
 	<p class="admin-melding refund-{info.soort}" role="status">
-		Order <code>{data.refundMelding.kortId}</code> is terugbetaald. Status bij Mollie:
+		Order <code>{data.refundMelding.ordernummer}</code> is terugbetaald. Status bij Mollie:
 		<strong>{info.tekst}</strong>
 	</p>
 {/if}
@@ -58,7 +58,7 @@
 			{#each data.teLeveren as order (order.id)}
 				<li class="orderkaart" class:urgent={order.urgent}>
 					<div class="orderkop">
-						<code>{order.kortId}</code>
+						<code>{order.ordernummer}</code>
 						<span class="bedrag">{formatEuro(order.bedragCent)}</span>
 						<span class="wacht">
 							{#if order.urgent}<span class="label-urgent">Urgent</span>{/if}
@@ -197,7 +197,7 @@
 				<tbody>
 					{#each data.recentGeleverd as order (order.id)}
 						<tr>
-							<td><code>{order.kortId}</code></td>
+							<td><code>{order.ordernummer}</code></td>
 							<td class="nowrap">{order.geleverdOp ? formatKortDatum(order.geleverdOp) : '–'}</td>
 							<td>{order.email}</td>
 							<td class="actie"><MailStatus {order} fout={mailFout(order)} /></td>
@@ -236,7 +236,7 @@
 					{#each data.terugbetaald as order (order.id)}
 						{@const info = refundStatusInfo(order.refundStatus)}
 						<tr>
-							<td><code>{order.kortId}</code></td>
+							<td><code>{order.ordernummer}</code></td>
 							<td class="nowrap">
 								{order.terugbetaaldOp ? formatKortDatum(order.terugbetaaldOp) : '–'}
 							</td>
@@ -274,7 +274,7 @@
 				<tbody>
 					{#each data.openstaand as order (order.id)}
 						<tr>
-							<td><code>{order.kortId}</code></td>
+							<td><code>{order.ordernummer}</code></td>
 							<td class="nowrap">{formatKortDatum(order.aangemaaktOp)}</td>
 							<td>{order.email}</td>
 							<td>{order.tickets.map((t) => `${t.event} · ${t.type}`).join(', ')}</td>

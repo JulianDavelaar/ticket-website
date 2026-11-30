@@ -20,16 +20,15 @@ export async function betaalOrderTerug(orderId, reden) {
 	const order = controleer(
 		await supabase
 			.from('orders')
-			.select('id, status, bedrag_cent, mollie_payment_id, mollie_refund_id')
+			.select('id, ordernummer, status, bedrag_cent, mollie_payment_id, mollie_refund_id')
 			.eq('id', orderId)
 			.maybeSingle()
 	);
 
-	const kort = orderId.slice(0, 8);
-
 	if (!order) {
-		return { ok: false, melding: `Order ${kort} bestaat niet.` };
+		return { ok: false, melding: 'Deze order bestaat niet.' };
 	}
+	const kort = order.ordernummer;
 	if (order.status !== 'betaald' && order.status !== 'geleverd') {
 		return {
 			ok: false,
@@ -49,7 +48,7 @@ export async function betaalOrderTerug(orderId, reden) {
 		refund = await mollie.paymentRefunds.create({
 			paymentId: order.mollie_payment_id,
 			amount: { currency: 'EUR', value: centNaarMollieBedrag(order.bedrag_cent) },
-			description: `Refund order ${order.id}`,
+			description: `Refund bestelling ${order.ordernummer}`,
 			// Bewust ZONDER de reden: bij dezelfde idempotency key eist Mollie exact
 			// dezelfde parameters. Met de reden erin zou een nieuwe poging met een andere
 			// reden altijd mislukken. De reden staat in onze eigen database.
@@ -97,7 +96,7 @@ export async function betaalOrderTerug(orderId, reden) {
 		);
 		return {
 			ok: false,
-			melding: `Let op: het geld is bij Mollie terugbetaald (refund ${refund.id}), maar de database is niet bijgewerkt. Zet order ${kort} met de hand op 'terugbetaald' (zie README).`
+			melding: `Let op: het geld is bij Mollie terugbetaald (refund ${refund.id}), maar de database is niet bijgewerkt. Zet order ${kort} (id ${order.id}) met de hand op 'terugbetaald' (zie README, Handige SQL).`
 		};
 	}
 

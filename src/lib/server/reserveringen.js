@@ -19,7 +19,7 @@ export async function releaseExpiredReservations() {
 
 /**
  * Stap 1-3 van afrekenen: controleren, reserveren (20 min) en order aanmaken.
- * Geeft terug: { orderId, bedragCent, nietBeschikbaar }
+ * Geeft terug: { orderId, ordernummer, bedragCent, nietBeschikbaar }
  * Als nietBeschikbaar niet leeg is, is er NIETS veranderd in de database.
  */
 export async function reserveerTickets(ticketIds, email) {
@@ -29,6 +29,7 @@ export async function reserveerTickets(ticketIds, email) {
 
 	return {
 		orderId: resultaat.order_id ?? null,
+		ordernummer: resultaat.ordernummer ?? null, // leesbaar, bv. TM-7K3Q9X (fase8.sql)
 		bedragCent: resultaat.bedrag_cent ?? null,
 		nietBeschikbaar: resultaat.niet_beschikbaar ?? []
 	};

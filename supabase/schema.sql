@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ticket-doorverkoop – fase 1
+-- Ticketmaatje – fase 1
 -- Plak dit hele bestand in de Supabase SQL-editor en klik "Run".
 --
 -- Bedragen staan ALTIJD in centen als integer (4950 = € 49,50).

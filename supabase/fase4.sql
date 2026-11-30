@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ticket-doorverkoop – fase 4: refunds
+-- Ticketmaatje – fase 4: refunds
 -- Voer dit uit NA schema.sql, fase2.sql en fase3.sql. Je kunt het veilig
 -- vaker uitvoeren.
 -- =====================================================================
