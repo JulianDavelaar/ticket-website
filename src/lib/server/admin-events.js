@@ -1,0 +1,193 @@
+// Hulpjes voor /admin/events: formulieren lezen en controleren, Nederlandse
+// tijd omrekenen, bedragen in euro's omzetten en een vrije slug kiezen.
+import { supabase, controleer } from './supabase.js';
+import { maakSlug, SLUG_PATROON, SLUG_MAX } from '#lib/slug.js';
+
+export const MAX_TICKETS_PER_KEER = 50;
+const MAX_CENT = 10_000_000; // € 100.000: alles daarboven is vrijwel zeker een tikfout
+
+// ── Tijd: het formulier werkt in Nederlandse tijd, de database in UTC ──────
+
+const amsterdam = new Intl.DateTimeFormat('en-GB', {
+	timeZone: 'Europe/Amsterdam',
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit',
+	hour: '2-digit',
+	minute: '2-digit',
+	hourCycle: 'h23'
+});
+
+function amsterdamDelen(datum) {
+	return Object.fromEntries(amsterdam.formatToParts(datum).map((deel) => [deel.type, deel.value]));
+}
+
+/** Hoeveel ms loopt Amsterdam op dit moment voor op UTC (1 of 2 uur)? */
+function verschilMetUtc(ms) {
+	const d = amsterdamDelen(new Date(ms));
+	const alsUtc = Date.UTC(+d.year, +d.month - 1, +d.day, +d.hour, +d.minute);
+	return alsUtc - Math.floor(ms / 60_000) * 60_000;
+}
+
+/**
+ * "2027-06-12T20:30" (Nederlandse tijd, uit <input type="datetime-local">)
+ * → "2027-06-12T18:30:00.000Z". Houdt rekening met zomer- en wintertijd.
+ * Geeft null bij een ongeldige datum.
+ */
+export function amsterdamNaarIso(waarde) {
+	const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(waarde ?? '').trim());
+	if (!m) return null;
+	const [jaar, maand, dag, uur, minuut] = m.slice(1).map(Number);
+	if (uur > 23 || minuut > 59) return null;
+
+	const alsUtc = Date.UTC(jaar, maand - 1, dag, uur, minuut);
+	const controle = new Date(alsUtc);
+	if (controle.getUTCMonth() !== maand - 1 || controle.getUTCDate() !== dag) return null; // bv. 31 februari
+
+	// Twee keer rekenen: het verschil kan rond de overgang naar zomertijd net anders zijn.
+	let ms = alsUtc - verschilMetUtc(alsUtc);
+	ms = alsUtc - verschilMetUtc(ms);
+	return new Date(ms).toISOString();
+}
+
+/** "2027-06-12T18:30:00Z" → "2027-06-12T20:30", voor de waarde van het datumveld. */
+export function isoNaarAmsterdamInvoer(iso) {
+	const d = amsterdamDelen(new Date(iso));
+	return `${d.year}-${d.month}-${d.day}T${d.hour}:${d.minute}`;
+}
+
+// ── Bedragen ──────────────────────────────────────────────────────────────
+
+/** "12,50", "12.50", "€ 12" → 1250. Geeft null bij iets wat geen bedrag is. */
+export function leesEuro(waarde) {
+	const tekst = String(waarde ?? '')
+		.replace(/€/g, '')
+		.replace(/\s/g, '');
+	const m = /^(\d{1,6})(?:[.,](\d{1,2}))?$/.exec(tekst);
+	if (!m) return null;
+	return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}
+
+/** 1250 → "12,50", om een bedrag terug in een formulierveld te zetten. */
+export function centNaarInvoer(cent) {
+	return (cent / 100).toFixed(2).replace('.', ',');
+}
+
+// ── Formulieren ───────────────────────────────────────────────────────────
+
+const tekst = (formData, naam) => String(formData.get(naam) ?? '').trim();
+
+/**
+ * Leest en controleert het eventformulier.
+ * @param {FormData} formData
+ * @param {{ oudeDatum?: string }} [opties]
+ *   oudeDatum: de huidige datum van het event (bij bewerken). Blijft de datum
+ *   gelijk, dan hoeft hij niet in de toekomst te liggen; anders kun je een
+ *   voorbij event niet meer hernoemen.
+ * @returns {{ fouten: Record<string, string>, waarden: Record<string, string>, gegevens: object | null }}
+ */
+export function leesEventFormulier(formData, { oudeDatum } = {}) {
+	const waarden = {
+		naam: tekst(formData, 'naam'),
+		datum: tekst(formData, 'datum'),
+		locatie: tekst(formData, 'locatie'),
+		slug: tekst(formData, 'slug').toLowerCase()
+	};
+	const fouten = {};
+
+	if (!waarden.naam) fouten.naam = 'Vul een naam in.';
+	else if (waarden.naam.length > 150) fouten.naam = 'Maximaal 150 tekens.';
+
+	if (!waarden.locatie) fouten.locatie = 'Vul een locatie in.';
+	else if (waarden.locatie.length > 150) fouten.locatie = 'Maximaal 150 tekens.';
+
+	const datumIso = amsterdamNaarIso(waarden.datum);
+	const datumOngewijzigd = oudeDatum && waarden.datum === isoNaarAmsterdamInvoer(oudeDatum);
+	if (!datumIso) fouten.datum = 'Vul een geldige datum en tijd in.';
+	else if (!datumOngewijzigd && Date.parse(datumIso) <= Date.now()) {
+		fouten.datum = 'De datum moet in de toekomst liggen.';
+	}
+
+	// Leeg = automatisch uit de naam
+	const slug = waarden.slug || maakSlug(waarden.naam);
+	if (!slug) fouten.slug = 'Vul een slug in (kleine letters, cijfers en streepjes).';
+	else if (slug.length > SLUG_MAX) fouten.slug = `Maximaal ${SLUG_MAX} tekens.`;
+	else if (!SLUG_PATROON.test(slug)) {
+		fouten.slug = 'Alleen kleine letters, cijfers en streepjes (niet aan het begin of eind).';
+	}
+
+	if (Object.keys(fouten).length > 0) return { fouten, waarden, gegevens: null };
+	return {
+		fouten,
+		waarden,
+		gegevens: {
+			naam: waarden.naam,
+			// Ongewijzigde datum: de oude waarde precies houden (inclusief seconden).
+			datum: datumOngewijzigd ? oudeDatum : datumIso,
+			locatie: waarden.locatie,
+			slug
+		}
+	};
+}
+
+/**
+ * Leest en controleert het ticketformulier (toevoegen of bewerken).
+ * @param {FormData} formData
+ * @param {{ metAantal?: boolean }} [opties] metAantal: bij toevoegen
+ */
+export function leesTicketFormulier(formData, { metAantal = false } = {}) {
+	const waarden = {
+		type: tekst(formData, 'type'),
+		inkoop: tekst(formData, 'inkoop'),
+		verkoop: tekst(formData, 'verkoop'),
+		...(metAantal ? { aantal: tekst(formData, 'aantal') } : {})
+	};
+	const fouten = {};
+
+	if (!waarden.type) fouten.type = 'Vul het type in, bv. "Staanplaats" of "Rij 3, stoel 12".';
+	else if (waarden.type.length > 100) fouten.type = 'Maximaal 100 tekens.';
+
+	const inkoop = leesEuro(waarden.inkoop);
+	if (inkoop === null) fouten.inkoop = 'Vul een bedrag in, bv. 45 of 45,50 (0 mag).';
+	else if (inkoop > MAX_CENT) fouten.inkoop = 'Dat bedrag is wel erg hoog; klopt het?';
+
+	const verkoop = leesEuro(waarden.verkoop);
+	if (verkoop === null || verkoop <= 0) fouten.verkoop = 'Vul een verkoopprijs hoger dan € 0 in.';
+	else if (verkoop > MAX_CENT) fouten.verkoop = 'Dat bedrag is wel erg hoog; klopt het?';
+
+	let aantal = 1;
+	if (metAantal) {
+		aantal = Number(waarden.aantal);
+		if (!Number.isInteger(aantal) || aantal < 1 || aantal > MAX_TICKETS_PER_KEER) {
+			fouten.aantal = `Kies een aantal van 1 tot en met ${MAX_TICKETS_PER_KEER}.`;
+		}
+	}
+
+	if (Object.keys(fouten).length > 0) return { fouten, waarden, gegevens: null };
+	return {
+		fouten,
+		waarden,
+		gegevens: { type: waarden.type, inkoopprijs_cent: inkoop, verkoopprijs_cent: verkoop, aantal }
+	};
+}
+
+// ── Slug ──────────────────────────────────────────────────────────────────
+
+/**
+ * Geeft `basis` terug als die nog vrij is, anders basis-2, basis-3, …
+ * @param {string} basis
+ * @param {string | null} eigenId het event zelf (bij bewerken telt zijn eigen slug niet als bezet)
+ */
+export async function vrijeSlug(basis, eigenId = null) {
+	const rijen = controleer(await supabase.from('events').select('id, slug').like('slug', `${basis}%`));
+	const bezet = new Set(rijen.filter((rij) => rij.id !== eigenId).map((rij) => rij.slug));
+	if (!bezet.has(basis)) return basis;
+	for (let i = 2; ; i++) {
+		if (!bezet.has(`${basis}-${i}`)) return `${basis}-${i}`;
+	}
+}
+
+/** Is dit een databasefout omdat de slug al bestaat (unique constraint)? */
+export function isDubbeleSlug(fout) {
+	return fout?.code === '23505';
+}

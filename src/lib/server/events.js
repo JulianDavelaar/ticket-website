@@ -16,6 +16,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 			.from('events')
 			.select('naam, datum, locatie, slug, tickets (id, type, verkoopprijs_cent, status)')
 			.gte('datum', new Date().toISOString())
+			.is('verborgen_op', null) // verborgen events (zie /admin/events) niet tonen
 			.order('datum')
 	);
 

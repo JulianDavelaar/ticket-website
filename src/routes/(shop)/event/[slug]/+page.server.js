@@ -13,6 +13,7 @@ export async function load({ params, locals }) {
 			.from('events')
 			.select('id, naam, datum, locatie, slug')
 			.eq('slug', params.slug)
+			.is('verborgen_op', null) // verborgen event = 404
 			.maybeSingle()
 	);
 

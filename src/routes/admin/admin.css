@@ -520,9 +520,10 @@
 	color: var(--kleur-urgent);
 }
 
-/* Vijf totalen: op een telefoon (2 kolommen) neemt de marge de hele breedte */
+/* Oneven aantal totalen (bv. vijf op /admin/voorraad): op een telefoon (2 kolommen)
+   neemt de laatste de hele breedte. Bij een even aantal blijft het netjes 2 × 2. */
 @media (max-width: 639px) {
-	.totalen div:last-child {
+	.totalen div:last-child:nth-child(odd) {
 		grid-column: span 2;
 	}
 }
@@ -562,4 +563,311 @@
 /* Afgehandelde aanvragen grijs */
 .admin tr.afgehandeld td {
 	color: var(--kleur-zacht);
+}
+
+/* ── Events beheren (/admin/events) ─────────────────────────────────────
+   Gemaakt voor een telefoon: één kolom, grote velden en knoppen.
+   Invoervelden zijn 16px, anders zoomt iOS in zodra je erop tikt. */
+
+.admin .terug {
+	margin: 0 0 8px;
+	font-size: 0.9rem;
+}
+
+.admin .kop-met-knop {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+
+.admin .kop-met-knop h1 {
+	margin: 0;
+}
+
+.admin a.knop {
+	display: inline-block;
+	background: var(--kleur-accent);
+	color: white;
+	text-decoration: none;
+	padding: 10px 14px;
+	border-radius: var(--radius);
+	font-weight: 600;
+}
+
+.admin a.knop:hover {
+	background: var(--kleur-accent-donker);
+}
+
+.eventlijst,
+.ticketkaarten {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 16px;
+	display: grid;
+	gap: 8px;
+}
+
+.eventregel {
+	display: grid;
+	gap: 4px;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-left: 4px solid var(--kleur-accent);
+	border-radius: var(--radius);
+	padding: 12px 14px;
+	text-decoration: none;
+	color: var(--kleur-tekst) !important;
+}
+
+.eventregel:hover {
+	border-color: var(--kleur-accent);
+}
+
+.eventregel.gedimd {
+	border-left-color: var(--kleur-rand);
+}
+
+.eventregel-naam {
+	font-weight: 700;
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	flex-wrap: wrap;
+}
+
+.eventregel-tellers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.status-verborgen {
+	background: #e8e8e3;
+	color: var(--kleur-zacht);
+	font-weight: 600;
+}
+
+.admin .inklapbaar {
+	margin-bottom: 16px;
+}
+
+.admin .inklapbaar > summary {
+	cursor: pointer;
+	font-weight: 700;
+	padding: 8px 0;
+	display: list-item;
+}
+
+.admin .kader {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	padding: 12px 14px;
+}
+
+.admin .gevaarzone {
+	display: grid;
+	gap: 10px;
+	justify-items: start;
+}
+
+.admin .gevaarzone p,
+.admin .gevaarzone form {
+	margin: 0;
+}
+
+/* Formulieren */
+.admin-formulier {
+	display: grid;
+	gap: 12px;
+	margin: 8px 0;
+}
+
+.admin-formulier label {
+	display: grid;
+	gap: 4px;
+	font-weight: 600;
+	min-width: 0;
+}
+
+.admin-formulier label small {
+	font-weight: 400;
+}
+
+.admin-formulier input {
+	font: inherit;
+	font-size: 16px;
+	padding: 10px 12px;
+	border: 1px solid #8f8f86; /* donker genoeg voor 3:1 contrast */
+	border-radius: var(--radius);
+	background: white;
+	color: var(--kleur-tekst);
+	width: 100%;
+	box-sizing: border-box;
+	min-height: 44px;
+}
+
+.admin-formulier input[aria-invalid='true'] {
+	border-color: var(--kleur-urgent);
+	border-width: 2px;
+}
+
+.admin-formulier button {
+	padding: 12px 16px;
+	font-weight: 600;
+}
+
+.veldfout {
+	color: var(--kleur-urgent);
+}
+
+.marge-regel {
+	margin: 0;
+	color: var(--kleur-zacht);
+}
+
+.marge-regel.negatief {
+	color: var(--kleur-urgent);
+	font-weight: 600;
+}
+
+/* Ticketvelden: type over de hele breedte, prijzen en aantal naast elkaar */
+.ticketvelden {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ticketvelden:has(input[name='aantal']) {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ticketvelden .breed {
+	grid-column: 1 / -1;
+}
+
+/* Tickets */
+.ticketkaart {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-left: 4px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	padding: 10px 12px;
+	display: grid;
+	gap: 6px;
+}
+
+.ticketkaart.status-rand-beschikbaar {
+	border-left-color: var(--kleur-accent);
+}
+
+.ticketkaart.status-rand-gereserveerd {
+	border-left-color: #d9a400;
+}
+
+.ticketkaart.status-rand-vervallen {
+	border-left-color: var(--kleur-urgent);
+}
+
+.ticketkaart p {
+	margin: 0;
+}
+
+.ticketkop {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.ticketprijzen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+}
+
+.ticketacties {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: flex-start;
+}
+
+.ticketacties details[open] {
+	flex-basis: 100%;
+}
+
+.ticketkaart .admin-melding {
+	margin: 0;
+	font-size: 0.9rem;
+}
+
+/* Uitklapknoppen: "Bewerken" en de bevestigingen */
+.bewerk > summary,
+.bevestig > summary {
+	cursor: pointer;
+	font-weight: 600;
+	padding: 8px 0;
+	width: fit-content;
+	color: var(--kleur-accent);
+}
+
+.bevestig-gevaar > summary {
+	color: var(--kleur-urgent);
+}
+
+.bevestig[open] {
+	border: 1px solid var(--kleur-urgent);
+	border-radius: var(--radius);
+	padding: 4px 12px 12px;
+	background: #fffafa;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.bevestig-gewoon[open] {
+	border-color: var(--kleur-accent);
+	background: #f6fbf8;
+}
+
+.bevestig p {
+	margin: 4px 0 10px;
+}
+
+.bevestig form {
+	margin: 0;
+}
+
+.bevestig-knoppen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.bevestig-knoppen button {
+	padding: 10px 14px;
+	white-space: normal;
+}
+
+.admin button.knop-gevaar {
+	background: var(--kleur-urgent);
+	border-color: var(--kleur-urgent);
+}
+
+.admin button.knop-gevaar:hover {
+	background: #8f1c13;
+}
+
+/* Bovenbalk: op een telefoon mag de navigatie naar een tweede regel */
+@media (max-width: 639px) {
+	.admin-balk {
+		flex-wrap: wrap;
+		row-gap: 4px;
+	}
+
+	.admin-balk nav {
+		gap: 14px;
+		flex-wrap: wrap;
+	}
 }

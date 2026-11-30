@@ -61,13 +61,14 @@ export async function laadWinkelwagen(cookies) {
 	const rijen = controleer(
 		await supabase
 			.from('tickets')
-			.select('id, type, verkoopprijs_cent, status, event:events (naam, datum, locatie, slug)')
+			.select('id, type, verkoopprijs_cent, status, event:events (naam, datum, locatie, slug, verborgen_op)')
 			.in('id', ids)
 	);
 
 	const tickets = ids
 		.map((id) => rijen.find((ticket) => ticket.id === id))
-		.filter((ticket) => ticket && ticket.status === 'beschikbaar');
+		// Tickets van een verborgen event (zie /admin/events) gaan er ook uit.
+		.filter((ticket) => ticket && ticket.status === 'beschikbaar' && ticket.event.verborgen_op === null);
 
 	const verwijderd = ids.length - tickets.length;
 	if (verwijderd > 0) {
@@ -91,9 +92,13 @@ export async function voegToeAanWinkelwagen(cookies, ticketId) {
 	}
 
 	const ticket = controleer(
-		await supabase.from('tickets').select('id, status').eq('id', ticketId).maybeSingle()
+		await supabase
+			.from('tickets')
+			.select('id, status, event:events (verborgen_op)')
+			.eq('id', ticketId)
+			.maybeSingle()
 	);
-	if (!ticket || ticket.status !== 'beschikbaar') {
+	if (!ticket || ticket.status !== 'beschikbaar' || ticket.event.verborgen_op !== null) {
 		return { ok: false, status: 409, melding: 'Dit ticket is helaas niet meer beschikbaar.' };
 	}
 

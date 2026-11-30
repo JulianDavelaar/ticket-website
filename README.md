@@ -14,6 +14,7 @@ Prototype van een site voor doorverkoop van tickets.
   `/aanvragen` en `/nieuwsbrief` met double opt-in.
 - **Fase 8:** merknaam Ticketmaatje op één plek, en een leesbaar ordernummer (`TM-7K3Q9X`).
 - **Daarna:** alle bedrijfs- en beleidsgegevens in één bestand (zie hieronder).
+- **Fase 9:** events en tickets beheren in `/admin/events`, ook vanaf je telefoon.
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
@@ -72,9 +73,12 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
    6. [`supabase/fase7.sql`](supabase/fase7.sql): de tabellen `aanvragen` en `nieuwsbrief`.
    7. [`supabase/fase8.sql`](supabase/fase8.sql): de kolom `orders.ordernummer`. Dit bestand vervangt
       ook `reserveer_tickets()` uit fase 2.
+   8. [`supabase/fase9.sql`](supabase/fase9.sql): events verbergen en verwijderen. Dit bestand
+      vervangt `reserveer_tickets()` uit fase 8.
 
-   Fase 2 tot en met 8 kun je veilig vaker uitvoeren. Voer je `fase2.sql` opnieuw uit, voer dan
-   daarna ook `fase3.sql` en `fase8.sql` weer uit.
+   Fase 2 tot en met 9 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
+   die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
 3. **Tunnel starten** (nodig voor Mollie, zie [Testbetalingen](#testbetalingen-doen)).
 4. **Installeren en starten:**
@@ -190,6 +194,7 @@ supabase/fase4.sql                  Fase 4: refund-velden, status 'vervallen', v
 supabase/fase6.sql                  Fase 6: orders.email_verzonden_op
 supabase/fase7.sql                  Fase 7: tabellen aanvragen en nieuwsbrief
 supabase/fase8.sql                  Fase 8: orders.ordernummer (TM-…), nieuwe reserveer_tickets()
+supabase/fase9.sql                  Fase 9: events.verborgen_op, verwijder_event(), nieuwe reserveer_tickets()
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
@@ -203,6 +208,11 @@ src/lib/server/refunds.js           betaalOrderTerug() en refund-statussen ophal
 src/lib/refunds.js                  Teksten voor refund-redenen en -statussen
 src/lib/admin/RefundFormulier.svelte  Knop "Terugbetalen" met bevestiging
 src/lib/admin/MailStatus.svelte     Mailstatus per order + knop "Mail opnieuw sturen"
+src/lib/admin/EventFormulier.svelte, TicketVelden.svelte, TicketKaart.svelte, EventRegel.svelte
+                                    Onderdelen van /admin/events
+src/lib/admin/BevestigKnop.svelte   Knop met bevestiging in twee stappen
+src/lib/server/admin-events.js      Event- en ticketformulieren controleren, Nederlandse tijd, euro's, vrije slug
+src/lib/slug.js                     Slug maken uit een naam (server én browser)
 src/lib/server/mail.js              Bevestigingsmail opbouwen en versturen via Resend
 src/lib/bedrijfsgegevens.js         Alle bedrijfs- en beleidsgegevens, op één plek
 src/lib/Disclaimer.svelte           Disclaimer over doorverkochte tickets (footer + eventpagina)
@@ -237,6 +247,9 @@ src/routes/admin/                   De admin, met eigen layout (admin.css)
   uitloggen/+server.js                POST /admin/uitloggen
   +page.*                             /admin             werklijst + actions "geleverd", "terugbetalen", "mailOpnieuw"
   voorraad/+page.*                    /admin/voorraad    alle tickets met marge
+  events/+page.*                      /admin/events      lijst van events
+  events/nieuw/+page.*                /admin/events/nieuw   event aanmaken
+  events/[id]/+page.*                 /admin/events/<id> event bewerken, verbergen, verwijderen; tickets beheren
   (werklijst ook: aanvragen met knop "Afgehandeld", aantal nieuwsbriefaanmeldingen)
 src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
@@ -442,7 +455,44 @@ rest van de pagina gewoon.
 - **Tabel:** alle tickets met inkoop, verkoop, marge en status. Alleen lezen.
 - **Overzicht bovenaan:** de aantallen per status (beschikbaar, gereserveerd, verkocht, vervallen)
   en de totale marge op verkochte tickets. Vervallen tickets tellen niet mee in de marge.
-- **Inkoopprijs:** komt alleen op deze pagina voor, achter de login.
+- **Inkoopprijs:** komt alleen in de admin voor (hier en bij [Events](#events-beheren-adminevents)), achter de login.
+
+### Events beheren (`/admin/events`)
+Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het cijfertoetsenbord.
+
+- **Lijst:** de komende events met per status het aantal tickets. Verborgen en voorbije events
+  staan in inklapbare blokken eronder. Tik op een event om het te openen.
+- **Nieuw event:** naam, datum en tijd (**Nederlandse tijd**; zomer- en wintertijd gaan vanzelf
+  goed), locatie en slug.
+  - **Slug:** loopt mee met de naam terwijl je typt ("Lowlands 2027" → `lowlands-2027`), totdat je
+    hem zelf aanpast. Bestaat hij al, dan komt er `-2`, `-3`, … achter.
+  - **Datum:** moet in de toekomst liggen. Bij bewerken alleen als je de datum verandert, zodat je
+    een voorbij event nog wel kunt hernoemen.
+- **Tickets toevoegen:** type, inkoopprijs, verkoopprijs en aantal. Bij aantal 3 komen er 3 losse
+  rijen, in één keer (alles of niets, maximaal 50 per keer). De verkoopprijs moet hoger zijn dan
+  € 0, de inkoopprijs mag 0 zijn. Je mag `12,50` of `12.50` typen. Ligt de verkoopprijs onder de
+  inkoopprijs, dan zie je de marge in rood, maar opslaan mag. Bij een voorbij event kun je geen
+  tickets meer toevoegen.
+- **Per ticket:**
+
+  | Status | Wat kan er |
+  |---|---|
+  | `beschikbaar` | **Bewerken** (type en prijzen) en **Op vervallen zetten** |
+  | `gereserveerd`, `verkocht` | Alleen bekijken, met het ordernummer erbij |
+  | `vervallen` door jezelf | **Terugzetten naar beschikbaar** |
+  | `vervallen` door een refund | Alleen bekijken |
+
+  Is een ticket intussen gereserveerd of verkocht (iemand rekent net af), dan verandert er niets
+  en krijg je een melding. De database controleert de status bij elke wijziging opnieuw.
+- **Bevestigen in twee stappen:** vervallen, terugzetten, verbergen en verwijderen klappen eerst
+  een blok open met een vraag. Pas de tweede knop ("Ja, …") voert het uit.
+- **Verbergen:** het event verdwijnt van de homepage en `/tickets`, de eventpagina geeft een 404,
+  en tickets ervan gaan uit iemands winkelwagen. Ook `reserveer_tickets()` weigert ze, dus
+  afrekenen kan echt niet meer. Orders en tickets blijven bewaard; met **Weer tonen** staat het
+  event terug in de winkel.
+- **Verwijderen:** alleen als geen enkel ticket ooit in een order heeft gezeten, ook niet in een
+  afgebroken betaling. Dan verwijdert `verwijder_event()` (fase9.sql) het event en zijn tickets in
+  één keer. Anders zie je geen verwijderknop en kun je het event alleen verbergen.
 
 ## Bevestigingsmail
 

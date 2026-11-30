@@ -19,6 +19,10 @@
 					href="/admin/voorraad"
 					aria-current={page.url.pathname === '/admin/voorraad' ? 'page' : undefined}>Voorraad</a
 				>
+				<a
+					href="/admin/events"
+					aria-current={page.url.pathname.startsWith('/admin/events') ? 'page' : undefined}>Events</a
+				>
 				<!-- Gewone POST zonder JavaScript; de server wist de cookie en stuurt door naar de login. -->
 				<form method="POST" action="/admin/uitloggen">
 					<button type="submit" class="link-knop">Uitloggen</button>
