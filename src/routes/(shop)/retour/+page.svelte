@@ -1,11 +1,9 @@
 <script>
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
-
-	let { data } = $props();
+	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
-	<title>Herroeping en terugbetaling · {w.winkelnaam}</title>
+	<title>Herroeping en terugbetaling · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="infopagina">
@@ -33,12 +31,12 @@
 	<h2>Hoe gaat een terugbetaling?</h2>
 	<p>
 		Een terugbetaling gaat via Mollie naar de rekening of kaart waarmee je hebt betaald.
-		[[TERMIJN: binnen hoeveel dagen we terugbetalen]]
+		We betalen terug binnen {w.terugbetaaltermijn}.
 	</p>
 
 	<h2>Een terugbetaling aanvragen</h2>
 	<p>
-		Mail naar <a href="mailto:{data.contactEmail}">{data.contactEmail}</a> en vermeld je
+		Mail naar <a href="mailto:{w.email}">{w.email}</a> en vermeld je
 		ordernummer (dat staat in je bevestigingsmail). [[WAT JE NOG MEER MOET MEESTUREN]]
 	</p>
 </article>
@@ -50,7 +48,7 @@
 	- [[VOORWAARDEN]] bij afgelasting/verplaatsing
 	- [[VOORWAARDEN]] bij ongeldig verklaard ticket
 	- [[ANDERE SITUATIES]]
-	- [[TERMIJN]] van terugbetaling
+	- In src/lib/bedrijfsgegevens.js: terugbetaaltermijn
 	- [[WAT JE NOG MEER MOET MEESTUREN]]
 	- [[CONCEPT]]-blok bovenaan weghalen
 	Feitelijk (klopt met de code): terugbetalen gaat altijd volledig via Mollie naar de oorspronkelijke

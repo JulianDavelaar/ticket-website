@@ -3,7 +3,7 @@
 	import { formatEuro, formatDatum } from '#lib/format.js';
 	import { eventVerloop, datumBlok } from '#lib/eventkleur.js';
 	import Disclaimer from '#lib/Disclaimer.svelte';
-	import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { melding: '...' }.
 	let { data, form } = $props();
@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.event.naam} · {WINKELGEGEVENS.winkelnaam}</title>
+	<title>{data.event.naam} · {BEDRIJFSGEGEVENS.handelsnaam}</title>
 </svelte:head>
 
 <p class="terug"><a href="/tickets">← Alle tickets</a></p>

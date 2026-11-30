@@ -34,7 +34,7 @@
 
 {#if data.placeholders.length > 0}
 	<p class="admin-melding waarschuwing">
-		<strong>Nog in te vullen:</strong> in <code>src/lib/winkelgegevens.js</code> staan nog placeholders
+		<strong>Nog in te vullen:</strong> in <code>src/lib/bedrijfsgegevens.js</code> staan nog placeholders
 		({data.placeholders.join(', ')}). Die komen ook in de bevestigingsmail aan klanten terecht.
 	</p>
 {/if}

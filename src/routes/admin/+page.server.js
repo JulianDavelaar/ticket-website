@@ -5,7 +5,7 @@ import { isUuid } from '#lib/server/winkelwagen.js';
 import { betaalOrderTerug, haalRefundStatussenOp } from '#lib/server/refunds.js';
 import { REFUND_REDENEN, REFUND_STATUSSEN, isRefundReden } from '#lib/refunds.js';
 import { stuurBevestiging, foutTekst } from '#lib/server/mail.js';
-import { nogInTeVullen } from '#lib/winkelgegevens.js';
+import { nogInTeVullen } from '#lib/bedrijfsgegevens.js';
 import { nieuwsbriefTellingen } from '#lib/server/nieuwsbrief.js';
 
 const URGENT_NA_MINUTEN = 24 * 60;
@@ -119,7 +119,7 @@ export async function load({ url }) {
 
 	return {
 		refundMelding,
-		// Bedrijfsgegevens met [[…]] erin (src/lib/winkelgegevens.js): die komen ook in de mail.
+		// Bedrijfsgegevens met [[…]] erin (src/lib/bedrijfsgegevens.js): die komen ook in de mail.
 		placeholders: nogInTeVullen(),
 		mailMelding: url.searchParams.get('mail') === 'verstuurd' ? 'Bevestigingsmail verstuurd.' : null,
 		teLeveren: controleer(teLeveren).map((order) => naarWeergave(order, nu)),

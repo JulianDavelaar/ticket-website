@@ -1,7 +1,7 @@
 // /aanvragen – "kunnen jullie tickets regelen voor …?"
-// Slaat de aanvraag op en mailt hem naar MAIL_ANTWOORD_NAAR.
+// Slaat de aanvraag op en mailt hem naar het contactadres (src/lib/bedrijfsgegevens.js).
 import { fail, redirect } from '@sveltejs/kit';
-import { MAIL_ANTWOORD_NAAR } from '$app/env/private';
+import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { schoonEmail, schoonTelefoon, isSpam } from '#lib/server/formulieren.js';
 import { verstuurMail, eenvoudigeMailHtml, foutTekst } from '#lib/server/mail.js';
@@ -81,7 +81,7 @@ export const actions = {
 				`Telefoon: ${telefoon || '–'}`
 			];
 			await verstuurMail({
-				aan: MAIL_ANTWOORD_NAAR,
+				aan: BEDRIJFSGEGEVENS.email,
 				antwoordNaar: email, // "Beantwoorden" gaat dan direct naar de aanvrager
 				onderwerp: `Nieuwe aanvraag: ${waarden.event_naam} (${waarden.datum})`,
 				tekst: ['Er is een nieuwe ticketaanvraag binnengekomen.', '', ...regels, '', 'Zie ook /admin.'].join(

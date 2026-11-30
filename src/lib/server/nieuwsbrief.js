@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { supabase, controleer } from './supabase.js';
 import { verstuurMail, eenvoudigeMailHtml } from './mail.js';
 import { BASE_URL } from './base-url.js';
-import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
+import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 
 /** Hoogstens één bevestigingsmail per adres per zoveel minuten (tegen mailbommen). */
 const MINUTEN_TUSSEN_MAILS = 10;
@@ -83,7 +83,7 @@ async function stuurBevestigingsmail(rij) {
 
 	const bevestigUrl = `${BASE_URL}/nieuwsbrief/bevestigen?token=${rij.bevestig_token}`;
 	const uitschrijfUrl = `${BASE_URL}/nieuwsbrief/uitschrijven?token=${rij.uitschrijf_token}`;
-	const naam = WINKELGEGEVENS.winkelnaam;
+	const naam = BEDRIJFSGEGEVENS.handelsnaam;
 
 	const alineas = [
 		`Je hebt je aangemeld voor de nieuwsbrief van ${naam}: ${kanalen.join(' en ')}.`,

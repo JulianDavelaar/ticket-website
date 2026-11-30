@@ -1,13 +1,13 @@
 <script>
 	import EventKaart from '#lib/EventKaart.svelte';
 	import Vertrouwensbalk from '#lib/Vertrouwensbalk.svelte';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>{w.winkelnaam} – {w.heroTitel}</title>
+	<title>{w.handelsnaam} – {w.heroTitel}</title>
 </svelte:head>
 
 <section class="hero">

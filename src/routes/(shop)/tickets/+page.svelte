@@ -3,13 +3,13 @@
 	import EventKaart from '#lib/EventKaart.svelte';
 	import { formatEuro, formatDatum } from '#lib/format.js';
 	import { eventVerloop } from '#lib/eventkleur.js';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 </script>
 
 <svelte:head>
-	<title>Alle tickets · {w.winkelnaam}</title>
+	<title>Alle tickets · {w.handelsnaam}</title>
 </svelte:head>
 
 <h1>Alle tickets</h1>

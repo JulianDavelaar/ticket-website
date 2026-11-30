@@ -1,11 +1,9 @@
 <script>
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
-
-	let { data } = $props();
+	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
-	<title>Privacyverklaring · {w.winkelnaam}</title>
+	<title>Privacyverklaring · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="infopagina">
@@ -16,12 +14,12 @@
 		doet. Laat de definitieve tekst nakijken en verwijder dan dit blok]]
 	</p>
 
-	<p>Versie: [[DATUM VAN DEZE VERSIE]]</p>
+	<p>Versie: {w.versiePrivacy}</p>
 
 	<h2>Wie is verantwoordelijk?</h2>
 	<p>
-		{w.bedrijfsnaam}, {w.adres}, {w.postcodeEnPlaats} (KvK {w.kvkNummer}). Contact over privacy:
-		<a href="mailto:{data.contactEmail}">{data.contactEmail}</a>.
+		{w.bedrijfsnaam}, {w.adres}, {postcodeEnPlaats} (KvK {w.kvkNummer}). Contact over privacy:
+		<a href="mailto:{w.email}">{w.email}</a>.
 	</p>
 
 	<h2>Welke gegevens bewaren we?</h2>
@@ -63,7 +61,7 @@
 	<p>[[GRONDSLAG voor de verwerking]]</p>
 
 	<h2>Hoe lang bewaren we ze?</h2>
-	<p>[[BEWAARTERMIJN – laat nakijken, o.a. in verband met de fiscale bewaarplicht]]</p>
+	<p>{w.bewaartermijn}</p>
 
 	<h2>Wie verwerkt gegevens voor ons?</h2>
 	<p>We gebruiken deze dienstverleners (verwerkers):</p>
@@ -98,7 +96,7 @@
 	<h2>Inzage, correctie en verwijdering</h2>
 	<p>
 		Wil je weten welke gegevens we van je hebben, of wil je ze laten corrigeren of verwijderen? Mail
-		dan naar <a href="mailto:{data.contactEmail}">{data.contactEmail}</a> en vermeld je ordernummer.
+		dan naar <a href="mailto:{w.email}">{w.email}</a> en vermeld je ordernummer.
 		[[REACTIETERMIJN EN UITZONDERINGEN, bv. gegevens die we wettelijk moeten bewaren]]
 	</p>
 	<p>[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]</p>
@@ -106,12 +104,10 @@
 
 <!--
 	NOG IN TE VULLEN OP DEZE PAGINA (/privacy) — laat de tekst nakijken:
-	- In src/lib/winkelgegevens.js: [[BEDRIJFSNAAM]], [[ADRES]], [[POSTCODE EN PLAATS]], [[KVK-NUMMER]]
-	- [[DATUM VAN DEZE VERSIE]]
+	- In src/lib/bedrijfsgegevens.js: plaats, versiePrivacy, bewaartermijn
 	- [[AANVULLEN]] als je meer gegevens verwerkt
 	- [[ANDERE DOELEN]]
 	- [[GRONDSLAG]]
-	- [[BEWAARTERMIJN]] (fiscale bewaarplicht)
 	- [[VESTIGINGSLAND / REGIO]] van Supabase, Resend en Vercel
 	- [[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]
 	- [[VERWERKERSOVEREENKOMSTEN]] en doorgifte buiten de EU

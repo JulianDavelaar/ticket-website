@@ -4,7 +4,7 @@ import { BASE_URL } from '#lib/server/base-url.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { leesIds, schrijfIds } from '#lib/server/winkelwagen.js';
 import { mollie, centNaarMollieBedrag } from '#lib/server/mollie.js';
-import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
+import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 import { reserveerTickets, annuleerReservering } from '#lib/server/reserveringen.js';
 
 // Eenvoudige controle: iets@iets.iets, zonder spaties.
@@ -84,7 +84,7 @@ export const actions = {
 			const betaling = await mollie.payments.create({
 				amount: { currency: 'EUR', value: centNaarMollieBedrag(bedragCent) },
 				// Het leesbare ordernummer: dit ziet de klant bij Mollie en op het bankafschrift.
-				description: `Bestelling ${ordernummer} – ${WINKELGEGEVENS.winkelnaam}`,
+				description: `Bestelling ${ordernummer} – ${BEDRIJFSGEGEVENS.handelsnaam}`,
 				redirectUrl: `${BASE_URL}/bedankt/${orderId}`,
 				webhookUrl: `${BASE_URL}/api/webhook`,
 				metadata: { orderId, ordernummer },

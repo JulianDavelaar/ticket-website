@@ -1,12 +1,12 @@
 <script>
 	import { formatEuro, formatDatum } from '#lib/format.js';
-	import { WINKELGEGEVENS } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>Je bestelling · {WINKELGEGEVENS.winkelnaam}</title>
+	<title>Je bestelling · {BEDRIJFSGEGEVENS.handelsnaam}</title>
 	{#if data.fase === 'verwerken'}
 		<!-- Zolang de betaling nog niet verwerkt is: elke 3 seconden opnieuw laden. -->
 		<meta http-equiv="refresh" content="3" />

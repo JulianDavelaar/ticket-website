@@ -4,10 +4,9 @@
 	// De admin (src/routes/admin) heeft een eigen layout zonder winkelheader.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { WHATSAPP_NUMMER } from '$app/env/public';
 	import Disclaimer from '#lib/Disclaimer.svelte';
 	import WhatsAppKnop from '#lib/WhatsAppKnop.svelte';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 	import { startAnalytics } from '#lib/analytics.js';
 
 	let { data, children } = $props();
@@ -28,8 +27,8 @@
 
 	<header class="site-header">
 		<div class="container header-inhoud">
-			<!-- Logo-plek: vervang de tekst door <img src="/logo.svg" alt="{w.winkelnaam}" height="32"> -->
-			<a href="/" class="logo">{w.winkelnaam}</a>
+			<!-- Logo-plek: vervang de tekst door <img src="/logo.svg" alt="{w.handelsnaam}" height="32"> -->
+			<a href="/" class="logo">{w.handelsnaam}</a>
 
 			<nav class="hoofdnav" aria-label="Hoofdmenu">
 				{#each navigatie as item (item.href)}
@@ -66,16 +65,16 @@
 	<footer class="site-footer">
 		<div class="container footer-raster">
 			<section>
-				<h2>{w.winkelnaam}</h2>
+				<h2>{w.handelsnaam}</h2>
 				<Disclaimer />
 			</section>
 
 			<section>
 				<h2>Contact</h2>
 				<ul class="footer-lijst">
-					<li><a href="mailto:{data.contactEmail}">{data.contactEmail}</a></li>
-					{#if WHATSAPP_NUMMER}
-						<li><a href="https://wa.me/{WHATSAPP_NUMMER}" target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+					<li><a href="mailto:{w.email}">{w.email}</a></li>
+					{#if whatsappLink()}
+						<li><a href={whatsappLink()} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
 					{/if}
 					<li><a href="/contact">Alle contactgegevens</a></li>
 				</ul>

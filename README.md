@@ -13,8 +13,47 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 7:** nieuwe opmaak (één themabestand), `/tickets`, `/hoe-het-werkt`, WhatsApp-knop,
   `/aanvragen` en `/nieuwsbrief` met double opt-in.
 - **Fase 8:** merknaam Ticketmaatje op één plek, en een leesbaar ordernummer (`TM-7K3Q9X`).
+- **Daarna:** alle bedrijfs- en beleidsgegevens in één bestand (zie hieronder).
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
+
+## Bedrijfsgegevens aanpassen
+
+Alle bedrijfs- en beleidsgegevens staan in **één bestand:
+[`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js)**. Pagina's, header, footer,
+vertrouwensbalk en alle mails lezen hun waarden daaruit. Nergens anders in de code staat nog een
+KvK-nummer, adres, contactadres of levertijd.
+
+| Veld | Wat | Waar te zien |
+|---|---|---|
+| `bedrijfsnaam` | Officiële naam bij de KvK | Footer, /contact, /voorwaarden, /privacy, mail |
+| `handelsnaam` | Merknaam (Ticketmaatje) | Header, paginatitels, mails, afzendernaam, Mollie-omschrijving |
+| `kvkNummer`, `btwNummer` | KvK- en btw-nummer | Footer, /contact, /voorwaarden, mail, vertrouwensbalk |
+| `adres`, `postcode`, `plaats` | Vestigingsadres | /contact, /voorwaarden, /privacy, mail |
+| `email` | Contactadres | Hele site; antwoorden op mails en nieuwe aanvragen komen hier binnen |
+| `telefoon` | Telefoonnummer, zoals het op de site moet staan | /contact (leeg = geen telefoonregel) |
+| `whatsappNummer` | Alleen cijfers met landcode, bv. `31612345678` | WhatsApp-knop en -links (leeg = geen WhatsApp) |
+| `bereikbaarheid` | Wanneer je bereikbaar bent / reageert | /contact, /hoe-het-werkt |
+| `betaalmethode` | Bv. `iDEAL`; moet kloppen met je Mollie-dashboard | Vertrouwensbalk, /hoe-het-werkt, /winkelwagen, /voorwaarden |
+| `levertijd` | "Meestal binnen …" | Bevestigingsmail, /hoe-het-werkt, /voorwaarden |
+| `terugbetaaltermijn` | "Binnen …" terugbetalen | /retour, /hoe-het-werkt, /voorwaarden |
+| `servicekosten` | Tekst, bv. `geen` | /voorwaarden |
+| `versieVoorwaarden`, `versiePrivacy` | Datum van de versie | /voorwaarden, /privacy |
+| `bewaartermijn` | Hoe lang je bestelgegevens bewaart | /privacy |
+| `heroTitel`, `heroTekst` | Belofte bovenaan de homepage | Homepage |
+| `introductie` | Wie je bent, in één of twee zinnen | /hoe-het-werkt |
+
+- **`[[…]]` = nog invullen.** Zolang er een placeholder in het bestand staat, toont `/admin` welke
+  velden het zijn. Alle placeholders in de hele site vinden: `grep -rn "[[" src`.
+- **Na een wijziging:** lokaal ververst de dev-server vanzelf; de live site verandert pas na een
+  nieuwe deploy.
+- **Geen geheimen.** Dit bestand gaat ook naar de browser. Wachtwoorden en API-keys horen in `.env`.
+- **`servicekosten` is alleen tekst.** De app rekent zelf geen servicekosten: de klant betaalt de
+  som van de ticketprijzen. Wil je wel kosten rekenen, dan moet de prijsberekening aangepast worden.
+- **Wat hier níet staat:**
+  - `MAIL_VAN` (de afzender) blijft in `.env`, omdat die bij je Resend-domein hoort;
+  - lange juridische teksten (aansprakelijkheid, klachtenregeling, herroeping, …) staan als
+    placeholder in de pagina's zelf. Zie [Verplichte pagina's](#verplichte-paginas).
 
 ## Starten
 
@@ -62,8 +101,6 @@ Online zetten: zie [Deployen naar Vercel](#deployen-naar-vercel).
 | `ADMIN_SECRET`        | Zelf genereren, minimaal 32 tekens (zie [Admin](#admin))              | Ondertekenen van de admin-cookie             |
 | `RESEND_API_KEY`      | resend.com → **API Keys** (`re_…`)                                     | Bevestigingsmail versturen                   |
 | `MAIL_VAN`            | Afzender op een bij Resend geverifieerd domein (zie [Bevestigingsmail](#bevestigingsmail)) | Afzender van de mail       |
-| `MAIL_ANTWOORD_NAAR`  | Je eigen e-mailadres                                                   | Antwoorden op de mail, contactadres op de site, en waar aanvragen binnenkomen |
-| `WHATSAPP_NUMMER`     | Je WhatsApp-nummer: alleen cijfers, met landcode, zonder + (bv. `31612345678`). **Optioneel** | WhatsApp-knop en -links. Leeg = geen knop |
 
 - **Validatie bij het opstarten.** De app stopt met een duidelijke melding als een waarde
   ontbreekt of fout is. Dat gebeurt bijvoorbeeld bij een live-key van Mollie, bij `/rest/v1`
@@ -167,7 +204,7 @@ src/lib/refunds.js                  Teksten voor refund-redenen en -statussen
 src/lib/admin/RefundFormulier.svelte  Knop "Terugbetalen" met bevestiging
 src/lib/admin/MailStatus.svelte     Mailstatus per order + knop "Mail opnieuw sturen"
 src/lib/server/mail.js              Bevestigingsmail opbouwen en versturen via Resend
-src/lib/winkelgegevens.js           Bedrijfsgegevens (naam, adres, KvK, btw, levertijd): op één plek
+src/lib/bedrijfsgegevens.js         Alle bedrijfs- en beleidsgegevens, op één plek
 src/lib/Disclaimer.svelte           Disclaimer over doorverkochte tickets (footer + eventpagina)
 src/lib/EventKaart.svelte           Eventkaart: datumblok op kleurverloop, prijs, aantal
 src/lib/eventkleur.js               Kleurverloop per event (uit de slug) en het datumblok
@@ -413,9 +450,9 @@ rest van de pagina gewoon.
 - **Moment van versturen.** De webhook stuurt de mail direct nadat een order op `betaald` is gezet
   ([`src/lib/server/mail.js`](src/lib/server/mail.js)).
 - **Inhoud:** bedrag, ordernummer, en per ticket het event, de datum, de locatie en het type. Verder
-  staat erin dat de tickets met de hand volgen (meestal binnen `levertijd` uit
-  `winkelgegevens.js`) met een tweede mail, plus de disclaimer en het contactadres
-  (`MAIL_ANTWOORD_NAAR`). De mail is plain text én HTML, zonder afbeeldingen.
+  staat erin dat de tickets met de hand volgen (meestal binnen `levertijd`) met een tweede mail,
+  plus de disclaimer, het contactadres (`email`) en de bedrijfsgegevens, allemaal uit
+  [`bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js). Antwoorden gaan naar `email`. De mail is plain text én HTML, zonder afbeeldingen.
 - **Idempotent.**
   - Staat `orders.email_verzonden_op` al ingevuld, dan gaat er niets de deur uit.
   - Het tijdstip wordt pas ná een geslaagde verzending opgeslagen.
@@ -426,7 +463,7 @@ rest van de pagina gewoon.
 - **In `/admin`** staat bij elke order "✉ Mail verstuurd <tijd>" of "✉ Geen bevestiging verstuurd".
   In het tweede geval staat er een knop **Mail opnieuw sturen**; mislukt die, dan zie je de melding
   van Resend.
-- **Placeholders.** Zolang `src/lib/winkelgegevens.js` nog `[[…]]` bevat, toont `/admin` een gele
+- **Placeholders.** Zolang `src/lib/bedrijfsgegevens.js` nog `[[…]]` bevat, toont `/admin` een gele
   waarschuwing, omdat die placeholders anders in de mail aan klanten komen.
 
 ### Resend instellen
@@ -468,37 +505,21 @@ rest van de pagina gewoon.
 
 ### Alle placeholders
 
-**Eén keer invullen in [`src/lib/winkelgegevens.js`](src/lib/winkelgegevens.js).** Deze verschijnen
-op de pagina's, in de footer en in de bevestigingsmail:
-
-| Placeholder | Waar te zien |
-|---|---|
-| `[[BEDRIJFSNAAM]]` | Footer, contact, voorwaarden, privacy, mail |
-| `[[ADRES]]`, `[[POSTCODE EN PLAATS]]` | Contact, voorwaarden, privacy, mail |
-| `[[KVK-NUMMER]]` | Footer, contact, voorwaarden, privacy, mail |
-| `[[BTW-NUMMER]]` | Footer, contact, voorwaarden |
-| `[[TELEFOONNUMMER …]]` | Contact (of die regel weghalen) |
-| `[[LEVERTIJD]]` | Voorwaarden, /hoe-het-werkt en **de bevestigingsmail** ("meestal binnen …") |
-
-Ook in dat bestand, geen placeholder maar wel nakijken:
-- `winkelnaam`: staat in de header, de titels en de mails;
-- `heroTitel` en `heroTekst`: de belofte bovenaan de homepage, op basis van je eigen omschrijving.
-
-"KvK-geregistreerd" in de vertrouwensbalk verschijnt vanzelf zodra `kvkNummer` is ingevuld.
-
-Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel; het WhatsApp-nummer is
-`WHATSAPP_NUMMER`.
+**Korte gegevens** (adres, KvK, contact, levertijd, terugbetaaltermijn, versiedatums, …) vul je in
+in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); zie
+[Bedrijfsgegevens aanpassen](#bedrijfsgegevens-aanpassen). "KvK-geregistreerd" in de
+vertrouwensbalk verschijnt vanzelf zodra `kvkNummer` is ingevuld.
 
 **Per pagina, in het `.svelte`-bestand zelf:**
 
 | Pagina | Placeholders |
 |---|---|
 | Alle vier | `[[CONCEPT …]]`-blok bovenaan (weghalen als de pagina klaar is) |
-| `/contact` | `[[KORTE INLEIDING]]`, `[[BEREIKBAARHEID / REACTIETIJD OP E-MAIL]]` |
-| `/voorwaarden` | `[[DATUM VAN DEZE VERSIE]]`, `[[TOEPASSELIJKHEID]]`, `[[TOELICHTING]]` (doorverkochte tickets), `[[PRIJZEN]]`, `[[BETAALMETHODEN EN MOMENT VAN BETALING]]`, `[[LEVERING]]`, `[[WAT ER GEBEURT]]` (niet leverbaar), `[[GEVOLGEN]]` (ongeldig verklaard), `[[AANSPRAKELIJKHEID]]`, `[[KLACHTENREGELING]]`, `[[TOEPASSELIJK RECHT EN BEVOEGDE RECHTER]]` |
-| `/privacy` | `[[DATUM VAN DEZE VERSIE]]`, `[[AANVULLEN]]`, `[[ANDERE DOELEN]]`, `[[GRONDSLAG]]`, `[[BEWAARTERMIJN]]`, `[[VESTIGINGSLAND / REGIO VAN DE DATABASE]]`, `[[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]`, `[[VESTIGINGSLAND]]` (Resend, Vercel), `[[VERWERKERSOVEREENKOMSTEN]]`, `[[COOKIETEKST]]`, `[[REACTIETERMIJN EN UITZONDERINGEN]]`, `[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]` |
-| `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[TERMIJN]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
-| `/hoe-het-werkt` | `[[KORTE INTRODUCTIE]]`, `[[TERMIJN]]` (terugbetaling; gelijk aan /retour), `[[BEREIKBAARHEID]]`, en `[[WHATSAPP …]]` zolang `WHATSAPP_NUMMER` leeg is |
+| `/contact` | `[[KORTE INLEIDING]]` |
+| `/voorwaarden` | `[[TOEPASSELIJKHEID]]`, `[[TOELICHTING]]` (doorverkochte tickets), `[[PRIJZEN]]`, `[[MOMENT VAN BETALING]]`, `[[LEVERING]]`, `[[WAT ER VERDER GEBEURT]]` (niet leverbaar), `[[GEVOLGEN]]` (ongeldig verklaard), `[[AANSPRAKELIJKHEID]]`, `[[KLACHTENREGELING]]`, `[[TOEPASSELIJK RECHT EN BEVOEGDE RECHTER]]` |
+| `/privacy` | `[[AANVULLEN]]`, `[[ANDERE DOELEN]]`, `[[GRONDSLAG]]`, `[[VESTIGINGSLAND / REGIO VAN DE DATABASE]]`, `[[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]`, `[[VESTIGINGSLAND]]` (Resend, Vercel), `[[VERWERKERSOVEREENKOMSTEN]]`, `[[COOKIETEKST]]`, `[[REACTIETERMIJN EN UITZONDERINGEN]]`, `[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]` |
+| `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
+| `/hoe-het-werkt` | `[[WHATSAPP …]]` zolang `whatsappNummer` niet is ingevuld |
 | `/nieuwsbrief` | `[[NIEUWSBRIEF: hoe vaak en waarover je berichten stuurt]]` |
 | `/privacy` (fase 7) | `[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]`, `[[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]`, `[[STATISTIEKEN: …]]` (Vercel Web Analytics) |
 
@@ -514,8 +535,8 @@ Het contact-e-mailadres is `MAIL_ANTWOORD_NAAR` uit `.env` / Vercel; het WhatsAp
   (welke gegevens, welke cookies, terugbetaling via Mollie, levering per mail). Laat die ook
   meelezen.
 - **Beloftes op de site:** "geld volledig terug als we niet kunnen leveren" (/hoe-het-werkt,
-  vertrouwensbalk) moet hetzelfde zeggen als /voorwaarden en /retour. "Veilig betalen met iDEAL"
-  klopt alleen als iDEAL in je Mollie-profiel aan staat.
+  vertrouwensbalk) moet hetzelfde zeggen als /voorwaarden en /retour. "Veilig betalen met …"
+  (`betaalmethode`) klopt alleen als die methode in je Mollie-profiel aan staat.
 - **Nieuwsbrief:** de tekst bij de twee vinkjes (toestemming per kanaal).
 
 Alle placeholders vinden:
@@ -602,7 +623,7 @@ tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopk
 - **Formulier:** `/aanvragen` vraagt het event, de datum (niet in het verleden), het aantal (1–20),
   het e-mailadres en eventueel een telefoonnummer.
 - **Opslaan en mailen:** de aanvraag komt in de tabel `aanvragen`, en er gaat een mail naar
-  `MAIL_ANTWOORD_NAAR`. Met **Beantwoorden** mail je direct de aanvrager. Mislukt die mail, dan
+  `email` uit [`bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js). Met **Beantwoorden** mail je direct de aanvrager. Mislukt die mail, dan
   staat de aanvraag toch in `/admin` (`[mail] MISLUKT` in de log).
 - **In `/admin`:** de sectie "Aanvragen" toont de nieuwe aanvragen eerst, met een knop
   **Afgehandeld**.
@@ -633,7 +654,8 @@ order by bevestigd_op desc;
 ```
 
 ## WhatsApp-knop
-- **Wanneer hij verschijnt:** zodra `WHATSAPP_NUMMER` is ingesteld, staat de ronde knop rechtsonder
+- **Wanneer hij verschijnt:** zodra `whatsappNummer` in
+  [`bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js) is ingevuld, staat de ronde knop rechtsonder
   op elke winkelpagina, niet in de admin. Hij opent WhatsApp met het bericht "Hoi, ik heb een vraag
   over".
 - **Niet over de afrekenknop:** op `/winkelwagen` staat op een telefoon geen zwevende knop, maar een
@@ -758,8 +780,6 @@ In het dashboard: project → **Settings → Environment Variables**. Voeg elke 
 | `ADMIN_SECRET` | Een **nieuwe** waarde, gegenereerd met het commando bij [Admin](#admin) | **Ja**: gebruik nooit je lokale secret in productie, dan geldt een lokale cookie daar ook |
 | `RESEND_API_KEY` | Je Resend-key (`re_…`) | Mag dezelfde zijn. Netter is een aparte key per omgeving, dan kun je er één intrekken |
 | `MAIL_VAN` | Afzender op je geverifieerde domein; zolang dat er niet is `onboarding@resend.dev` | Meestal niet |
-| `MAIL_ANTWOORD_NAAR` | Je eigen e-mailadres | Nee |
-| `WHATSAPP_NUMMER` | Je WhatsApp-nummer (`31612345678`), of weglaten voor geen knop | Nee |
 
 Let op:
 - **Alle variabelen worden tijdens de build ingebakken.** Na het toevoegen of wijzigen moet je

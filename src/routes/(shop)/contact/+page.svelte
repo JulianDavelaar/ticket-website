@@ -1,11 +1,9 @@
 <script>
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
-
-	let { data } = $props();
+	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
-	<title>Contact · {w.winkelnaam}</title>
+	<title>Contact · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="infopagina">
@@ -13,20 +11,22 @@
 
 	<p class="placeholder-uitleg">[[CONCEPT – verwijder dit blok als alle gegevens zijn ingevuld en nagekeken]]</p>
 
-	<p>[[KORTE INLEIDING, bv. hoe en wanneer je bereikbaar bent]]</p>
+	<p>[[KORTE INLEIDING]]</p>
 
 	<dl>
 		<dt>Bedrijfsnaam</dt>
 		<dd>{w.bedrijfsnaam}</dd>
 
 		<dt>Adres</dt>
-		<dd>{w.adres}<br />{w.postcodeEnPlaats}</dd>
+		<dd>{w.adres}<br />{postcodeEnPlaats}</dd>
 
 		<dt>E-mail</dt>
-		<dd><a href="mailto:{data.contactEmail}">{data.contactEmail}</a></dd>
+		<dd><a href="mailto:{w.email}">{w.email}</a></dd>
 
-		<dt>Telefoon</dt>
-		<dd>{w.telefoon}</dd>
+		{#if w.telefoon}
+			<dt>Telefoon</dt>
+			<dd>{w.telefoon}</dd>
+		{/if}
 
 		<dt>KvK-nummer</dt>
 		<dd>{w.kvkNummer}</dd>
@@ -35,17 +35,15 @@
 		<dd>{w.btwNummer}</dd>
 	</dl>
 
-	<p>[[BEREIKBAARHEID / REACTIETIJD OP E-MAIL]]</p>
+	<p>Bereikbaar: {w.bereikbaarheid}</p>
 
 	<p>Vragen over een bestelling? Vermeld altijd je ordernummer; dat staat in je bevestigingsmail.</p>
 </article>
 
 <!--
 	NOG IN TE VULLEN OP DEZE PAGINA (/contact):
-	- In src/lib/winkelgegevens.js: [[BEDRIJFSNAAM]], [[ADRES]], [[POSTCODE EN PLAATS]],
-	  [[KVK-NUMMER]], [[BTW-NUMMER]], [[TELEFOONNUMMER]] (of de telefoonregel hier weghalen)
-	- Het e-mailadres komt uit MAIL_ANTWOORD_NAAR in .env / Vercel
+	- In src/lib/bedrijfsgegevens.js: plaats, telefoon (leeg laten = geen telefoonregel), bereikbaarheid
+	  (bedrijfsnaam, adres, e-mail, KvK en btw komen daar ook vandaan)
 	- [[KORTE INLEIDING]]
-	- [[BEREIKBAARHEID / REACTIETIJD OP E-MAIL]]
 	- [[CONCEPT]]-blok bovenaan weghalen
 -->

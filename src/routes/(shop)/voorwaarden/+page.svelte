@@ -1,11 +1,9 @@
 <script>
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
-
-	let { data } = $props();
+	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
-	<title>Algemene voorwaarden · {w.winkelnaam}</title>
+	<title>Algemene voorwaarden · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="infopagina">
@@ -16,13 +14,13 @@
 		en verwijder dan dit blok]]
 	</p>
 
-	<p>Versie: [[DATUM VAN DEZE VERSIE]]</p>
+	<p>Versie: {w.versieVoorwaarden}</p>
 
 	<h2>1. Wie wij zijn</h2>
 	<p>
-		{w.winkelnaam} is een handelsnaam van {w.bedrijfsnaam}, {w.adres}, {w.postcodeEnPlaats},
+		{w.handelsnaam} is een handelsnaam van {w.bedrijfsnaam}, {w.adres}, {postcodeEnPlaats},
 		ingeschreven bij de Kamer van Koophandel onder nummer {w.kvkNummer}, btw-nummer {w.btwNummer}.
-		Contact: <a href="mailto:{data.contactEmail}">{data.contactEmail}</a>.
+		Contact: <a href="mailto:{w.email}">{w.email}</a>.
 	</p>
 	<p>[[TOEPASSELIJKHEID: op welke overeenkomsten deze voorwaarden van toepassing zijn]]</p>
 
@@ -33,8 +31,11 @@
 	</p>
 
 	<h2>3. Prijzen en betaling</h2>
-	<p>[[PRIJZEN: incl. btw ja/nee, eventuele kosten, verschil met de nominale waarde van het ticket]]</p>
-	<p>Betalen gaat via onze betaalprovider Mollie. [[BETAALMETHODEN EN MOMENT VAN BETALING]]</p>
+	<p>Servicekosten: {w.servicekosten}.</p>
+	<p>[[PRIJZEN: incl. btw ja/nee, verschil met de nominale waarde van het ticket]]</p>
+	<p>
+		Betalen gaat met {w.betaalmethode} via onze betaalprovider Mollie. [[MOMENT VAN BETALING]]
+	</p>
 
 	<h2>4. Levering</h2>
 	<p>
@@ -45,7 +46,10 @@
 	<p>[[LEVERING: vorm van de tickets (pdf, overdracht via app, …), uiterste levertermijn]]</p>
 
 	<h2>5. Als een ticket niet leverbaar blijkt</h2>
-	<p>[[WAT ER GEBEURT als een ticket niet geleverd kan worden: terugbetaling, termijn, eventuele vervanging]]</p>
+	<p>
+		Kunnen we een ticket niet leveren, dan betalen we je binnen {w.terugbetaaltermijn} terug.
+		[[WAT ER VERDER GEBEURT als een ticket niet geleverd kan worden: eventuele vervanging]]
+	</p>
 
 	<h2>6. Ongeldig verklaarde tickets</h2>
 	<p>
@@ -68,15 +72,14 @@
 
 <!--
 	NOG IN TE VULLEN OP DEZE PAGINA (/voorwaarden) — laat de tekst nakijken:
-	- In src/lib/winkelgegevens.js: [[BEDRIJFSNAAM]], [[ADRES]], [[POSTCODE EN PLAATS]],
-	  [[KVK-NUMMER]], [[BTW-NUMMER]], [[LEVERTIJD]]
-	- [[DATUM VAN DEZE VERSIE]]
+	- In src/lib/bedrijfsgegevens.js: plaats, versieVoorwaarden, terugbetaaltermijn
+	  (bedrijfsnaam, adres, KvK, btw, levertijd, betaalmethode en servicekosten komen daar ook vandaan)
 	- [[TOEPASSELIJKHEID]]
 	- [[TOELICHTING]] bij doorverkochte tickets
-	- [[PRIJZEN]] (incl./excl. btw, kosten, verhouding tot nominale waarde)
-	- [[BETAALMETHODEN EN MOMENT VAN BETALING]]
+	- [[PRIJZEN]] (incl./excl. btw, verhouding tot nominale waarde)
+	- [[MOMENT VAN BETALING]]
 	- [[LEVERING]] (vorm van de tickets, uiterste termijn)
-	- [[WAT ER GEBEURT]] als een ticket niet leverbaar is
+	- [[WAT ER VERDER GEBEURT]] als een ticket niet leverbaar is
 	- [[GEVOLGEN]] als de organisator een ticket ongeldig verklaart
 	- [[AANSPRAKELIJKHEID]]
 	- [[KLACHTENREGELING]]

@@ -1,7 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import Honeypot from '#lib/Honeypot.svelte';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 
@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Nieuwsbrief · {w.winkelnaam}</title>
+	<title>Nieuwsbrief · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="smalle-pagina">

@@ -1,8 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { WHATSAPP_NUMMER } from '$app/env/public';
 	import { formatEuro, formatDatum } from '#lib/format.js';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { email, melding }.
 	let { data, form } = $props();
@@ -12,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Winkelwagen · {w.winkelnaam}</title>
+	<title>Winkelwagen · {w.handelsnaam}</title>
 </svelte:head>
 
 <div class="smalle-pagina">
@@ -74,16 +73,16 @@
 				{bezig ? 'Betaling wordt gestart…' : 'Afrekenen'}
 			</button>
 			<p class="klein zacht">
-				Je tickets worden 20 minuten voor je vastgehouden terwijl je betaalt. Je betaalt met iDEAL via
+				Je tickets worden 20 minuten voor je vastgehouden terwijl je betaalt. Je betaalt met {w.betaalmethode} via
 				Mollie.
 			</p>
 		</form>
 
-		{#if WHATSAPP_NUMMER}
+		{#if whatsappLink()}
 			<!-- Op mobiel staat de zwevende WhatsApp-knop hier uit (zie layout); deze link vervangt hem. -->
 			<p class="whatsapp-regel">
 				Vraag over je bestelling?
-				<a href="https://wa.me/{WHATSAPP_NUMMER}?text={encodeURIComponent('Hoi, ik heb een vraag over ')}"
+				<a href={whatsappLink('Hoi, ik heb een vraag over ')}
 					target="_blank" rel="noopener noreferrer">WhatsApp ons</a>
 			</p>
 		{/if}

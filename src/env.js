@@ -109,30 +109,8 @@ export const variables = defineEnvVars({
 		public: false,
 		static: true,
 		description:
-			'Afzender van de mails, bv. tickets@mijndomein.nl (de app zet de winkelnaam ervoor) of "Naam <tickets@mijndomein.nl>". Het domein moet bij Resend geverifieerd zijn.',
+			'Afzender van de mails, bv. tickets@mijndomein.nl (de app zet de handelsnaam ervoor) of "Naam <tickets@mijndomein.nl>". Het domein moet bij Resend geverifieerd zijn.',
 		schema: (waarde) => valideerMailadres('MAIL_VAN', waarde)
-	},
-	MAIL_ANTWOORD_NAAR: {
-		public: false,
-		static: true,
-		description:
-			'Jouw eigen adres: hier komen antwoorden op de bevestigingsmail binnen, en dit adres staat als contactadres op /contact en in de mail.',
-		schema: (waarde) => valideerMailadres('MAIL_ANTWOORD_NAAR', waarde)
-	},
-	WHATSAPP_NUMMER: {
-		public: true, // komt in de link van de WhatsApp-knop, dus mag naar de browser
-		static: true,
-		description:
-			'WhatsApp-nummer voor de knop rechtsonder: alleen cijfers, met landcode en zonder +, bv. 31612345678. Leeg = geen WhatsApp-knop.',
-		schema: (waarde) => {
-			if (!waarde) return undefined; // optioneel: zonder nummer geen knop
-			if (!/^[1-9]\d{7,14}$/.test(waarde)) {
-				throw new Error(
-					'WHATSAPP_NUMMER moet alleen cijfers zijn, met landcode en zonder + of 0 vooraan (bv. 31612345678)'
-				);
-			}
-			return waarde;
-		}
 	}
 });
 

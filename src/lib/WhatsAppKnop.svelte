@@ -1,23 +1,23 @@
 <!--
 	Vaste ronde WhatsApp-knop rechtsonder (alleen in de winkel, niet in /admin).
-	Het nummer komt uit WHATSAPP_NUMMER; zonder nummer verschijnt er geen knop.
+	Het nummer komt uit whatsappNummer in src/lib/bedrijfsgegevens.js; zonder nummer verschijnt er geen knop.
 	Het logo is het officiële WhatsApp-icoon, ongewijzigd: Meta staat toe dat je
 	het gebruikt om naar een WhatsApp-gesprek te linken.
 -->
 <script>
-	import { WHATSAPP_NUMMER } from '$app/env/public';
+	import { whatsappLink } from '#lib/bedrijfsgegevens.js';
 
 	/** verbergOpMobiel: op /winkelwagen, zodat de knop nooit over "Afrekenen" valt */
 	let { verbergOpMobiel = false } = $props();
 
-	const bericht = encodeURIComponent('Hoi, ik heb een vraag over ');
+	const link = whatsappLink('Hoi, ik heb een vraag over ');
 </script>
 
-{#if WHATSAPP_NUMMER}
+{#if link}
 	<a
 		class="whatsapp-knop"
 		class:verberg-op-mobiel={verbergOpMobiel}
-		href="https://wa.me/{WHATSAPP_NUMMER}?text={bericht}"
+		href={link}
 		target="_blank"
 		rel="noopener noreferrer"
 		aria-label="Stel je vraag via WhatsApp (opent in een nieuw venster)"

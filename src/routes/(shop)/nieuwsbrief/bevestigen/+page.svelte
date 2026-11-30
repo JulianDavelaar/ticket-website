@@ -1,11 +1,11 @@
 <script>
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
+	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 </script>
 
 <svelte:head>
-	<title>Aanmelding bevestigen · {w.winkelnaam}</title>
+	<title>Aanmelding bevestigen · {w.handelsnaam}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

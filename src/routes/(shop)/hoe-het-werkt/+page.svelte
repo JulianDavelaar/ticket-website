@@ -1,13 +1,10 @@
 <script>
-	import { WHATSAPP_NUMMER } from '$app/env/public';
 	import Disclaimer from '#lib/Disclaimer.svelte';
-	import { WINKELGEGEVENS as w } from '#lib/winkelgegevens.js';
-
-	let { data } = $props();
+	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
-	<title>Hoe het werkt · {w.winkelnaam}</title>
+	<title>Hoe het werkt · {w.handelsnaam}</title>
 </svelte:head>
 
 <article class="smalle-pagina">
@@ -16,8 +13,7 @@
 	<section class="sectie">
 		<h2>Wie we zijn</h2>
 		<p>
-			We regelen tickets voor uitverkochte events via ons netwerk. [[KORTE INTRODUCTIE: wie je bent en
-			sinds wanneer, in één of twee zinnen]]
+			We regelen tickets voor uitverkochte events via ons netwerk. {w.introductie}
 		</p>
 	</section>
 
@@ -30,7 +26,7 @@
 			</li>
 			<li>
 				<strong>Betaal veilig</strong>
-				<span>Je betaalt met iDEAL via onze betaalprovider Mollie.</span>
+				<span>Je betaalt met {w.betaalmethode} via onze betaalprovider Mollie.</span>
 			</li>
 			<li>
 				<strong>Wij leveren</strong>
@@ -47,7 +43,7 @@
 		<h2>Lukt het niet?</h2>
 		<p>
 			Kunnen we je ticket niet leveren, dan krijg je je geld volledig terug.
-			[[TERMIJN: binnen hoeveel dagen]] Zie <a href="/retour">Herroeping en terugbetaling</a> en de
+			We betalen terug binnen {w.terugbetaaltermijn}. Zie <a href="/retour">Herroeping en terugbetaling</a> en de
 			<a href="/voorwaarden">voorwaarden</a>.
 		</p>
 	</section>
@@ -60,27 +56,24 @@
 	<section class="sectie">
 		<h2>Vragen?</h2>
 		<ul class="contactlijst">
-			{#if WHATSAPP_NUMMER}
+			{#if whatsappLink()}
 				<li>
-					<a href="https://wa.me/{WHATSAPP_NUMMER}?text={encodeURIComponent('Hoi, ik heb een vraag over ')}"
+					<a href={whatsappLink('Hoi, ik heb een vraag over ')}
 						target="_blank" rel="noopener noreferrer">Stuur ons een WhatsApp-bericht</a>
 				</li>
 			{:else}
-				<li>[[WHATSAPP: stel WHATSAPP_NUMMER in, dan verschijnt hier de link]]</li>
+				<li>[[WHATSAPP: vul whatsappNummer in src/lib/bedrijfsgegevens.js in, dan verschijnt hier de link]]</li>
 			{/if}
-			<li>Mail naar <a href="mailto:{data.contactEmail}">{data.contactEmail}</a></li>
+			<li>Mail naar <a href="mailto:{w.email}">{w.email}</a></li>
 		</ul>
-		<p class="zacht">[[BEREIKBAARHEID: wanneer je reageert]]</p>
+		<p class="zacht">Bereikbaar: {w.bereikbaarheid}</p>
 	</section>
 </article>
 
 <!--
 	NOG IN TE VULLEN OP DEZE PAGINA (/hoe-het-werkt):
-	- [[KORTE INTRODUCTIE]] wie je bent
-	- [[LEVERTIJD]] in src/lib/winkelgegevens.js
-	- [[TERMIJN]] van terugbetaling (moet gelijk zijn aan /retour en /voorwaarden)
-	- [[BEREIKBAARHEID]]
-	- WHATSAPP_NUMMER in .env / Vercel (anders staat hier een placeholder)
+	- In src/lib/bedrijfsgegevens.js: introductie, terugbetaaltermijn, bereikbaarheid, whatsappNummer
+	  (zonder WhatsApp-nummer staat hier een placeholder)
 	Laat nakijken: "geld volledig terug als we niet kunnen leveren" moet overeenkomen met
 	/voorwaarden en /retour.
 -->
