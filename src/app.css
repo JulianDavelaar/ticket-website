@@ -312,7 +312,8 @@ main.container {
 .shop .knop-rustig {
 	background: var(--kleur-vlak);
 	color: var(--kleur-merk);
-	border-color: var(--kleur-rand);
+	/* Zelfde rand als invoervelden (4,2:1), zodat de knop als knop herkenbaar is (WCAG 1.4.11) */
+	border-color: var(--kleur-veldrand);
 }
 
 .shop .knop-rustig:hover {

@@ -37,6 +37,7 @@
 				<input
 					id="event_naam"
 					name="event_naam"
+					type="text"
 					required
 					maxlength="200"
 					value={waarde('event_naam')}

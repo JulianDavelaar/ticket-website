@@ -44,7 +44,12 @@
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H6.2" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
 				<span>Winkelwagen</span>
 				{#if data.aantalInWinkelwagen > 0}
-					<span class="teller" aria-label="{data.aantalInWinkelwagen} ticket(s)">{data.aantalInWinkelwagen}</span>
+					<!-- Geen aria-label op een <span>: schermlezers negeren dat vaak. Daarom verborgen tekst. -->
+					<span class="teller"
+						>{data.aantalInWinkelwagen}<span class="visueel-verborgen">
+							{data.aantalInWinkelwagen === 1 ? 'ticket' : 'tickets'}</span
+						></span
+					>
 				{/if}
 			</a>
 		</div>
