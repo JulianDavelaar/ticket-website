@@ -7,6 +7,8 @@
 
 	/** Foutmelding van "Mail opnieuw sturen" voor deze order, of null. */
 	const mailFout = (order) => (form?.mailOrderId === order.id ? form.melding : null);
+	/** Idem voor "Geleverd-mail opnieuw sturen". */
+	const geleverdMailFout = (order) => (form?.geleverdMailOrderId === order.id ? form.melding : null);
 
 	let { data, form } = $props();
 
@@ -179,8 +181,15 @@
 </section>
 
 <!-- 2. Recent geleverd -->
-<section>
+<section id="geleverd">
 	<h2>Recent geleverd</h2>
+
+	{#if data.geleverdMailMislukt}
+		<p class="admin-melding fout" role="alert">
+			De order staat op geleverd, maar de mail "Je tickets zijn verstuurd" is niet verstuurd. Probeer het
+			hieronder opnieuw.
+		</p>
+	{/if}
 
 	{#if data.recentGeleverd.length === 0}
 		<p class="leeg">Nog niets geleverd.</p>
@@ -192,7 +201,7 @@
 						<th>Order</th>
 						<th>Geleverd</th>
 						<th>E-mail</th>
-						<th>Bevestiging</th>
+						<th>Mails</th>
 						<th>Tickets</th>
 						<th class="getal">Bedrag</th>
 						<th>Actie</th>
@@ -204,7 +213,14 @@
 							<td><code>{order.ordernummer}</code></td>
 							<td class="nowrap">{order.geleverdOp ? formatKortDatum(order.geleverdOp) : '–'}</td>
 							<td>{order.email}</td>
-							<td class="actie"><MailStatus {order} fout={mailFout(order)} /></td>
+							<td class="actie">
+								<MailStatus {order} fout={mailFout(order)} />
+								<MailStatus
+									{order}
+									soort="geleverd"
+									fout={geleverdMailFout(order)}
+								/>
+							</td>
 							<td>{order.tickets.map((t) => `${t.event} · ${t.type}`).join(', ')}</td>
 							<td class="getal">{formatEuro(order.bedragCent)}</td>
 							<td class="actie"><RefundFormulier {order} fout={form?.refundOrderId === order.id ? form.melding : null} /></td>

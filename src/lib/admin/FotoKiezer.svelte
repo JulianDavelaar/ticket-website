@@ -1,10 +1,10 @@
 <!--
 	Stockfoto kiezen in de admin: kleine voorbeeldjes per categorie, als radioknoppen
 	(werkt met toetsenbord en zonder JavaScript). "Geen foto" = kleurverloop met de naam.
-	De foto's staan in src/lib/stockfotos.js.
+	De foto's staan in src/lib/afbeeldingen.js (FOTOBIBLIOTHEEK).
 -->
 <script>
-	import { STOCKFOTOS, CATEGORIEEN, fotoKlein } from '#lib/stockfotos.js';
+	import { FOTOBIBLIOTHEEK, CATEGORIEEN, kleinPad } from '#lib/afbeeldingen.js';
 
 	/**
 	 * @type {{ naam?: string, waarde?: string, legenda?: string, categorieen?: string[], geenTekst?: string }}
@@ -28,7 +28,7 @@
 			.map((categorie) => ({
 				categorie,
 				titel: CATEGORIEEN[categorie],
-				fotos: STOCKFOTOS.filter((f) => f.categorie === categorie)
+				fotos: FOTOBIBLIOTHEEK.filter((f) => f.categorie === categorie)
 			}))
 			.filter((g) => g.fotos.length > 0)
 	);
@@ -49,7 +49,7 @@
 			{#each groep.fotos as foto (foto.id)}
 				<label class="foto-optie">
 					<input type="radio" name={naam} value={foto.id} bind:group={gekozen} />
-					<img src={fotoKlein(foto)} alt="" width="120" height="80" loading="lazy" />
+					<img src={kleinPad(foto)} alt="" width="120" height="80" loading="lazy" />
 					<span class="visueel-verborgen">{foto.alt}</span>
 				</label>
 			{/each}

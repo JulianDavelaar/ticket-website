@@ -36,6 +36,7 @@
 							<EventBeeld
 								afbeelding={soort.afbeelding}
 								reserve={event.afbeelding}
+								soort="tickettype"
 								naam={event.naam}
 								slug={event.slug}
 								toonNaam={false}
@@ -76,7 +77,7 @@
 							<input type="hidden" name="dag" value={soort.dag ?? ''} />
 							<input type="hidden" name="soort" value={soort.soort} />
 							<input type="hidden" name="prijs" value={soort.prijsCent} />
-							<button type="submit" class="knop knop-kopen" disabled={bezig === soort.sleutel}>
+							<button type="submit" class="knop" disabled={bezig === soort.sleutel}>
 								{soort.inWinkelwagen > 0 ? 'Nog één' : 'In winkelwagen'}<span class="visueel-verborgen"
 									>: {event.naam}, {soort.dag ? `${soort.dag}, ` : ''}{soort.soort}</span
 								>

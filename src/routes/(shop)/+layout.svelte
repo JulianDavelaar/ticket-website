@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import Logo from '#lib/Logo.svelte';
 	import WhatsAppKnop from '#lib/WhatsAppKnop.svelte';
+	import NieuwsbriefPopup from '#lib/NieuwsbriefPopup.svelte';
 	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 	import { startAnalytics } from '#lib/analytics.js';
 
@@ -189,4 +190,7 @@
 
 	<!-- Op /winkelwagen niet zwevend op mobiel: daar staat een gewone link onder "Afrekenen". -->
 	<WhatsAppKnop verbergOpMobiel={isHuidig('/winkelwagen')} />
+
+	<!-- Na 8 seconden of halverwege scrollen; max. één keer per 30 dagen (zie NieuwsbriefPopup.svelte) -->
+	<NieuwsbriefPopup />
 </div>

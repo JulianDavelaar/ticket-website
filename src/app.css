@@ -849,6 +849,7 @@ main.container {
 	}
 }
 
+/* Raster: 1 kolom op mobiel, 2 op tablet, 4 op desktop */
 .kaartenraster {
 	position: relative; /* boven de strepen */
 	list-style: none;
@@ -865,49 +866,52 @@ main.container {
 	}
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
 	.kaartenraster {
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(4, 1fr);
 	}
 }
 
+/* De kaart: wit, afgerond, subtiele schaduw; de hele kaart is één link */
 .shop .eventkaart {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	background: var(--kleur-merk-tint);
-	border: 1px solid color-mix(in srgb, var(--kleur-merk-helder) 18%, var(--kleur-rand));
+	background: var(--kleur-vlak);
 	border-radius: calc(var(--afronding) * 1.2);
 	overflow: hidden;
 	color: var(--kleur-tekst);
 	text-decoration: none;
-	box-shadow: var(--schaduw);
+	box-shadow: 0 1px 3px rgb(16 24 64 / 0.08), 0 8px 20px rgb(16 24 64 / 0.07);
 	transition:
 		transform var(--beweging),
 		box-shadow var(--beweging);
 }
 
+/* Hover (alleen met muis) en toetsenbordfocus: lichte lift + gloed in de accentkleur */
 .shop .eventkaart:focus-visible {
+	outline-color: var(--kleur-koopknop);
 	outline-offset: 3px;
 	border-radius: calc(var(--afronding) * 1.2);
 	transform: translateY(-3px);
-	box-shadow: var(--gloed-merk);
+	box-shadow: var(--gloed-oranje);
 }
 
 @media (hover: hover) and (pointer: fine) {
 	.shop .eventkaart:hover {
 		color: var(--kleur-tekst);
 		transform: translateY(-3px);
-		box-shadow: var(--gloed-merk);
+		box-shadow: var(--gloed-oranje);
 	}
 }
 
-/* Foto met datumblok erop */
+/* Foto over de volle breedte, 4:3, bijgesneden */
 .eventkaart-beeld {
 	position: relative;
-	aspect-ratio: 16 / 9;
+	aspect-ratio: 4 / 3;
 	overflow: hidden;
+	background: var(--kleur-merk-tint);
 }
 
 .eventkaart-beeld > .eventbeeld {
@@ -925,56 +929,67 @@ main.container {
 .eventbeeld-verloop {
 	display: grid;
 	place-items: center;
-	padding: 12px;
+	padding: 56px 16px 16px;
 	color: white;
 	font-weight: 800;
-	font-size: clamp(1.2rem, 4vw, 1.6rem);
+	font-size: clamp(1.2rem, 4vw, 1.5rem);
 	text-align: center;
 	line-height: 1.15;
 }
 
-.eventkaart-datum,
-.eventkaart-datum *,
-.eventkop-datum,
-.eventkop-datum * {
-	color: white;
-}
-
+/* Wit datumblokje linksboven: ZO / 12 / JUN */
 .eventkaart-datum {
 	position: absolute;
-	left: 12px;
-	bottom: 12px;
+	left: 10px;
+	top: 10px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	min-width: 64px;
-	padding: 8px 10px;
-	border-radius: 12px;
-	/* Donkere, licht doorzichtige laag: datum altijd leesbaar op elke foto */
-	background: color-mix(in srgb, var(--kleur-merk) 82%, transparent);
-	backdrop-filter: blur(6px);
+	min-width: 52px;
+	padding: 6px 8px 7px;
+	border-radius: 10px;
+	background: var(--kleur-vlak);
+	color: var(--kleur-tekst);
+	box-shadow: 0 2px 8px rgb(16 24 64 / 0.18);
 	text-align: center;
-}
-
-.eventkaart-datum .dag,
-.eventkop-datum .dag {
-	font-size: 1.9rem;
-	font-weight: 800;
 	line-height: 1;
 }
 
-.eventkaart-datum .maand,
 .eventkaart-datum .weekdag,
-.eventkop-datum .maand,
-.eventkop-datum .weekdag {
+.eventkaart-datum .maand {
 	text-transform: uppercase;
-	font-size: 0.75rem;
-	font-weight: 700;
+	font-size: 0.68rem;
+	font-weight: 750;
 	letter-spacing: 0.06em;
+	color: var(--kleur-tekst-zacht);
 }
 
+.eventkaart-datum .dag {
+	font-size: 1.55rem;
+	font-weight: 800;
+	margin: 2px 0;
+	color: var(--kleur-tekst);
+}
+
+/* Oranje badge rechtsboven: alleen bij ≤ 3 beschikbaar (zie src/lib/server/events.js) */
+.eventkaart-badge {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: var(--kleur-koopknop);
+	color: white;
+	font-size: 0.78rem;
+	font-weight: 750;
+	line-height: 1.3;
+	white-space: nowrap;
+	box-shadow: 0 2px 8px rgb(16 24 64 / 0.2);
+}
+
+/* Tekst onder de foto */
 .eventkaart-info {
-	padding: 14px var(--ruimte) var(--ruimte);
+	padding: 12px 14px 14px;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -982,42 +997,54 @@ main.container {
 	min-width: 0;
 }
 
-/* Eventnaam: (bijna) zwart, niet blauw */
+/* Eventnaam: vet, (bijna) zwart, maximaal 2 regels */
 .shop .eventkaart-info h3 {
 	color: var(--kleur-tekst);
 	margin: 0;
-	font-size: 1.15rem;
+	font-size: 1.08rem;
+	font-weight: 800;
+	line-height: 1.25;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
 }
 
 .eventkaart-info p {
 	margin: 0;
 }
 
-.eventkaart-prijs {
-	margin-top: auto !important;
-	padding-top: 10px;
-	font-size: 1.1rem;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0 6px;
+.eventkaart-locatie {
+	color: var(--kleur-tekst-zacht);
+	font-size: 0.92rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
-.eventkaart-aantal {
-	margin-left: auto;
-	font-size: 0.85rem;
-	color: var(--kleur-goed);
-	font-weight: 650;
+.eventkaart-prijs {
+	margin-top: auto !important;
+	padding-top: 8px;
+	color: var(--kleur-tekst-zacht);
+	font-size: 0.95rem;
+}
+
+.eventkaart-prijs strong {
+	color: var(--kleur-tekst);
+	font-size: 1.1rem;
+	font-weight: 800;
 }
 
 .eventkaart-uitverkocht {
 	margin-top: auto !important;
-	padding-top: 10px;
+	padding-top: 8px;
 	color: var(--kleur-tekst-zacht);
 	font-weight: 650;
 }
 
-/* Strook met soorten en prijzen: alleen met muis, bij hover of toetsenbordfocus */
+/* Strook met tickettypes: alleen met muis, bij hover of focus. Schuift onder in de
+   foto omhoog, zodat naam, locatie en prijs zichtbaar blijven. */
 .eventkaart-soorten {
 	display: none;
 }
@@ -1026,18 +1053,28 @@ main.container {
 	.eventkaart-soorten {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 4px;
 		position: absolute;
-		inset: auto 0 0 0;
-		padding: 14px var(--ruimte) var(--ruimte);
-		background: var(--kleur-vlak);
-		border-top: 3px solid var(--kleur-koopknop);
-		transform: translateY(100%);
-		transition: transform var(--beweging);
+		left: 0;
+		right: 0;
+		/* onderrand van de foto: de kaart is breed × 3/4 hoog */
+		top: 0;
+		aspect-ratio: 4 / 3;
+		justify-content: flex-end;
+		padding: 12px 14px;
+		background: linear-gradient(to top, rgb(16 24 64 / 0.92) 0%, rgb(16 24 64 / 0.75) 45%, transparent 75%);
+		color: white;
+		opacity: 0;
+		transform: translateY(8px);
+		transition:
+			opacity var(--beweging),
+			transform var(--beweging);
+		pointer-events: none;
 	}
 
 	.eventkaart:hover .eventkaart-soorten,
 	.eventkaart:focus-visible .eventkaart-soorten {
+		opacity: 1;
 		transform: translateY(0);
 	}
 
@@ -1046,8 +1083,8 @@ main.container {
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 4px;
-		font-size: 0.92rem;
+		gap: 2px;
+		font-size: 0.88rem;
 	}
 
 	.eventkaart-soorten li {
@@ -1058,14 +1095,36 @@ main.container {
 
 	.eventkaart-soorten p {
 		margin: 0;
-		font-size: 0.85rem;
-		color: var(--kleur-tekst-zacht);
+		font-size: 0.8rem;
+		opacity: 0.85;
 	}
 
 	.eventkaart-cta {
+		margin-top: 2px;
 		font-weight: 750;
-		color: var(--kleur-koopknop);
+		font-size: 0.9rem;
+		color: var(--kleur-geel);
 	}
+}
+
+/* Datumblok op de eventpagina (oranje vlak, witte tekst) */
+.eventkop-datum,
+.eventkop-datum * {
+	color: white;
+}
+
+.eventkop-datum .dag {
+	font-size: 1.9rem;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.eventkop-datum .maand,
+.eventkop-datum .weekdag {
+	text-transform: uppercase;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
 }
 
 /* ── Badges ──────────────────────────────────────────────────────────── */
@@ -1074,13 +1133,6 @@ main.container {
 	display: inline-flex;
 	flex-wrap: wrap;
 	gap: 6px;
-}
-
-.eventkaart-beeld .badges {
-	position: absolute;
-	top: 10px;
-	right: 10px;
-	justify-content: flex-end;
 }
 
 .badge {
@@ -2100,5 +2152,153 @@ main.container {
 	.shop .logo:hover .logo-rondje,
 	.shop .whatsapp-knop:hover {
 		transform: none;
+	}
+}
+
+/* ── Trustpilot ──────────────────────────────────────────────────────── */
+
+/* Reviewknop op /bedankt (na levering) */
+.review-blok {
+	background: var(--kleur-merk-tint);
+	border-radius: var(--afronding);
+	padding: var(--ruimte);
+	margin-bottom: calc(var(--ruimte) * 1.5);
+	text-align: center;
+}
+
+/* "Wat klanten zeggen" op de homepage (alleen als toonReviewWidget aan staat) */
+.reviews {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: calc(var(--afronding) * 1.4);
+	padding: calc(var(--ruimte) * 1.5) var(--ruimte);
+}
+
+.reviews h2 {
+	text-align: center;
+}
+
+/* ── Nieuwsbriefpopup (src/lib/NieuwsbriefPopup.svelte) ──────────────── */
+/* Mobiel: paneel onderaan, maximaal de helft van het scherm (inhoud scrollt).
+   Desktop: venster in het midden. */
+
+.nieuwsbriefpopup {
+	position: fixed;
+	inset: auto 0 0 0;
+	margin: 0;
+	width: 100%;
+	max-width: 100%;
+	max-height: 50dvh;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--afronding) * 1.4) calc(var(--afronding) * 1.4) 0 0;
+	background: var(--kleur-vlak);
+	color: var(--kleur-tekst);
+	font-family: var(--lettertype);
+	box-shadow: 0 -10px 40px rgb(16 24 64 / 0.25);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.nieuwsbriefpopup::backdrop {
+	background: rgb(16 24 64 / 0.45);
+}
+
+.nieuwsbriefpopup[open] {
+	animation: popup-in-mobiel 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes popup-in-mobiel {
+	from {
+		transform: translateY(40px);
+		opacity: 0;
+	}
+}
+
+.popup-inhoud {
+	position: relative;
+	padding: calc(var(--ruimte) * 1.25) var(--ruimte) calc(var(--ruimte) + env(safe-area-inset-bottom));
+}
+
+.popup-inhoud h2 {
+	color: var(--kleur-merk);
+	font-size: 1.3rem;
+	margin: 0 52px 6px 0;
+}
+
+.popup-inhoud > p {
+	margin: 0 0 var(--ruimte);
+}
+
+/* Duidelijke, grote sluitknop (44×44) */
+.popup-sluit {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 50%;
+	background: var(--kleur-merk-tint);
+	color: var(--kleur-merk);
+	cursor: pointer;
+}
+
+.popup-sluit svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+}
+
+.popup-sluit:focus-visible {
+	outline: 3px solid var(--kleur-merk-helder);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.popup-sluit:hover {
+		background: var(--kleur-merk);
+		color: white;
+	}
+}
+
+.formulier-compact {
+	gap: 12px;
+}
+
+@media (min-width: 640px) {
+	.nieuwsbriefpopup {
+		inset: 0;
+		margin: auto;
+		width: min(480px, calc(100% - 32px));
+		max-height: min(640px, calc(100dvh - 32px));
+		border-radius: calc(var(--afronding) * 1.4);
+		box-shadow: 0 20px 60px rgb(16 24 64 / 0.3);
+	}
+
+	.nieuwsbriefpopup[open] {
+		animation-name: popup-in;
+	}
+
+	.popup-inhoud {
+		padding: calc(var(--ruimte) * 1.5);
+	}
+}
+
+@keyframes popup-in {
+	from {
+		transform: scale(0.96);
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nieuwsbriefpopup[open] {
+		animation: none;
 	}
 }

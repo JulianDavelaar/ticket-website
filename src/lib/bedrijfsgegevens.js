@@ -38,6 +38,16 @@ export const BEDRIJFSGEGEVENS = {
 	versiePrivacy: '[[DATUM VAN DEZE VERSIE]]', // "Versie: …" bovenaan /privacy
 	bewaartermijn: '[[BEWAARTERMIJN – laat nakijken, o.a. fiscale bewaarplicht]]', // hoe lang je bestelgegevens bewaart (/privacy)
 
+	// ── Trustpilot (leeg laten = uit) ────────────────────────────────────────
+	// Uitnodigen gebeurt altijd bij ALLE klanten met een geleverde order: Trustpilot
+	// verbiedt alleen tevreden klanten uitnodigen. Zie README, "Trustpilot".
+	trustpilotUrl: '', // link om een review te schrijven, bv. https://nl.trustpilot.com/evaluate/ticketmaatje.nl (knop in de geleverd-mail en op /bedankt)
+	trustpilotProfielUrl: '', // je openbare profiel, bv. https://nl.trustpilot.com/review/ticketmaatje.nl (link onder de widget)
+	trustpilotBusinessUnitId: '', // "data-businessunit-id" uit de TrustBox-code in je Trustpilot-dashboard
+	trustpilotTemplateId: '', // "data-template-id" van de TrustBox die je kiest (uit dezelfde code)
+	trustpilotWidgetHoogte: '240px', // "data-style-height" uit dezelfde code
+	toonReviewWidget: false, // true = sectie "Wat klanten zeggen" op de homepage (pas aanzetten als er reviews zijn)
+
 	// ── Teksten ──────────────────────────────────────────────────────────────
 	heroTitel: 'Tickets voor uitverkochte events', // grote kop bovenaan de homepage
 	heroTekst: 'We regelen tickets via ons netwerk en sturen ze je per mail.', // zin onder die kop
@@ -67,4 +77,16 @@ export function nogInTeVullen() {
 	return Object.entries(BEDRIJFSGEGEVENS)
 		.filter(([, waarde]) => String(waarde).includes('[['))
 		.map(([naam]) => naam);
+}
+
+/** Link om een Trustpilot-review te schrijven, of null als die (nog) niet is ingevuld. */
+export function trustpilotReviewLink() {
+	const url = String(BEDRIJFSGEGEVENS.trustpilotUrl ?? '');
+	return ingevuld(url) && url.startsWith('https://') ? url : null;
+}
+
+/** Moet de TrustBox op de homepage? Alleen als hij aan staat én volledig is ingesteld. */
+export function trustpilotWidgetAan() {
+	const w = BEDRIJFSGEGEVENS;
+	return w.toonReviewWidget === true && ingevuld(w.trustpilotBusinessUnitId) && ingevuld(w.trustpilotTemplateId);
 }

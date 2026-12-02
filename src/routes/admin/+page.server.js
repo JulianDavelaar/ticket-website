@@ -4,7 +4,7 @@ import { supabase, controleer } from '#lib/server/supabase.js';
 import { isUuid } from '#lib/server/winkelwagen.js';
 import { betaalOrderTerug, haalRefundStatussenOp } from '#lib/server/refunds.js';
 import { REFUND_REDENEN, REFUND_STATUSSEN, isRefundReden } from '#lib/refunds.js';
-import { stuurBevestiging, foutTekst } from '#lib/server/mail.js';
+import { stuurBevestiging, stuurGeleverdMail, foutTekst } from '#lib/server/mail.js';
 import { nogInTeVullen } from '#lib/bedrijfsgegevens.js';
 import { nieuwsbriefTellingen } from '#lib/server/nieuwsbrief.js';
 
@@ -13,7 +13,7 @@ const OPEN_NA_MINUTEN = 30;
 
 const ORDER_VELDEN = `
 	id, ordernummer, email, bedrag_cent, status, aangemaakt_op, betaald_op, geleverd_op,
-	mollie_payment_id, mollie_refund_id, refund_reden, terugbetaald_op, email_verzonden_op,
+	mollie_payment_id, mollie_refund_id, refund_reden, terugbetaald_op, email_verzonden_op, geleverd_mail_op,
 	order_tickets (ticket:tickets (type, order_id, event:events (naam, datum)))
 `;
 
@@ -45,6 +45,7 @@ function naarWeergave(order, nu) {
 		geleverdOp: order.geleverd_op,
 		terugbetaaldOp: order.terugbetaald_op,
 		mailVerstuurdOp: order.email_verzonden_op,
+		geleverdMailOp: order.geleverd_mail_op,
 		refundId: order.mollie_refund_id,
 		refundReden: REFUND_REDENEN[order.refund_reden]?.label ?? order.refund_reden,
 		wachtMinuten,
@@ -121,7 +122,13 @@ export async function load({ url }) {
 		refundMelding,
 		// Bedrijfsgegevens met [[…]] erin (src/lib/bedrijfsgegevens.js): die komen ook in de mail.
 		placeholders: nogInTeVullen(),
-		mailMelding: url.searchParams.get('mail') === 'verstuurd' ? 'Bevestigingsmail verstuurd.' : null,
+		mailMelding:
+			url.searchParams.get('mail') === 'verstuurd'
+				? 'Bevestigingsmail verstuurd.'
+				: url.searchParams.get('mail') === 'geleverd'
+					? 'Geleverd-mail verstuurd.'
+					: null,
+		geleverdMailMislukt: url.searchParams.get('geleverdmail') === 'mislukt',
 		teLeveren: controleer(teLeveren).map((order) => naarWeergave(order, nu)),
 		recentGeleverd: controleer(recentGeleverd).map((order) => naarWeergave(order, nu)),
 		terugbetaald: terugbetaaldRijen.map((order) => ({
@@ -161,6 +168,20 @@ export const actions = {
 		}
 
 		console.log(`[admin] order ${orderId} op geleverd gezet`);
+
+		// Mail "Je tickets zijn verstuurd" (met Trustpilot-knop) naar de klant. Mislukt
+		// die, dan blijft de order wél geleverd; in "Recent geleverd" staat dan een knop
+		// om hem opnieuw te sturen. De idempotency key voorkomt een dubbele mail.
+		try {
+			const { resultaat, waarschuwing } = await stuurGeleverdMail(orderId, { idempotencyKey: `geleverd-${orderId}` });
+			if (waarschuwing) console.warn(`[mail] order ${orderId}: ${waarschuwing}`);
+			if (resultaat !== 'verstuurd' && resultaat !== 'al_verstuurd') {
+				console.warn(`[mail] order ${orderId}: geen geleverd-mail (${resultaat})`);
+			}
+		} catch (fout) {
+			console.error(`[mail] MISLUKT (geleverd-mail) voor order ${orderId}: ${foutTekst(fout)}`);
+			redirect(303, '/admin?geleverdmail=mislukt#geleverd');
+		}
 
 		// Post/Redirect/Get: een refresh herhaalt de actie niet.
 		redirect(303, '/admin');
@@ -210,6 +231,28 @@ export const actions = {
 		}
 
 		redirect(303, '/admin?mail=verstuurd');
+	},
+
+	geleverdMailOpnieuw: async ({ request }) => {
+		const orderId = (await request.formData()).get('order_id');
+		if (!isUuid(orderId)) {
+			return fail(400, { melding: 'Onbekende order.' });
+		}
+
+		let resultaat;
+		try {
+			resultaat = await stuurGeleverdMail(orderId);
+		} catch (fout) {
+			console.error(`[mail] MISLUKT (geleverd-mail opnieuw) voor order ${orderId}: ${foutTekst(fout)}`);
+			return fail(502, { melding: `Mail niet verstuurd. ${foutTekst(fout)}`, geleverdMailOrderId: orderId });
+		}
+		if (resultaat.resultaat === 'al_verstuurd') {
+			return fail(409, { melding: 'De geleverd-mail voor deze order was al verstuurd.', geleverdMailOrderId: orderId });
+		}
+		if (resultaat.resultaat !== 'verstuurd') {
+			return fail(409, { melding: `Geen mail verstuurd voor deze order (${resultaat.resultaat}).`, geleverdMailOrderId: orderId });
+		}
+		redirect(303, '/admin?mail=geleverd#geleverd');
 	},
 
 	terugbetalen: async ({ request }) => {

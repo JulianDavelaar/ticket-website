@@ -18,6 +18,9 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 10:** restyle met het vossenlogo, diagonale strepen en stockfoto's; tickets per dag en
   soort; eventpagina als productpagina met eigen beschrijving en badges; `/faq`; vernieuwde
   `/aanvragen` en `/hoe-het-werkt`. Zie [Fase 10 in het kort](#fase-10-in-het-kort).
+- **Fase 11:** prijzen als "v.a. €X", Trustpilot (geleverd-mail, knop op `/bedankt`, optionele
+  TrustBox), nieuwsbriefpopup, en alle afbeeldingen in één bestand
+  (zie [Afbeeldingen vervangen](#afbeeldingen-vervangen)).
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
@@ -59,6 +62,56 @@ KvK-nummer, adres, contactadres of levertijd.
   - lange juridische teksten (aansprakelijkheid, klachtenregeling, herroeping, …) staan als
     placeholder in de pagina's zelf. Zie [Verplichte pagina's](#verplichte-paginas).
 
+## Afbeeldingen vervangen
+
+Alle foto's van de site staan in **één bestand**: [`src/lib/afbeeldingen.js`](src/lib/afbeeldingen.js).
+De bestanden zelf staan in **`static/images/`** (en een kleinere versie in `static/images/klein/`).
+
+**Snel een foto vervangen**
+1. Zet het nieuwe bestand in `static/images/`, bv. `mijn-hero.webp`.
+2. Zet in `afbeeldingen.js` bij de juiste plek `bestand: 'mijn-hero.webp'` en een nieuwe `alt`
+   (wat er op de foto te zien is).
+3. Haal `klein`, `breedte` en `hoogte` weg als je die niet hebt: dan gebruikt de site gewoon het
+   grote bestand. Elke plek snijdt de foto zelf bij, dus de verhouding hoeft niet precies te
+   kloppen; het onderwerp moet wel in het midden staan.
+
+**Netjes, met WebP in twee maten**
+1. Zet het origineel (JPG, PNG of WebP, zo groot als je hebt) in `scripts/stock-origineel/`, met
+   dezelfde naam als in `afbeeldingen.js` maar je eigen extensie (bv. `mijn-hero.jpg` voor
+   `mijn-hero.webp`). Die map staat niet in git.
+2. Draai `node scripts/maak-afbeeldingen.mjs fotos`. Dat maakt `static/images/mijn-hero.webp`
+   (max. 1600 px, onder 200 KB) en `static/images/klein/mijn-hero.webp` (480 px breed), en meldt
+   welke `breedte` en `hoogte` je in `afbeeldingen.js` zet.
+
+**Formaten per plek** (`PLEKKEN` in `afbeeldingen.js`)
+
+| Plek | Waar op de site | Bijgesneden tot | Advies |
+|---|---|---|---|
+| `heroGroot` | Homepage, grote foto bovenaan (desktop rechts, mobiel onder de tekst) | 4:3 liggend | 1600×1200 px |
+| `heroKlein` | Homepage, kleine foto linksonder over de grote (alleen desktop) | 16:10 | 1200×750 px |
+| `aanvragen` | `/aanvragen`, brede foto boven het formulier | 16:7 (breed en laag) | 1600×700 px |
+| `eventZonderFoto` | Event zonder eigen foto (kaarten, `/tickets`, eventpagina). `null` = kleurverloop met de naam | 16:9 en een brede strook | 1600×900 px |
+| `tickettypeZonderFoto` | Tickettype zonder eigen foto, naast de prijs. `null` = de eventfoto | klein vlak | 600×600 px |
+
+Altijd: WebP of JPG, liefst **onder 200 KB**, en alleen rechtenvrije foto's (Unsplash- of
+Pexels-licentie, zonder festivallogo's, posters, herkenbare locaties met branding of herkenbare
+artiesten). Zet de bron in de tabel bij [Stockfoto's](#stockfotos).
+
+**Foto's die je in de admin kiest** (`FOTOBIBLIOTHEEK` in `afbeeldingen.js`)
+- **Eventfoto wijzigen:** Admin → **Events** → het event → **Event bewerken** → kies onder "Foto van
+  het event" een voorbeeldje → **Opslaan**. "Geen foto" geeft het kleurverloop (of
+  `eventZonderFoto`).
+- **Foto per tickettype:** op dezelfde pagina → **Foto per soort** → kies per dag + soort een foto →
+  **Foto opslaan**. Zonder eigen foto staat de eventfoto erbij.
+- **Een foto aan de keuzelijst toevoegen:** voeg een regel toe aan `FOTOBIBLIOTHEEK` met een uniek
+  `id`, een `categorie` (`hero`, `techno`, `festival`, `concert` of `tickettype`), `bestand`, `alt`
+  en de bron. Het `id` komt in de database; verander het dus niet meer zodra een event hem
+  gebruikt. Het bestand of de alt-tekst van een bestaand id mag je wel vervangen: dan verandert
+  hij overal waar hij gekozen is.
+
+**Logo, favicon, deelplaatje en mail-logo** komen uit `static/logo.svg`: vervang dat bestand en draai
+`node scripts/maak-afbeeldingen.mjs logo`.
+
 ## Starten
 
 Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
@@ -81,8 +134,10 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
    9. [`supabase/fase10.sql`](supabase/fase10.sql): tickets krijgen een `dag` en `soort` (bestaande
       tickets worden omgezet), events een `beschrijving`, `website` en `afbeelding`, aanvragen een
       `event_id`, plus de functie `verkocht_sinds()` voor de badge "Veel gevraagd".
+   10. [`supabase/fase11.sql`](supabase/fase11.sql): de kolom `orders.geleverd_mail_op` voor de
+       geleverd-mail.
 
-   Fase 2 tot en met 10 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 11 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -203,12 +258,16 @@ supabase/fase8.sql                  Fase 8: orders.ordernummer (TM-…), nieuwe 
 supabase/fase9.sql                  Fase 9: events.verborgen_op, verwijder_event(), nieuwe reserveer_tickets()
 supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, events.beschrijving/website/afbeelding,
                                     aanvragen.event_id/dag/soort, verkocht_sinds()
+supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
 static/logo.svg                     Het logo (de vos); bron voor alle logo-afbeeldingen
 static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-logo.png
                                     Gemaakt door scripts/maak-afbeeldingen.mjs (niet met de hand aanpassen)
-static/images/                      Stockfoto's als WebP (groot + klein/), zie "Stockfoto's"
+static/images/                      Alle foto's als WebP (groot + klein/), zie "Afbeeldingen vervangen"
 scripts/maak-afbeeldingen.mjs       Maakt favicons, deelplaatje, mail-logo en de WebP-foto's opnieuw
-src/lib/stockfotos.js               Lijst van alle stockfoto's: id, categorie, alt-tekst, bron, fotograaf
+src/lib/afbeeldingen.js             ALLE afbeeldingen: vaste plekken (hero, /aanvragen, reserves) en de fotobibliotheek
+src/lib/TrustBox.svelte             "Wat klanten zeggen" met de Trustpilot-widget (alleen als hij aan staat)
+src/lib/NieuwsbriefFormulier.svelte Aanmeldformulier nieuwsbrief (pagina én popup)
+src/lib/NieuwsbriefPopup.svelte     Nieuwsbriefpopup; src/lib/nieuwsbriefPopup.js onthoudt sluiten/aanmelden
 src/lib/strepen.js, Strepen.svelte  De diagonale strepen (sfeeraccent)
 src/lib/Logo.svelte                 Het logo inline (neemt de tekstkleur aan)
 src/lib/EventBeeld.svelte           Foto van een event of tickettype, of een kleurverloop met de naam
@@ -572,6 +631,45 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
   update orders set email_verzonden_op = null where id = '<order-id>';
   ```
 
+## Geleverd-mail ("Je tickets zijn verstuurd")
+- **Wanneer:** zodra je in de werklijst op **Geleverd** klikt. Doe dat pas nadat je de tickets zelf
+  hebt gemaild: de mail zegt dat ze verstuurd zijn.
+- **Inhoud:** ordernummer, de tickets, een tip om in de spammap te kijken, het contactadres en
+  (als `trustpilotUrl` is ingevuld) de knop **Laat een review achter op Trustpilot**.
+- **Naar iedereen:** elke order die op geleverd komt, krijgt de mail. Er wordt niet gefilterd op
+  tevreden klanten; Trustpilot verbiedt dat (zie [Trustpilot](#trustpilot)).
+- **Eén keer:** `orders.geleverd_mail_op` (fase11.sql) wordt pas na een geslaagde verzending
+  gevuld, en de knop stuurt een idempotency key mee (`geleverd-<order-id>`).
+- **Mislukt?** Dan blijft de order wél op geleverd. Bovenaan "Recent geleverd" staat een melding,
+  en bij de order een knop **Geleverd-mail sturen**. Orders die vóór deze fase al geleverd waren,
+  hebben die knop ook: klik alleen als je ze die mail alsnog wilt sturen.
+
+## Trustpilot
+Instellen in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); leeg = uit.
+
+| Veld | Waarvoor |
+|---|---|
+| `trustpilotUrl` | Link om een review te schrijven (bv. `https://nl.trustpilot.com/evaluate/ticketmaatje.nl`). Knop in de geleverd-mail en op `/bedankt` |
+| `trustpilotProfielUrl` | Je openbare profiel; link onder de widget zolang die laadt |
+| `trustpilotBusinessUnitId`, `trustpilotTemplateId`, `trustpilotWidgetHoogte` | Uit de TrustBox-code in je Trustpilot-dashboard (`data-businessunit-id`, `data-template-id`, `data-style-height`) |
+| `toonReviewWidget` | `true` = sectie "Wat klanten zeggen" op de homepage. Standaard `false` |
+
+- **Uitnodigen:** iedere klant met een geleverde order krijgt dezelfde neutrale vraag ("Hoe was het
+  bestellen bij ons? We horen het graag, ook als er iets beter kan."), in de geleverd-mail en op
+  `/bedankt` (alleen zichtbaar als de order op geleverd staat). Er is geen selectie en geen
+  beloning.
+- **Widget:** pas als `toonReviewWidget` op `true` staat én business unit id en template id zijn
+  ingevuld, verschijnt de sectie. Anders staat er niets, ook geen lege kop. Het script van
+  Trustpilot (`widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js`) wordt pas dan
+  geladen, en daarna `Trustpilot.loadFromElement()` aangeroepen, zoals Trustpilot dat voor
+  single-page apps voorschrijft.
+- **Welke TrustBox?** Kies er een in je Trustpilot-dashboard (**Integrations → TrustBox**) en neem
+  de waarden over uit de HTML-code die je daar krijgt. Niet elke TrustBox zit in het gratis plan.
+- **Geen eigen reviews:** er staan geen reviews in de code of de database; alles komt van
+  Trustpilot.
+- **Privacy:** staat de widget aan, dan meldt `/privacy` dat Trustpilot je IP-adres ziet en cookies
+  kan plaatsen (met een placeholder om na te laten kijken).
+
 ## Verplichte pagina's
 
 | Pagina | Wat erop staat |
@@ -710,17 +808,21 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 - **Vier zekerheden** (`src/lib/Beloftes.svelte`): tickets per mail, WhatsApp (alleen met
   nummer), veilig betalen, geld terug als we niet kunnen leveren (zoals in artikel 5 van de
   voorwaarden).
-- **Homepage:** eventkaarten in lichtblauw, met de foto achter het datumblok. Met een muis schuift
-  bij hover of focus een strook omhoog met de soorten en vanaf-prijzen.
+- **Eventkaarten** (homepage en "Uitgelicht" op `/tickets`, `src/lib/EventKaart.svelte`):
+  - witte kaart met afgeronde hoeken en een subtiele schaduw; de hele kaart is één link;
+  - bovenaan de eventfoto uit de admin over de volle breedte (4:3, bijgesneden, met alt-tekst),
+    of een kleurverloop met de eventnaam;
+  - linksboven een wit datumblokje (ZO / 12 / JUN), in de code een `<time>`; rechtsboven de
+    oranje badge "Nog X tickets", alleen bij 3 of minder beschikbaar;
+  - daaronder de naam (vet, maximaal 2 regels), de locatie in grijs en "v.a. **€X**";
+  - 4 kolommen op desktop, 2 op tablet, 1 op mobiel;
+  - met een muis: lichte lift en een oranje gloed, en onderin de foto een strook met de eerste
+    twee tickettypes en hun prijs. Op touch is die strook er niet.
 
 ### Stockfoto's
 - **Regels:** alleen rechtenvrije foto's (Unsplash- of Pexels-licentie). Geen festivallogo's,
   posters, foto's van de organisator, herkenbare locaties met branding of herkenbare artiesten.
-- **Bestanden:** WebP in `static/images/` (max. 1600 px, onder 200 KB) en `static/images/klein/`
-  (480 px), met breedte, hoogte en alt-tekst in [`src/lib/stockfotos.js`](src/lib/stockfotos.js).
-- **Nieuwe foto toevoegen:** zet het origineel in `scripts/stock-origineel/<id>.jpg` (die map
-  staat niet in git), voeg een regel toe aan `stockfotos.js` en draai
-  `node scripts/maak-afbeeldingen.mjs fotos`. Het script meldt de juiste breedte en hoogte.
+- **Bestanden en toevoegen:** zie [Afbeeldingen vervangen](#afbeeldingen-vervangen).
 - **In gebruik** (alle onder de [Unsplash-licentie](https://unsplash.com/license)):
 
 | Id | Waar | Fotograaf | Bron |
@@ -733,6 +835,7 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 | `techno-rood` | Eventfoto (techno) | Pim Myten | [Unsplash](https://unsplash.com/photos/people-partying-inside-room-m41k1lTzjVM) |
 | `festival-handen` | Eventfoto (festival) | Daniela Becerra | [Unsplash](https://unsplash.com/photos/a-group-of-people-raising-their-hands-in-the-air-SvwmxHVO9ko) |
 | `festival-zonsondergang` | Eventfoto (festival) | Luca Iaconelli | [Unsplash](https://unsplash.com/photos/silhouette-of-people-raising-their-hands-during-sunset-kvBOc0nxNlk) |
+| `festival-kleuren` | Eventfoto (festival) | **onbekend** | **onbekend** (via Pinterest; bron nog zoeken of vervangen) |
 | `concert-paars` | Eventfoto (concert) | ActionVance | [Unsplash](https://unsplash.com/photos/crowd-facing-lighted-stage-eXVd7gDPO9A) |
 | `concert-oranje` | Eventfoto (concert) | Tijs van Leur | [Unsplash](https://unsplash.com/photos/people-raising-their-hands-on-concert-Qnlp3FCO2vc) |
 | `publiek` | Tickettype | ANGIE BAONGOC | [Unsplash](https://unsplash.com/photos/crowd-of-people-watching-a-concert-performance-1QDJuie_azU) |
@@ -744,7 +847,7 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 | Pagina | Mobiel | Desktop |
 |---|---|---|
 | Header | Logo, Menu-knop, oranje winkelwagen; menu klapt uit onder de header | Logo links, menu en winkelwagen rechts op één regel |
-| `/` | Tekst en zoekbalk, daaronder de foto met strepen; vertrouwensbalk; eventkaarten onder elkaar | Tekst links, foto rechts met een tweede kleine foto en grote strepen; kaarten in 3 kolommen met hover-strook |
+| `/` | Tekst en zoekbalk, daaronder de foto met strepen; vertrouwensbalk; eventkaarten onder elkaar | Tekst links, foto rechts met een tweede kleine foto en grote strepen; kaarten in 4 kolommen (tablet 2) met hover-strook |
 | `/tickets` | Per event een kop met fotootje, daaronder de soorten met prijs en een brede koopknop | Soorten op één regel: naam, prijs, knop |
 | `/event/[slug]` | Foto met naam en datum, beschrijving, tickets per dag (foto, soort, prijs, brede knop), zekerheden, disclaimer | Tickets links, de vier zekerheden rechts in een vaste kolom |
 | `/winkelwagen` | Lijst, totaal, e-mail, één disclaimerregel, brede oranje knop | Idem, smalle kolom |
@@ -819,7 +922,7 @@ randen van invoervelden en focusranden). De krapste:
 | Groene tekst op lichtgroen (bevestiging) | 4,67:1 |
 | Oranje tekst op de achtergrond ("Bekijk tickets →") | 4,83:1 |
 | Witte tekst op de koopknop | 5,18:1 |
-| Grijze tekst op de lichtblauwe eventkaart | 5,89:1 |
+| Grijze tekst op de lichtblauwe blokken | 5,89:1 |
 
 Verander je een kleur, controleer dan met een contrastchecker (bv. de WebAIM Contrast Checker) of
 tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopknop` en op
@@ -856,6 +959,23 @@ tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopk
 - **Geen mailbommen:** hooguit één bevestigingsmail per adres per 10 minuten.
 - **In `/admin`:** het aantal actieve aanmeldingen, per kanaal, en hoeveel er nog wachten op
   bevestiging.
+
+### Nieuwsbriefpopup
+- **Wanneer:** na 8 seconden of na 50% scrollen, wat het eerst gebeurt. Nooit direct bij openen.
+- **Hoe vaak:** na sluiten 30 dagen niet meer; na aanmelden (in de popup of op `/nieuwsbrief`)
+  niet meer op dat apparaat. Dat staat in `localStorage` van de bezoeker; is dat geblokkeerd, dan
+  verschijnt de popup voor de zekerheid niet. Instellen in
+  [`src/lib/NieuwsbriefPopup.svelte`](src/lib/NieuwsbriefPopup.svelte) (`NA_SECONDEN`,
+  `NA_SCROLLEN`) en [`src/lib/nieuwsbriefPopup.js`](src/lib/nieuwsbriefPopup.js)
+  (`NIET_TONEN_DAGEN`).
+- **Niet op:** `/winkelwagen` (de checkout), `/bedankt`, `/nieuwsbrief` en de admin.
+- **Vorm:** op een computer een venster in het midden; op een telefoon een paneel onderaan van
+  maximaal een half scherm (de inhoud scrolt). Een native `<dialog>`: de pagina erachter is
+  onbereikbaar, dus de focus blijft in de popup. Sluiten met de sluitknop, Escape of een klik
+  ernaast; daarna gaat de focus terug.
+- **Formulier:** hetzelfde als op `/nieuwsbrief` ([`NieuwsbriefFormulier.svelte`](src/lib/NieuwsbriefFormulier.svelte)):
+  losse vinkjes per kanaal, honeypot en double opt-in. In de popup verschijnt het telefoonveld pas
+  als je WhatsApp/sms aanvinkt.
 
 Actieve aanmeldingen opzoeken:
 ```sql
@@ -1092,11 +1212,18 @@ Loop dit af op je productie-URL.
 - **Niet getest op een echte iPhone of in Safari;** wel in Chromium op 375 px en op desktop.
 - **Apple Pay** is niet getest (zie [Apple Pay](#apple-pay)).
 
+**Fase 11:**
+- **Trustpilot staat nog uit:** `trustpilotUrl`, business unit id en template id zijn leeg. De
+  widget is niet getest met een echt Trustpilot-account.
+- **"Al aangemeld" voor de popup** weet alleen de browser waarin je je aanmeldde. Op een ander
+  apparaat (of na het wissen van sitegegevens) kan de popup weer verschijnen.
+- **Geleverd-mail** gaat via Resend: met `onboarding@resend.dev` alleen naar je eigen adres en
+  testadressen, net als de bevestigingsmail.
+
 **Handmatig of nog niet gebouwd:**
 - **Levering.** De bevestigingsmail gaat automatisch, maar de tickets zelf niet. Die mail je zelf
   (de "tweede mail"), en daarna zet je de order in de werklijst op **Geleverd**.
-- **Geen andere mails.** Er gaat geen mail bij een mislukte betaling, een refund of bij
-  "Geleverd".
+- **Geen andere mails.** Er gaat geen mail bij een mislukte betaling of een refund.
 - **Nieuwsbrieven versturen** kan nog niet; alleen aanmelden, bevestigen en uitschrijven.
 - **Telefoonnummer niet geverifieerd.** De double opt-in bewijst alleen dat het e-mailadres van de
   aanmelder is, niet het telefoonnummer. Wie WhatsApp/sms aanvinkt, kan dus andermans nummer

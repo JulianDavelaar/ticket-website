@@ -3,7 +3,7 @@
 	import Honeypot from '#lib/Honeypot.svelte';
 	import EventKiezer from '#lib/EventKiezer.svelte';
 	import Strepen from '#lib/Strepen.svelte';
-	import { stockfoto, fotoGroot, fotoSrcset } from '#lib/stockfotos.js';
+	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
@@ -11,7 +11,9 @@
 	const fout = (veld) => form?.fouten?.[veld];
 	const waarde = (veld, standaard = '') => form?.waarden?.[veld] ?? standaard;
 
-	const foto = stockfoto('hero-hartje');
+	// Sfeerfoto: zie PLEKKEN.aanvragen in src/lib/afbeeldingen.js
+	const foto = PLEKKEN.aanvragen;
+	const fotoBron = foto ? imgBron(foto) : null;
 
 	// Gekozen event (uit de lijst) of vrije tekst
 	let naam = $state('');
@@ -65,14 +67,14 @@
 		</p>
 	</div>
 
-	{#if foto}
+	{#if foto && fotoBron}
 		<img
 			class="aanvragen-foto"
-			src={fotoGroot(foto)}
-			srcset={fotoSrcset(foto)}
-			sizes="(min-width: 700px) 640px, 100vw"
-			width={foto.breedte}
-			height={foto.hoogte}
+			src={fotoBron.src}
+			srcset={fotoBron.srcset}
+			sizes={fotoBron.srcset ? '(min-width: 700px) 640px, 100vw' : undefined}
+			width={fotoBron.width}
+			height={fotoBron.height}
 			alt={foto.alt}
 		/>
 	{/if}

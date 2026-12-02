@@ -46,6 +46,8 @@ export async function load({ params }) {
 
 	return {
 		fase,
+		// Geleverd: dan staat op de pagina ook de knop voor een Trustpilot-review.
+		geleverd: order.status === 'geleverd',
 		// Alleen het leesbare nummer tonen. De pagina zelf is alleen bereikbaar via het
 		// (niet te raden) uuid in de URL; met het korte nummer kan niemand een order openen.
 		ordernummer: order.ordernummer,

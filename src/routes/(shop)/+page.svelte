@@ -2,14 +2,15 @@
 	import EventKaart from '#lib/EventKaart.svelte';
 	import Vertrouwensbalk from '#lib/Vertrouwensbalk.svelte';
 	import Strepen from '#lib/Strepen.svelte';
-	import { stockfoto, fotoGroot, fotoSrcset } from '#lib/stockfotos.js';
+	import TrustBox from '#lib/TrustBox.svelte';
+	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data } = $props();
 
-	// Sfeerfoto's in de hero (zie src/lib/stockfotos.js, categorie 'hero')
-	const groot = stockfoto('hero-dansen');
-	const klein = stockfoto('hero-vrienden');
+	// Sfeerfoto's in de hero: zie PLEKKEN in src/lib/afbeeldingen.js
+	const groot = PLEKKEN.heroGroot;
+	const klein = PLEKKEN.heroKlein;
 </script>
 
 <svelte:head>
@@ -33,25 +34,27 @@
 	<div class="hero-beeld">
 		<Strepen hoek="rechtsboven" class="strepen-hero" />
 		{#if groot}
+			{@const b = imgBron(groot)}
 			<img
 				class="hero-foto"
-				src={fotoGroot(groot)}
-				srcset={fotoSrcset(groot)}
-				sizes="(min-width: 900px) 520px, 100vw"
-				width={groot.breedte}
-				height={groot.hoogte}
+				src={b.src}
+				srcset={b.srcset}
+				sizes={b.srcset ? '(min-width: 900px) 520px, 100vw' : undefined}
+				width={b.width}
+				height={b.height}
 				alt={groot.alt}
 				fetchpriority="high"
 			/>
 		{/if}
 		{#if klein}
+			{@const b = imgBron(klein)}
 			<img
 				class="hero-foto-klein"
-				src={fotoGroot(klein)}
-				srcset={fotoSrcset(klein)}
-				sizes="240px"
-				width={klein.breedte}
-				height={klein.hoogte}
+				src={b.src}
+				srcset={b.srcset}
+				sizes={b.srcset ? '240px' : undefined}
+				width={b.width}
+				height={b.height}
 				alt={klein.alt}
 				loading="lazy"
 			/>
@@ -78,6 +81,9 @@
 		</ul>
 	{/if}
 </section>
+
+<!-- Alleen zichtbaar als toonReviewWidget in bedrijfsgegevens.js aan staat -->
+<TrustBox />
 
 <section class="sectie aanvraag-blok">
 	<h2>Staat jouw event er niet bij?</h2>

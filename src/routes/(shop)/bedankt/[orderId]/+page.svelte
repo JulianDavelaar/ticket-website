@@ -1,8 +1,12 @@
 <script>
 	import { formatEuro, formatDatum } from '#lib/format.js';
-	import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
+	import { BEDRIJFSGEGEVENS, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
 
 	let { data } = $props();
+
+	// Na levering: iedereen krijgt de reviewknop, niet alleen tevreden klanten
+	// (Trustpilot verbiedt selectief uitnodigen). Verschijnt pas als trustpilotUrl is ingevuld.
+	const reviewLink = trustpilotReviewLink();
 </script>
 
 <svelte:head>
@@ -13,7 +17,23 @@
 	{/if}
 </svelte:head>
 
-{#if data.fase === 'betaald'}
+{#if data.fase === 'betaald' && data.geleverd}
+	<div class="status-blok gelukt">
+		<h1>Je tickets zijn verstuurd</h1>
+		<p>
+			We hebben je tickets naar je e-mailadres gestuurd. Zie je ze niet? Kijk dan even in je spammap, of mail
+			ons met je ordernummer.
+		</p>
+	</div>
+	{#if reviewLink}
+		<div class="review-blok">
+			<p>Hoe was het bestellen bij ons? We horen het graag, ook als er iets beter kan.</p>
+			<a href={reviewLink} class="knop" target="_blank" rel="noopener noreferrer"
+				>Laat een review achter op Trustpilot<span class="visueel-verborgen"> (opent in een nieuw venster)</span></a
+			>
+		</div>
+	{/if}
+{:else if data.fase === 'betaald'}
 	<div class="status-blok gelukt">
 		<h1>Bedankt voor je bestelling!</h1>
 		<p>Je betaling is gelukt. We mailen je tickets zo snel mogelijk handmatig naar je toe.</p>

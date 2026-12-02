@@ -1,29 +1,51 @@
 <!--
-	Mailstatus van één order: "✉ Mail verstuurd <tijd>" of "✉ Geen bevestiging verstuurd",
-	met in het tweede geval een knop "Mail opnieuw sturen".
+	Mailstatus van één order, met een knop om hem (opnieuw) te sturen als hij er niet is.
+	  soort="bevestiging" (standaard): de bevestigingsmail na betalen
+	  soort="geleverd": de mail "Je tickets zijn verstuurd" met de Trustpilot-knop
 -->
 <script>
 	import { enhance } from '$app/forms';
 	import { formatKortDatum } from '#lib/format.js';
 
 	/**
-	 * order: { id, mailVerstuurdOp }
+	 * order: { id, mailVerstuurdOp, geleverdMailOp }
 	 * fout:  foutmelding van de laatste poging voor DEZE order (of null)
-	 * @type {{ order: { id: string, mailVerstuurdOp: string | null }, fout?: string | null }}
+	 * @type {{
+	 *   order: { id: string, mailVerstuurdOp: string | null, geleverdMailOp?: string | null },
+	 *   soort?: 'bevestiging' | 'geleverd',
+	 *   fout?: string | null
+	 * }}
 	 */
-	let { order, fout = null } = $props();
+	let { order, soort = 'bevestiging', fout = null } = $props();
+
+	const instellingen = {
+		bevestiging: {
+			ja: 'Bevestiging verstuurd',
+			nee: 'Geen bevestiging verstuurd',
+			actie: '?/mailOpnieuw',
+			knop: 'Mail opnieuw sturen'
+		},
+		geleverd: {
+			ja: 'Geleverd-mail verstuurd',
+			nee: 'Geen geleverd-mail verstuurd',
+			actie: '?/geleverdMailOpnieuw',
+			knop: 'Geleverd-mail sturen'
+		}
+	};
+	const s = $derived(instellingen[soort]);
+	const verstuurdOp = $derived(soort === 'geleverd' ? order.geleverdMailOp : order.mailVerstuurdOp);
 
 	let bezig = $state(false);
 </script>
 
 <div class="mailstatus">
-	{#if order.mailVerstuurdOp}
-		<span class="mail-ok">✉ Mail verstuurd {formatKortDatum(order.mailVerstuurdOp)}</span>
+	{#if verstuurdOp}
+		<span class="mail-ok">✉ {s.ja} {formatKortDatum(verstuurdOp)}</span>
 	{:else}
-		<span class="mail-nee">✉ Geen bevestiging verstuurd</span>
+		<span class="mail-nee">✉ {s.nee}</span>
 		<form
 			method="POST"
-			action="?/mailOpnieuw"
+			action={s.actie}
 			use:enhance={() => {
 				bezig = true;
 				return async ({ update }) => {
@@ -34,7 +56,7 @@
 		>
 			<input type="hidden" name="order_id" value={order.id} />
 			<button type="submit" class="secundair klein-knop" disabled={bezig}>
-				{bezig ? 'Bezig…' : 'Mail opnieuw sturen'}
+				{bezig ? 'Bezig…' : s.knop}
 			</button>
 		</form>
 	{/if}

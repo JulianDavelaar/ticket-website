@@ -1,45 +1,56 @@
 <!--
-	Afbeelding van een event (of tickettype): een stockfoto uit src/lib/stockfotos.js,
-	of, zonder foto, een kleurverloop met de eventnaam erop.
-	Altijd decoratief (alt=""): de naam staat er als tekst naast.
+	Afbeelding van een event (of tickettype), uit src/lib/afbeeldingen.js:
+	  1. de gekozen foto (afbeelding),
+	  2. anders de reserve (bv. de eventfoto bij een tickettype zonder eigen foto),
+	  3. anders de vaste reserve-afbeelding (PLEKKEN.eventZonderFoto / tickettypeZonderFoto),
+	  4. anders een kleurverloop met de eventnaam.
+	Standaard decoratief (alt=""), want de naam staat er als tekst naast. Met
+	beschrijf=true krijgt de foto de alt-tekst uit afbeeldingen.js (eventkaarten).
 	Vult het omringende element; geef dat een hoogte of aspect-ratio.
 -->
 <script>
-	import { stockfoto, fotoGroot, fotoSrcset } from '#lib/stockfotos.js';
+	import { bibliotheekFoto, imgBron, PLEKKEN } from '#lib/afbeeldingen.js';
 	import { eventVerloop } from '#lib/eventkleur.js';
 
 	/**
 	 * @type {{
-	 *   afbeelding?: string | null, reserve?: string | null,
+	 *   afbeelding?: string | null, reserve?: string | null, soort?: 'event' | 'tickettype',
 	 *   naam: string, slug: string,
-	 *   sizes?: string, voorrang?: boolean, toonNaam?: boolean, class?: string
+	 *   sizes?: string, voorrang?: boolean, toonNaam?: boolean, beschrijf?: boolean, class?: string
 	 * }}
-	 * reserve: tweede keuze (bv. de eventfoto als een tickettype geen eigen foto heeft)
 	 * voorrang: true voor de grote foto bovenaan de pagina (niet lui laden)
 	 */
 	let {
 		afbeelding = null,
 		reserve = null,
+		soort = 'event',
 		naam,
 		slug,
 		sizes = '(min-width: 960px) 360px, (min-width: 600px) 50vw, 100vw',
 		voorrang = false,
 		toonNaam = true,
+		beschrijf = false,
 		class: klasse = ''
 	} = $props();
 
-	const foto = $derived(stockfoto(afbeelding) ?? stockfoto(reserve));
+	const foto = $derived(
+		bibliotheekFoto(afbeelding) ??
+			bibliotheekFoto(reserve) ??
+			(soort === 'tickettype' ? PLEKKEN.tickettypeZonderFoto : null) ??
+			PLEKKEN.eventZonderFoto
+	);
+	const bron = $derived(foto ? imgBron(foto) : null);
 </script>
 
-{#if foto}
+{#if bron}
 	<img
 		class="eventbeeld {klasse}"
-		src={fotoGroot(foto)}
-		srcset={fotoSrcset(foto)}
-		{sizes}
-		width={foto.breedte}
-		height={foto.hoogte}
-		alt=""
+		src={bron.src}
+		srcset={bron.srcset}
+		sizes={bron.srcset ? sizes : undefined}
+		width={bron.width}
+		height={bron.height}
+		alt={beschrijf ? (foto?.alt ?? '') : ''}
 		loading={voorrang ? 'eager' : 'lazy'}
 		fetchpriority={voorrang ? 'high' : undefined}
 		decoding="async"

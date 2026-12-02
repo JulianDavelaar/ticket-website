@@ -9,7 +9,7 @@
 import { RESEND_API_KEY, MAIL_VAN } from '$app/env/private';
 import { supabase, controleer } from './supabase.js';
 import { BASE_URL } from './base-url.js';
-import { BEDRIJFSGEGEVENS, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
+import { BEDRIJFSGEGEVENS, postcodeEnPlaats, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
 import { formatEuro, formatDatum } from '#lib/format.js';
 
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -180,6 +180,56 @@ export async function stuurBevestigingVeilig(orderId) {
 }
 
 /**
+ * Verstuurt de "geleverd"-mail ("Je tickets zijn verstuurd", met de Trustpilot-knop),
+ * als dat nog niet gebeurd is. Gaat naar ELKE order op 'geleverd', zonder selectie:
+ * Trustpilot verbiedt alleen tevreden klanten uitnodigen.
+ * @param {string} orderId
+ * @param {{ idempotencyKey?: string }} [opties]
+ * @returns {Promise<{ resultaat: 'verstuurd' | 'al_verstuurd' | 'niet_geleverd' | 'onbekende_order', waarschuwing?: string }>}
+ * @throws {MailFout} als Resend de mail weigert of niet bereikbaar is
+ */
+export async function stuurGeleverdMail(orderId, { idempotencyKey } = {}) {
+	const order = controleer(
+		await supabase
+			.from('orders')
+			.select(
+				'id, ordernummer, email, status, geleverd_mail_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
+			)
+			.eq('id', orderId)
+			.maybeSingle()
+	);
+
+	if (!order) return { resultaat: 'onbekende_order' };
+	if (order.geleverd_mail_op) return { resultaat: 'al_verstuurd' };
+	if (order.status !== 'geleverd') return { resultaat: 'niet_geleverd' };
+
+	const mail = bouwGeleverdMail(order);
+	const resendId = await verstuurMail({
+		aan: order.email,
+		onderwerp: mail.onderwerp,
+		tekst: mail.tekst,
+		html: mail.html,
+		idempotencyKey
+	});
+	console.log(`[mail] geleverd-mail voor order ${order.id} verstuurd (Resend ${resendId ?? '?'})`);
+
+	const { error: dbFout } = await supabase
+		.from('orders')
+		.update({ geleverd_mail_op: new Date().toISOString() })
+		.eq('id', order.id)
+		.is('geleverd_mail_op', null);
+
+	if (dbFout) {
+		console.error(
+			`[mail] LET OP: geleverd-mail voor order ${order.id} is verstuurd, maar geleverd_mail_op kon niet worden opgeslagen`,
+			dbFout
+		);
+		return { resultaat: 'verstuurd', waarschuwing: 'De mail is verstuurd, maar het tijdstip kon niet worden opgeslagen.' };
+	}
+	return { resultaat: 'verstuurd' };
+}
+
+/**
  * Leesbare tekst van een fout. Een SvelteKit-fout (bv. uit controleer() bij een
  * databasefout) heeft zijn tekst in body.message in plaats van message.
  */
@@ -266,6 +316,81 @@ ${probleem ? `<p style="background:#fde4e1;padding:8px 12px;border-radius:6px;">
 <p><a href="${e(bestelLink)}">Je bestelling bekijken</a></p>
 <p>Met vriendelijke groet,<br>${e(w.handelsnaam)}</p>
 <p style="color:${MAIL.zacht};font-size:12px;border-top:1px solid ${MAIL.rand};padding-top:12px;margin-bottom:0;">${e(disclaimer)}<br>${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>
+</div>
+</body>
+</html>`;
+
+	return { onderwerp, tekst, html };
+}
+
+/**
+ * Maakt onderwerp, platte tekst en HTML van de geleverd-mail.
+ * De Trustpilot-knop staat er alleen in als trustpilotUrl in bedrijfsgegevens.js
+ * is ingevuld. Neutraal gevraagd ("hoe was het?"), zonder beloning of voorwaarde.
+ */
+export function bouwGeleverdMail(order) {
+	const w = BEDRIJFSGEGEVENS;
+	const nummer = order.ordernummer;
+	const bestelLink = `${BASE_URL}/bedankt/${order.id}`;
+	const review = trustpilotReviewLink();
+
+	// Alleen tickets die echt bij deze order horen (zie fase2.sql)
+	const regels = order.order_tickets
+		.filter(({ ticket }) => ticket.order_id === order.id)
+		.map(({ ticket }) => ({
+			event: ticket.event.naam,
+			type: ticket.type,
+			wanneerWaar: `${formatDatum(ticket.event.datum)}, ${ticket.event.locatie}`
+		}));
+
+	const onderwerp = `Je tickets zijn verstuurd – bestelling ${nummer}`;
+	const intro = `We hebben je tickets naar dit e-mailadres gestuurd, in een aparte mail. Zie je ze niet? Kijk dan even in je spammap, of mail ons met je ordernummer (${nummer}).`;
+	const reviewTekst = 'Hoe was het bestellen bij ons? We horen het graag, ook als er iets beter kan.';
+	const reviewKnop = 'Laat een review achter op Trustpilot';
+
+	const tekst = [
+		'Hallo,',
+		'',
+		intro,
+		'',
+		`Je bestelling (ordernummer ${nummer}):`,
+		...regels.map((r) => `- ${r.event} – ${r.type}\n  ${r.wanneerWaar}`),
+		'',
+		...(review ? [reviewTekst, `${reviewKnop}: ${review}`, ''] : []),
+		`Vragen? Beantwoord deze mail of mail naar ${w.email}.`,
+		`Je bestelling bekijken: ${bestelLink}`,
+		'',
+		'Veel plezier!',
+		w.handelsnaam,
+		'',
+		`${w.bedrijfsnaam} · KvK ${w.kvkNummer}`
+	].join('\n');
+
+	const e = escapeHtml;
+	const html = `<!doctype html>
+<html lang="nl">
+<body style="margin:0;padding:24px;background:${MAIL.achtergrond};font-family:Arial,Helvetica,sans-serif;color:${MAIL.tekst};line-height:1.5;">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid ${MAIL.rand};border-radius:12px;padding:24px;">
+${mailKop()}
+<h1 style="font-size:20px;margin:0 0 16px;color:${MAIL.merk};">Je tickets zijn verstuurd</h1>
+<p>Hallo,</p>
+<p>${e(intro)}</p>
+<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:${MAIL.zacht};font-size:13px;">Ordernummer: ${e(nummer)}</span></p>
+<ul style="padding-left:20px;margin-top:8px;">
+${regels.map((r) => `<li style="margin-bottom:8px;"><strong>${e(r.event)}</strong> – ${e(r.type)}<br><span style="color:${MAIL.zacht};">${e(r.wanneerWaar)}</span></li>`).join('\n')}
+</ul>
+${
+	review
+		? `<div style="background:${MAIL.achtergrond};border-radius:12px;padding:16px;margin:20px 0;text-align:center;">
+<p style="margin:0 0 12px;">${e(reviewTekst)}</p>
+<a href="${e(review)}" style="display:inline-block;background:${MAIL.merk};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:999px;">${e(reviewKnop)}</a>
+</div>`
+		: ''
+}
+<p>Vragen? Beantwoord deze mail of mail naar <a href="mailto:${e(w.email)}">${e(w.email)}</a>.</p>
+<p><a href="${e(bestelLink)}">Je bestelling bekijken</a></p>
+<p>Veel plezier!<br>${e(w.handelsnaam)}</p>
+<p style="color:${MAIL.zacht};font-size:12px;border-top:1px solid ${MAIL.rand};padding-top:12px;margin-bottom:0;">${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>
 </div>
 </body>
 </html>`;

@@ -1,5 +1,10 @@
 <script>
-	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
+	import {
+		BEDRIJFSGEGEVENS as w,
+		postcodeEnPlaats,
+		trustpilotReviewLink,
+		trustpilotWidgetAan
+	} from '#lib/bedrijfsgegevens.js';
 </script>
 
 <svelte:head>
@@ -75,13 +80,33 @@
 		Neem je contact op via <strong>WhatsApp</strong>, dan verloopt dat gesprek via WhatsApp (Meta) en
 		gelden ook hun voorwaarden. [[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]
 	</p>
+	{#if trustpilotWidgetAan()}
+		<p>
+			Op de homepage staat een widget van <strong>Trustpilot</strong> met onze reviews. Die wordt van de servers
+			van Trustpilot geladen; Trustpilot ziet daardoor je IP-adres en kan cookies plaatsen.
+			[[TRUSTPILOT: rol van Trustpilot, welke cookies, verwijzing naar hun privacybeleid – laat nakijken
+			of hiervoor toestemming nodig is]]
+		</p>
+	{/if}
+	{#if trustpilotReviewLink()}
+		<p>
+			Na levering vragen we iedere klant om een review op <strong>Trustpilot</strong>, via een link in de mail en
+			op de bestelpagina. We geven daarbij geen gegevens aan Trustpilot door; dat gebeurt pas als je zelf op de
+			link klikt en een review schrijft.
+		</p>
+	{/if}
 	<p>[[VERWERKERSOVEREENKOMSTEN en eventuele doorgifte buiten de EU]]</p>
 
 	<h2>Cookies</h2>
 	<p>
 		Deze site gebruikt alleen functionele cookies: <code>winkelwagen</code> (welke tickets in je
 		winkelwagen zitten, 30 minuten geldig) en, alleen voor beheerders, <code>admin_sessie</code>.
-		Er worden geen tracking- of advertentiecookies geplaatst.
+		{#if !trustpilotWidgetAan()}Er worden geen tracking- of advertentiecookies geplaatst.{/if}
+	</p>
+	<p>
+		Sluit je de nieuwsbriefpopup of meld je je aan, dan onthoudt je browser dat 30 dagen (in
+		<code>localStorage</code>, niet in een cookie), zodat de popup niet steeds terugkomt. Er gaat daarbij niets
+		naar ons toe.
 	</p>
 	<h2>Bezoekersstatistieken</h2>
 	<p>

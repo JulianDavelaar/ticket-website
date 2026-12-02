@@ -8,15 +8,16 @@
 // Bron:
 //   static/logo.svg                    het logo (lijnwerk, fill="currentColor")
 //   src/thema.css                      de kleuren
-//   scripts/stock-origineel/<id>.jpg   originele stockfoto's (niet in git)
-//   src/lib/stockfotos.js              welke foto's er zijn
+//   scripts/stock-origineel/<naam>.jpg originele foto's (niet in git); <naam> = bestandsnaam
+//                                      in afbeeldingen.js zonder .webp
+//   src/lib/afbeeldingen.js            welke foto's er zijn (PLEKKEN en FOTOBIBLIOTHEEK)
 //
 // Resultaat (komt wél in git, zodat Vercel niets hoeft te maken):
 //   static/favicon.svg, static/favicon-32.png, static/apple-touch-icon.png
 //   static/og-image.png                deelplaatje voor WhatsApp, Facebook enz.
 //   static/mail-logo.png               logo in de mails (mail-apps tonen geen SVG)
-//   static/images/<id>.webp            foto groot (max 1600 breed, ≤ 200 KB)
-//   static/images/klein/<id>.webp      foto klein (480 breed), voor kaarten en de admin
+//   static/images/<naam>.webp          foto groot (max 1600 px, ≤ 200 KB)
+//   static/images/klein/<naam>.webp    foto klein (480 breed), voor telefoons, kaarten en de admin
 //
 // Nodig: sharp (staat in devDependencies).
 
@@ -24,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { STREPEN, streepPunten } from '../src/lib/strepen.js';
-import { STOCKFOTOS } from '../src/lib/stockfotos.js';
+import { PLEKKEN, FOTOBIBLIOTHEEK } from '../src/lib/afbeeldingen.js';
 import { BEDRIJFSGEGEVENS } from '../src/lib/bedrijfsgegevens.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -114,13 +115,22 @@ async function maakLogoAfbeeldingen() {
 // ── Stockfoto's ─────────────────────────────────────────────────────────
 async function maakFotos() {
 	fs.mkdirSync(pad('static/images/klein'), { recursive: true });
-	for (const foto of STOCKFOTOS) {
+	// Alle afbeeldingen uit afbeeldingen.js, elk bestand één keer
+	const perBestand = new Map();
+	for (const foto of [...Object.values(PLEKKEN), ...FOTOBIBLIOTHEEK]) {
+		if (foto?.bestand && !perBestand.has(foto.bestand)) perBestand.set(foto.bestand, foto);
+	}
+	for (const foto of perBestand.values()) {
+		const naam = path.basename(foto.bestand).replace(/\.[a-z0-9]+$/i, '');
 		const bron = ['jpg', 'jpeg', 'png', 'webp']
-			.map((ext) => pad('scripts/stock-origineel', `${foto.id}.${ext}`))
+			.map((ext) => pad('scripts/stock-origineel', `${naam}.${ext}`))
 			.find((p) => fs.existsSync(p));
 		if (!bron) {
-			console.warn(`! ${foto.id}: geen origineel in scripts/stock-origineel/ (overgeslagen)`);
+			console.warn(`- ${foto.bestand}: geen origineel in scripts/stock-origineel/ (bestaand bestand blijft staan)`);
 			continue;
+		}
+		if (foto.bestand !== `${naam}.webp`) {
+			console.warn(`! ${foto.bestand}: het script maakt ${naam}.webp; zet dat als bestand in afbeeldingen.js`);
 		}
 		// Groot: kwaliteit omlaag tot het onder de 200 KB past
 		let kwaliteit = 78;
@@ -133,20 +143,20 @@ async function maakFotos() {
 				.toBuffer({ resolveWithObject: true });
 			kwaliteit -= 6;
 		} while (groot.data.length > 200 * 1024 && kwaliteit > 30);
-		fs.writeFileSync(pad('static/images', `${foto.id}.webp`), groot.data);
+		fs.writeFileSync(pad('static/images', `${naam}.webp`), groot.data);
 
 		const klein = await sharp(bron)
 			.rotate()
 			.resize({ width: 480, withoutEnlargement: true })
 			.webp({ quality: 72, effort: 6 })
 			.toBuffer({ resolveWithObject: true });
-		fs.writeFileSync(pad('static/images/klein', `${foto.id}.webp`), klein.data);
+		fs.writeFileSync(pad('static/images/klein', `${naam}.webp`), klein.data);
 
 		console.log(
-			`✓ ${foto.id}: ${groot.info.width}×${groot.info.height} ${Math.round(groot.data.length / 1024)} KB, ` +
+			`✓ ${naam}: ${groot.info.width}×${groot.info.height} ${Math.round(groot.data.length / 1024)} KB, ` +
 				`klein ${klein.info.width}×${klein.info.height} ${Math.round(klein.data.length / 1024)} KB` +
 				(groot.info.width !== foto.breedte || groot.info.height !== foto.hoogte
-					? `  ← pas breedte/hoogte in stockfotos.js aan naar ${groot.info.width}×${groot.info.height}`
+					? `  ← zet breedte/hoogte in afbeeldingen.js op ${groot.info.width}×${groot.info.height} (en klein: 'klein/${naam}.webp')`
 					: '')
 		);
 	}
