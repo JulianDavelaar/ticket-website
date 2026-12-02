@@ -7,3 +7,7 @@
 node_modules
 .svelte-kit
 build
+
+# Voorbeeldmateriaal en originele stockfoto's: niet op de server
+design
+scripts/stock-origineel
