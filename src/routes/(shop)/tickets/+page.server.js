@@ -1,16 +1,18 @@
-// /tickets – alle beschikbare tickets op één pagina, gegroepeerd per event.
+// /tickets – alle beschikbare tickets op één pagina, gegroepeerd per event, dag en soort.
 // Bovenaan "Uitgelicht": de events met de meeste beschikbare tickets.
 import { fail, redirect } from '@sveltejs/kit';
 import { haalKomendeEventsOp } from '#lib/server/events.js';
-import { voegToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
+import { voegGroepToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
+import { groepeerTickets } from '#lib/ticketgroepen.js';
 
 const AANTAL_UITGELICHT = 3;
 
 export async function load({ url, locals }) {
 	const zoekterm = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
-	const alleEvents = (await haalKomendeEventsOp({ metTickets: true })).filter(
-		(event) => event.aantalBeschikbaar > 0
-	);
+	const idsInWinkelwagen = locals.winkelwagen.map((ticket) => ticket.id);
+	const alleEvents = (await haalKomendeEventsOp({ metTickets: true }))
+		.filter((event) => event.aantalBeschikbaar > 0)
+		.map(({ tickets, ...event }) => ({ ...event, dagen: groepeerTickets(tickets, idsInWinkelwagen) }));
 
 	// Zoeken op naam of locatie, hoofdletterongevoelig
 	const zoek = zoekterm.toLowerCase();
@@ -29,18 +31,12 @@ export async function load({ url, locals }) {
 					.slice(0, AANTAL_UITGELICHT)
 			: [];
 
-	return {
-		zoekterm,
-		uitgelicht,
-		events,
-		idsInWinkelwagen: locals.winkelwagen.map((ticket) => ticket.id)
-	};
+	return { zoekterm, uitgelicht, events };
 }
 
 export const actions = {
 	toevoegen: async ({ request, cookies, url }) => {
-		const ticketId = (await request.formData()).get('ticket_id');
-		const resultaat = await voegToeAanWinkelwagen(cookies, ticketId);
+		const resultaat = await voegGroepToeAanWinkelwagen(cookies, await request.formData());
 
 		if (!resultaat.ok) {
 			return fail(resultaat.status, { melding: resultaat.melding });

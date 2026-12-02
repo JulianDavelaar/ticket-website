@@ -15,6 +15,9 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 8:** merknaam Ticketmaatje op één plek, en een leesbaar ordernummer (`TM-7K3Q9X`).
 - **Daarna:** alle bedrijfs- en beleidsgegevens in één bestand (zie hieronder).
 - **Fase 9:** events en tickets beheren in `/admin/events`, ook vanaf je telefoon.
+- **Fase 10:** restyle met het vossenlogo, diagonale strepen en stockfoto's; tickets per dag en
+  soort; eventpagina als productpagina met eigen beschrijving en badges; `/faq`; vernieuwde
+  `/aanvragen` en `/hoe-het-werkt`. Zie [Fase 10 in het kort](#fase-10-in-het-kort).
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
@@ -75,8 +78,11 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
       ook `reserveer_tickets()` uit fase 2.
    8. [`supabase/fase9.sql`](supabase/fase9.sql): events verbergen en verwijderen. Dit bestand
       vervangt `reserveer_tickets()` uit fase 8.
+   9. [`supabase/fase10.sql`](supabase/fase10.sql): tickets krijgen een `dag` en `soort` (bestaande
+      tickets worden omgezet), events een `beschrijving`, `website` en `afbeelding`, aanvragen een
+      `event_id`, plus de functie `verkocht_sinds()` voor de badge "Veel gevraagd".
 
-   Fase 2 tot en met 9 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 10 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -195,6 +201,23 @@ supabase/fase6.sql                  Fase 6: orders.email_verzonden_op
 supabase/fase7.sql                  Fase 7: tabellen aanvragen en nieuwsbrief
 supabase/fase8.sql                  Fase 8: orders.ordernummer (TM-…), nieuwe reserveer_tickets()
 supabase/fase9.sql                  Fase 9: events.verborgen_op, verwijder_event(), nieuwe reserveer_tickets()
+supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, events.beschrijving/website/afbeelding,
+                                    aanvragen.event_id/dag/soort, verkocht_sinds()
+static/logo.svg                     Het logo (de vos); bron voor alle logo-afbeeldingen
+static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-logo.png
+                                    Gemaakt door scripts/maak-afbeeldingen.mjs (niet met de hand aanpassen)
+static/images/                      Stockfoto's als WebP (groot + klein/), zie "Stockfoto's"
+scripts/maak-afbeeldingen.mjs       Maakt favicons, deelplaatje, mail-logo en de WebP-foto's opnieuw
+src/lib/stockfotos.js               Lijst van alle stockfoto's: id, categorie, alt-tekst, bron, fotograaf
+src/lib/strepen.js, Strepen.svelte  De diagonale strepen (sfeeraccent)
+src/lib/Logo.svelte                 Het logo inline (neemt de tekstkleur aan)
+src/lib/EventBeeld.svelte           Foto van een event of tickettype, of een kleurverloop met de naam
+src/lib/TicketGroepen.svelte        Tickets per dag en soort met koopknop (eventpagina, /tickets)
+src/lib/ticketgroepen.js            Groeperen per dag/soort, dagvolgorde, standaardwaarden
+src/lib/Badges.svelte               "Nog maar X tickets" en "Veel gevraagd" (alleen uit echte data)
+src/lib/Beloftes.svelte             Vier zekerheden op de eventpagina
+src/lib/EventKiezer.svelte          Toegankelijke combobox voor het eventveld op /aanvragen
+src/lib/admin/FotoKiezer.svelte     Stockfoto kiezen in de admin (voorbeeldjes als radioknoppen)
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
 src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
@@ -234,8 +257,9 @@ src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
   +layout.*                           header met menu en winkelwagen, footer, WhatsApp-knop
   +page.*                             /                  hero, vertrouwensbalk, eventkaarten
   tickets/+page.*                     /tickets           alles per event, "Uitgelicht", zoeken, toevoegen
-  hoe-het-werkt/+page.svelte          /hoe-het-werkt     uitleg in vier stappen
-  event/[slug]/+page.*                /event/[slug]      tickets + action "toevoegen" + disclaimer
+  hoe-het-werkt/+page.svelte          /hoe-het-werkt     het verhaal in vijf kaarten
+  faq/+page.svelte                    /faq               veelgestelde vragen (uitklapbaar)
+  event/[slug]/+page.*                /event/[slug]      productpagina: foto, beschrijving, tickets per dag/soort
   winkelwagen/+page.*                 /winkelwagen       actions "verwijderen" en "afrekenen"
   bedankt/[orderId]/+page.*           /bedankt/[id]      status van de bestelling
   aanvragen/+page.*                   /aanvragen         aanvraagformulier
@@ -468,7 +492,18 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
     hem zelf aanpast. Bestaat hij al, dan komt er `-2`, `-3`, … achter.
   - **Datum:** moet in de toekomst liggen. Bij bewerken alleen als je de datum verandert, zodat je
     een voorbij event nog wel kunt hernoemen.
-- **Tickets toevoegen:** type, inkoopprijs, verkoopprijs en aantal. Bij aantal 3 komen er 3 losse
+- **Beschrijving, website en foto** (onder "Event bewerken"): een korte tekst in je eigen woorden
+  (lege regel = nieuwe alinea; neem geen tekst over van de organisator), de officiële site
+  (alleen `https://`, verschijnt als "Meer info op de officiële site") en een stockfoto. Geen foto
+  gekozen? Dan toont de winkel een kleurverloop met de eventnaam.
+- **Dag en soort:** elk ticket heeft een **dag** (Vrijdag, Zaterdag, Zondag, Weekend, … of leeg
+  bij een eendaags event) en een **soort** (Regular, Staanplaats, Early Entrance, VIP, …). Beide
+  velden tonen suggesties: de dagen van dit event, de soorten van alle events en de
+  standaardwaarden. Een nieuwe waarde typ je gewoon in. De winkel groepeert de tickets per dag en
+  soort; de kolom `type` ("Zaterdag · Regular") vult de database zelf.
+- **Foto per soort:** in het blok "Foto per soort" kies je per dag + soort een foto (bv. publiek,
+  podium, lounge). Zonder eigen foto staat de eventfoto ernaast.
+- **Tickets toevoegen:** dag, soort, inkoopprijs, verkoopprijs en aantal. Bij aantal 3 komen er 3 losse
   rijen, in één keer (alles of niets, maximaal 50 per keer). De verkoopprijs moet hoger zijn dan
   € 0, de inkoopprijs mag 0 zijn. Je mag `12,50` of `12.50` typen. Ligt de verkoopprijs onder de
   inkoopprijs, dan zie je de marge in rood, maar opslaan mag. Bij een voorbij event kun je geen
@@ -477,7 +512,7 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
 
   | Status | Wat kan er |
   |---|---|
-  | `beschikbaar` | **Bewerken** (type en prijzen) en **Op vervallen zetten** |
+  | `beschikbaar` | **Bewerken** (dag, soort en prijzen) en **Op vervallen zetten** |
   | `gereserveerd`, `verkocht` | Alleen bekijken, met het ordernummer erbij |
   | `vervallen` door jezelf | **Terugzetten naar beschikbaar** |
   | `vervallen` door een refund | Alleen bekijken |
@@ -547,7 +582,10 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
 | `/retour` | Herroeping en wanneer/hoe er terugbetaald wordt |
 
 - **Links:** de footer van elke winkelpagina linkt naar alle vier.
-- **Disclaimer:** die over ongeldig verklaarde tickets staat in de footer én op elke eventpagina.
+- **Disclaimer:** wettelijk moeten kopers weten dat een doorverkocht ticket ongeldig kan worden
+  verklaard. Dat staat klein en rustig op elke eventpagina (onderaan), in de footer, in één regel
+  vlak boven **Afrekenen** en onderaan de bevestigingsmail. De volledige uitleg staat in
+  `/voorwaarden` (artikel 6) en `/faq`. Op de homepage en in de hero's staat hij bewust niet.
 - **Geen verzonnen juridische tekst.** Er staan alleen kopjes, feitelijke beschrijvingen van wat de
   site doet, en placeholders `[[…]]`.
 - **Lijstje per pagina.** Onderaan elk `.svelte`-bestand staat een HTML-comment met wat je nog moet
@@ -622,6 +660,111 @@ Als je domein er is:
 Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De oude
 `*.vercel.app`-URL blijft werken, dus die komen gewoon aan.
 
+## Fase 10 in het kort
+
+### Logo en afbeeldingen
+- **Bron:** [`static/logo.svg`](static/logo.svg), lijnwerk met `fill="currentColor"`. In de header
+  en footer staat het inline (`src/lib/Logo.svelte`), zodat het de tekstkleur aanneemt.
+- **Afgeleide bestanden** maakt `node scripts/maak-afbeeldingen.mjs logo` (met `sharp`, een
+  devDependency): `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180×180),
+  `og-image.png` (1200×630, het deelplaatje voor WhatsApp en sociale media) en `mail-logo.png`
+  (mailprogramma's tonen geen SVG). Nieuw logo of nieuwe kleuren? Draai het script opnieuw.
+- **Hover op het logo:** een lichtblauw rondje en een kleine schaal, alleen met een muis.
+
+### Strepen
+- **Wat:** diagonale strepen (45°, vanuit één hoek) in navy, lichter blauw, oranje en geel, half
+  doorzichtig over elkaar. Inline SVG uit [`src/lib/strepen.js`](src/lib/strepen.js): een vaste
+  lijst, dus elke keer hetzelfde.
+- **Waar:** groot in de hero (rechtsboven, achter de foto); klein in de hoek van "Komende events"
+  en bovenaan `/hoe-het-werkt`, `/aanvragen` en `/faq`. Nooit achter lopende tekst of formulieren.
+- **Beweging:** ze schuiven bij het laden in beeld, behalve bij "minder beweging"
+  (`prefers-reduced-motion`). Op mobiel zijn ze kleiner en vallen de helft van de strepen weg.
+
+### Hover, focus en beweging
+- Hover-effecten staan alleen binnen `@media (hover: hover) and (pointer: fine)`. Op een
+  touchscreen verbergt of verandert hover nooit iets.
+- Knoppen, eventkaarten en de winkelwagen krijgen bij hover **en** toetsenbordfocus een zachte
+  gloed en tillen een paar pixels op. Bij "minder beweging" blijft alleen de gloed.
+- De focusrand is altijd zichtbaar bij toetsenbordgebruik.
+
+### Navigatie
+- **Menu:** Tickets, Hoe het werkt, Aanvragen, FAQ, Contact. Op een computer naast elkaar, op een
+  telefoon achter een **Menu**-knop (Escape sluit hem). Zonder JavaScript staat het menu gewoon
+  open.
+- **Winkelwagen:** alleen een rond oranje icoon met een teller. Schermlezers horen "Winkelwagen,
+  2 tickets" (verborgen tekst in de link, geen `aria-label`, zodat het aantal niet wegvalt).
+
+### Eventpagina en badges
+- **Bovenaan:** de eventfoto met naam, datum en locatie. Daaronder de eigen beschrijving en
+  eventueel de link naar de officiële site.
+- **Tickets per dag en soort,** met foto, aantal, prijs en een oranje koopknop. Tickets met
+  dezelfde dag, soort en prijs zijn één regel; de knop pakt zelf een vrij ticket uit die groep
+  (`voegGroepToeAanWinkelwagen()`). Op `/tickets` dezelfde groepering, zonder foto's.
+- **Badges** (alleen uit echte data, berekend in
+  [`src/lib/server/events.js`](src/lib/server/events.js)):
+  - **"🔥 Nog maar X tickets"** als een event 1 tot en met `NOG_MAAR_VANAF` (3) beschikbare
+    tickets heeft.
+  - **"Veel gevraagd"** als er in de afgelopen `VEEL_GEVRAAGD_DAGEN` (7) dagen minstens
+    `VEEL_GEVRAAGD_AANTAL` (5) tickets van het event zijn verkocht (betaald, niet terugbetaald;
+    `verkocht_sinds()` in fase10.sql).
+- **Vier zekerheden** (`src/lib/Beloftes.svelte`): tickets per mail, WhatsApp (alleen met
+  nummer), veilig betalen, geld terug als we niet kunnen leveren (zoals in artikel 5 van de
+  voorwaarden).
+- **Homepage:** eventkaarten in lichtblauw, met de foto achter het datumblok. Met een muis schuift
+  bij hover of focus een strook omhoog met de soorten en vanaf-prijzen.
+
+### Stockfoto's
+- **Regels:** alleen rechtenvrije foto's (Unsplash- of Pexels-licentie). Geen festivallogo's,
+  posters, foto's van de organisator, herkenbare locaties met branding of herkenbare artiesten.
+- **Bestanden:** WebP in `static/images/` (max. 1600 px, onder 200 KB) en `static/images/klein/`
+  (480 px), met breedte, hoogte en alt-tekst in [`src/lib/stockfotos.js`](src/lib/stockfotos.js).
+- **Nieuwe foto toevoegen:** zet het origineel in `scripts/stock-origineel/<id>.jpg` (die map
+  staat niet in git), voeg een regel toe aan `stockfotos.js` en draai
+  `node scripts/maak-afbeeldingen.mjs fotos`. Het script meldt de juiste breedte en hoogte.
+- **In gebruik** (alle onder de [Unsplash-licentie](https://unsplash.com/license)):
+
+| Id | Waar | Fotograaf | Bron |
+|---|---|---|---|
+| `hero-dansen` | Homepage (hero) | Philipp | [Unsplash](https://unsplash.com/photos/people-dancing-during-sunset-KPkIpGg-GFE) |
+| `hero-vrienden` | Homepage (hero, desktop) | Duy Pham | [Unsplash](https://unsplash.com/photos/people-holding-shoulders-sitting-on-wall-Cecb0_8Hx-o) |
+| `hero-hartje` | /aanvragen | Anthony DELANOIX | [Unsplash](https://unsplash.com/photos/person-performing-heart-hand-gesture-hzgs56Ze49s) |
+| `techno-groen` | Eventfoto (techno) | A J. | [Unsplash](https://unsplash.com/photos/people-dancing-inside-room-with-green-lights-A_0C42zmz1Q) |
+| `techno-laser` | Eventfoto (techno) | Aleksandr Popov | [Unsplash](https://unsplash.com/photos/a-group-of-people-standing-around-in-a-room-9vDdkxSCAD4) |
+| `techno-rood` | Eventfoto (techno) | Pim Myten | [Unsplash](https://unsplash.com/photos/people-partying-inside-room-m41k1lTzjVM) |
+| `festival-handen` | Eventfoto (festival) | Daniela Becerra | [Unsplash](https://unsplash.com/photos/a-group-of-people-raising-their-hands-in-the-air-SvwmxHVO9ko) |
+| `festival-zonsondergang` | Eventfoto (festival) | Luca Iaconelli | [Unsplash](https://unsplash.com/photos/silhouette-of-people-raising-their-hands-during-sunset-kvBOc0nxNlk) |
+| `concert-paars` | Eventfoto (concert) | ActionVance | [Unsplash](https://unsplash.com/photos/crowd-facing-lighted-stage-eXVd7gDPO9A) |
+| `concert-oranje` | Eventfoto (concert) | Tijs van Leur | [Unsplash](https://unsplash.com/photos/people-raising-their-hands-on-concert-Qnlp3FCO2vc) |
+| `publiek` | Tickettype | ANGIE BAONGOC | [Unsplash](https://unsplash.com/photos/crowd-of-people-watching-a-concert-performance-1QDJuie_azU) |
+| `podium` | Tickettype | Elijah Ekdahl | [Unsplash](https://unsplash.com/photos/empty-stage-with-lights-8XxF2kYHIgo) |
+| `lounge` | Tickettype | Jazmin Wong | [Unsplash](https://unsplash.com/photos/bar-with-rows-of-liquor-bottles-and-stools-aHDZ3pzo3S0) |
+
+### Pagina's op mobiel en desktop
+
+| Pagina | Mobiel | Desktop |
+|---|---|---|
+| Header | Logo, Menu-knop, oranje winkelwagen; menu klapt uit onder de header | Logo links, menu en winkelwagen rechts op één regel |
+| `/` | Tekst en zoekbalk, daaronder de foto met strepen; vertrouwensbalk; eventkaarten onder elkaar | Tekst links, foto rechts met een tweede kleine foto en grote strepen; kaarten in 3 kolommen met hover-strook |
+| `/tickets` | Per event een kop met fotootje, daaronder de soorten met prijs en een brede koopknop | Soorten op één regel: naam, prijs, knop |
+| `/event/[slug]` | Foto met naam en datum, beschrijving, tickets per dag (foto, soort, prijs, brede knop), zekerheden, disclaimer | Tickets links, de vier zekerheden rechts in een vaste kolom |
+| `/winkelwagen` | Lijst, totaal, e-mail, één disclaimerregel, brede oranje knop | Idem, smalle kolom |
+| `/faq` | Uitklapbare vragen onder elkaar, strepen in de hoek boven de kop | Idem, maximaal 720 px breed |
+| `/hoe-het-werkt` | Vijf kaarten onder elkaar, gecentreerd, knoppen onderaan | Idem, smalle gecentreerde kolom |
+| `/aanvragen` | Kop met strepen, foto, formulier als witte kaart | Idem, gecentreerd, 640 px breed |
+
+### Apple Pay
+Geen code nodig. We gebruiken de **hosted checkout** van Mollie zonder vaste betaalmethode. Volgens
+de [Mollie-docs](https://docs.mollie.com/docs/apple-pay) zet je in het Mollie Dashboard op je
+websiteprofiel **Creditcard én Apple Pay** aan. Klanten met een Apple-apparaat waarop Apple Pay is
+ingesteld, zien de optie dan vanzelf in de Mollie-checkout.
+
+- **Domeinverificatie** (het bestand `/.well-known/apple-developer-merchantid-domain-association`)
+  is alleen nodig bij een eigen Apple Pay-knop ("direct integration"). Bij de hosted checkout
+  noemt Mollie dit niet, dus het is niet geregeld.
+- **Na het aanzetten:** zet `betaalmethode` in `bedrijfsgegevens.js` op bv. `'iDEAL of Apple Pay'`,
+  zodat de teksten op de site kloppen.
+- **Niet getest:** de docs zeggen niet of Apple Pay in testmodus verschijnt.
+
 ## Kleuren aanpassen
 
 Alle kleuren, het lettertype en de maten van de winkel staan in
@@ -629,8 +772,11 @@ Alle kleuren, het lettertype en de maten van de winkel staan in
 
 | Variabele | Waarvoor |
 |---|---|
-| `--kleur-merk` | Hoofdkleur: links, gewone knoppen, menu. Een donkere versie ervan is de hero en de footer |
-| `--kleur-koopknop` | **Alleen** knoppen waarmee je iets koopt (In winkelwagen, Afrekenen) en de winkelwagenteller |
+| `--kleur-merk` | Diep blauw: koppen, logo, links, gewone knoppen, footer |
+| `--kleur-merk-helder` | Lichter blauw: focusranden, iconen, strepen |
+| `--kleur-merk-tint` | Heel lichte tint blauw: eventkaarten, blokken, actief menu-item |
+| `--kleur-koopknop` | Oranje: **alleen** kopen (In winkelwagen, Afrekenen), de winkelwagen in de header en badges |
+| `--kleur-oranje-fel`, `--kleur-geel` | Alleen decoratie (strepen, accenten); nooit achter witte tekst |
 | `--kleur-tekst`, `--kleur-tekst-zacht` | Gewone tekst, en uitleg/datums |
 | `--kleur-achtergrond`, `--kleur-vlak`, `--kleur-rand` | Achter de pagina, kaarten/header, lijnen |
 | `--kleur-goed`, `--kleur-let-op`, `--kleur-fout` | Bevestigingen, waarschuwingen/disclaimer, fouten |
@@ -644,12 +790,20 @@ Alle kleuren, het lettertype en de maten van de winkel staan in
 - **Kleurverloop per event:** wordt berekend uit de naam van het event (`src/lib/eventkleur.js`),
   donker genoeg voor witte tekst bij elke tint.
 
+- **Logo, strepen, favicon en mail volgen mee.** Het logo en de strepen gebruiken de variabelen.
+  Na een kleurwijziging draai je `node scripts/maak-afbeeldingen.mjs logo` voor favicon,
+  deelplaatje en mail-logo; de mailkleuren staan vast bovenin `src/lib/server/mail.js`.
+- **Tekstkleuren:** koppen en merkelementen in `--kleur-merk`, lopende tekst en eventnamen in
+  `--kleur-tekst` (bijna zwart), secundaire info in `--kleur-tekst-zacht`. Eventnamen zijn geen
+  blauwe tekstlinks maar kaarten.
+
 ### Waarom deze kleuren
-- **Diep indigo (`#2b3990`) als hoofdkleur.** Blauwtinten worden geassocieerd met betrouwbaarheid
-  en zijn gangbaar bij betaal- en ticketdiensten. Deze tint is eigen: donkerder en paarser dan het
-  helderblauw van grote ticketplatforms. Wit erop: 10:1.
-- **Warm oranje (`#c4441c`) alleen voor kopen.** Eén warme kleur die je blik naar de koopknop
-  trekt, juist omdat de rest van de site koel is. Wit erop: 5,0:1, net boven de AA-norm.
+- **Diep navy (`#1b2a6b`) als hoofdkleur.** Blauwtinten worden geassocieerd met betrouwbaarheid
+  en zijn gangbaar bij betaal- en ticketdiensten. Het logo is lijnwerk in één kleur; het neemt
+  deze navy aan. Wit erop: 13,2:1.
+- **Oranje (`#c2410c`) voor kopen en badges.** Eén warme kleur die je blik naar de koopknop
+  trekt, juist omdat de rest van de site koel is. Wit erop: 5,2:1.
+- **Fel oranje en warm geel** alleen in de strepen en kleine accenten.
 - **Koele, lichtgrijze achtergrond** met witte kaarten: rustig en "zakelijk", en de kaarten
   springen eruit.
 - **Systeemlettertype:** laadt direct (belangrijk op mobiel, waar de meeste bezoekers vandaan
@@ -663,15 +817,23 @@ randen van invoervelden en focusranden). De krapste:
 |---|---|
 | Witte tekst op de lichtste event-tint (geel) | 4,72:1 |
 | Groene tekst op lichtgroen (bevestiging) | 4,67:1 |
-| Witte tekst op de koopknop | 5,01:1 |
+| Oranje tekst op de achtergrond ("Bekijk tickets →") | 4,83:1 |
+| Witte tekst op de koopknop | 5,18:1 |
+| Grijze tekst op de lichtblauwe eventkaart | 5,89:1 |
 
 Verander je een kleur, controleer dan met een contrastchecker (bv. de WebAIM Contrast Checker) of
 tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopknop` en op
 `--kleur-merk`.
 
 ## Aanvragen
-- **Formulier:** `/aanvragen` vraagt het event, de datum (niet in het verleden), het aantal (1–20),
-  het e-mailadres en eventueel een telefoonnummer.
+- **Formulier:** `/aanvragen` vraagt het event, het aantal (1–20), het e-mailadres en eventueel een
+  telefoonnummer.
+- **Eventveld met suggesties:** typ en kies uit de komende events (pijltjes, Enter, Escape; een
+  toegankelijke combobox). Kies je een event, dan vult de site de datum zelf in en verschijnen
+  **dag** en **soort** als keuzelijsten (uit de tickets van dat event, ook uitverkochte). Staat het
+  event er niet tussen, dan typ je de naam zelf en vul je een datum in (niet in het verleden).
+  Opgeslagen wordt `event_id` (gekozen) of alleen de getypte naam. Zonder JavaScript is het een
+  gewoon tekstveld.
 - **Opslaan en mailen:** de aanvraag komt in de tabel `aanvragen`, en er gaat een mail naar
   `email` uit [`bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js). Met **Beantwoorden** mail je direct de aanvrager. Mislukt die mail, dan
   staat de aanvraag toch in `/admin` (`[mail] MISLUKT` in de log).
@@ -920,6 +1082,15 @@ Loop dit af op je productie-URL.
   wachtwoord, en meerdere pogingen tegelijk worden niet tegengehouden. Het wachtwoord moet dus
   lang en uniek zijn. Voor productie hoort er rate limiting per IP bij, bijvoorbeeld een
   rate-limit-regel op `/admin/login` in Vercel's Firewall.
+
+**Fase 10:**
+- **Volledige tekst over ongeldig verklaarde tickets** ontbreekt nog: artikel 6 van
+  `/voorwaarden` heeft een placeholder voor de gevolgen. `/faq` verwijst ernaar.
+- **"Veel gevraagd"** verschijnt pas als er echte verkopen zijn; met de huidige (lege) orders nooit.
+- **Foto's per categorie:** 2 à 3 per soort event. Krijgen meerdere events dezelfde foto, voeg dan
+  foto's toe (zie [Stockfoto's](#stockfotos)).
+- **Niet getest op een echte iPhone of in Safari;** wel in Chromium op 375 px en op desktop.
+- **Apple Pay** is niet getest (zie [Apple Pay](#apple-pay)).
 
 **Handmatig of nog niet gebouwd:**
 - **Levering.** De bevestigingsmail gaat automatisch, maar de tickets zelf niet. Die mail je zelf

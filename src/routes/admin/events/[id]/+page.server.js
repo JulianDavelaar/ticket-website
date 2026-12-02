@@ -18,15 +18,17 @@ import {
 	vrijeSlug,
 	isDubbeleSlug,
 	isoNaarAmsterdamInvoer,
-	centNaarInvoer
+	centNaarInvoer,
+	leesAfbeelding
 } from '#lib/server/admin-events.js';
+import { STANDAARD_DAGEN, STANDAARD_SOORTEN, vergelijkDagen, ticketLabel } from '#lib/ticketgroepen.js';
 
 const STATUS_VOLGORDE = ['beschikbaar', 'gereserveerd', 'verkocht', 'vervallen'];
 
 async function haalEventOp(id) {
 	if (!isUuid(id)) error(404, 'Dit event bestaat niet.');
 	const event = controleer(
-		await supabase.from('events').select('id, naam, datum, locatie, slug, verborgen_op').eq('id', id).maybeSingle()
+		await supabase.from('events').select('id, naam, datum, locatie, slug, verborgen_op, beschrijving, website, afbeelding').eq('id', id).maybeSingle()
 	);
 	if (!event) error(404, 'Dit event bestaat niet (meer).');
 	return event;
@@ -40,7 +42,7 @@ export async function load({ params, url }) {
 		await supabase
 			.from('tickets')
 			.select(
-				'id, type, inkoopprijs_cent, verkoopprijs_cent, status, gereserveerd_tot, order_id, ' +
+				'id, dag, soort, afbeelding, inkoopprijs_cent, verkoopprijs_cent, status, gereserveerd_tot, order_id, ' +
 					'bestelling:orders!tickets_order_id_fkey (ordernummer), order_tickets (order_id)'
 			)
 			.eq('event_id', event.id)
@@ -49,7 +51,9 @@ export async function load({ params, url }) {
 	const tickets = rijen
 		.map((ticket) => ({
 			id: ticket.id,
-			type: ticket.type,
+			dag: ticket.dag ?? '',
+			soort: ticket.soort,
+			label: ticketLabel(ticket),
 			inkoopCent: ticket.inkoopprijs_cent,
 			verkoopCent: ticket.verkoopprijs_cent,
 			inkoop: centNaarInvoer(ticket.inkoopprijs_cent),
@@ -62,11 +66,33 @@ export async function load({ params, url }) {
 		.sort(
 			(a, b) =>
 				STATUS_VOLGORDE.indexOf(a.status) - STATUS_VOLGORDE.indexOf(b.status) ||
-				a.type.localeCompare(b.type, 'nl') ||
+				vergelijkDagen(a.dag || null, b.dag || null) ||
+				a.soort.localeCompare(b.soort, 'nl') ||
 				a.verkoopCent - b.verkoopCent
 		);
 
 	const tel = (status) => tickets.filter((ticket) => ticket.status === status).length;
+
+	// Suggesties voor dag en soort: wat dit event al heeft, plus de standaardwaarden.
+	// Soorten ook van andere events, zodat je overal dezelfde namen gebruikt.
+	const alleSoorten = controleer(await supabase.from('tickets').select('soort').limit(2000)).map((r) => r.soort);
+	const uniek = (lijst) => [...new Set(lijst.filter(Boolean))];
+	const suggesties = {
+		dagen: uniek([...rijen.map((r) => r.dag), ...STANDAARD_DAGEN]).sort((a, b) => vergelijkDagen(a, b)),
+		soorten: uniek([...STANDAARD_SOORTEN, ...alleSoorten]).sort((a, b) => a.localeCompare(b, 'nl'))
+	};
+
+	// Foto per soort (dag + soort): de eerste foto die bij een ticket van die groep staat.
+	const fotoGroepen = new Map();
+	for (const r of rijen) {
+		const sleutel = `${r.dag ?? ''}|${r.soort}`;
+		if (!fotoGroepen.has(sleutel)) {
+			fotoGroepen.set(sleutel, { dag: r.dag ?? '', soort: r.soort, label: ticketLabel(r), afbeelding: r.afbeelding ?? '', aantal: 0 });
+		}
+		const g = fotoGroepen.get(sleutel);
+		g.aantal += 1;
+		if (!g.afbeelding && r.afbeelding) g.afbeelding = r.afbeelding;
+	}
 	const ooitInOrder = rijen.some((ticket) => ticket.order_id !== null || ticket.order_tickets.length > 0);
 
 	return {
@@ -75,6 +101,7 @@ export async function load({ params, url }) {
 			naam: event.naam,
 			datum: event.datum,
 			slug: event.slug,
+			afbeelding: event.afbeelding,
 			verborgen: event.verborgen_op !== null,
 			voorbij: Date.parse(event.datum) < Date.now()
 		},
@@ -82,8 +109,15 @@ export async function load({ params, url }) {
 			naam: event.naam,
 			datum: isoNaarAmsterdamInvoer(event.datum),
 			locatie: event.locatie,
-			slug: event.slug
+			slug: event.slug,
+			beschrijving: event.beschrijving ?? '',
+			website: event.website ?? '',
+			afbeelding: event.afbeelding ?? ''
 		},
+		suggesties,
+		fotoGroepen: [...fotoGroepen.values()].sort(
+			(a, b) => vergelijkDagen(a.dag || null, b.dag || null) || a.soort.localeCompare(b.soort, 'nl')
+		),
 		tickets,
 		aantallen: Object.fromEntries(STATUS_VOLGORDE.map((status) => [status, tel(status)])),
 		verwijderbaar: !ooitInOrder,
@@ -196,6 +230,27 @@ export const actions = {
 			return fail(409, { actie: 'ticket', ticketId, melding: 'Dit ticket is niet meer beschikbaar (net gereserveerd of verkocht); er is niets gewijzigd.' });
 		}
 		return { actie: 'ticket', ticketId, ok: 'Ticket opgeslagen.' };
+	},
+
+	// Foto voor alle tickets van één soort (dag + soort) van dit event, ook verkochte:
+	// de foto is alleen versiering en verandert niets aan de bestelling.
+	soortFoto: async ({ params, request }) => {
+		const event = await haalEventOp(params.id);
+		const formData = await request.formData();
+		const dag = String(formData.get('dag') ?? '').trim();
+		const soort = String(formData.get('soort') ?? '').trim();
+		if (!soort) return fail(400, { actie: 'foto', melding: 'Onbekende soort.' });
+
+		let query = supabase
+			.from('tickets')
+			.update({ afbeelding: leesAfbeelding(formData.get('afbeelding')) })
+			.eq('event_id', event.id)
+			.eq('soort', soort);
+		query = dag ? query.eq('dag', dag) : query.is('dag', null);
+		const rijen = controleer(await query.select('id'));
+		if (rijen.length === 0) return fail(404, { actie: 'foto', melding: 'Geen tickets van deze soort gevonden.' });
+
+		return { actie: 'foto', sleutel: `${dag}|${soort}`, ok: 'Foto opgeslagen.' };
 	},
 
 	ticketVervallen: async ({ params, request }) => {

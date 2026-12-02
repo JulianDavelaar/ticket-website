@@ -31,7 +31,7 @@
 			{#each data.tickets as ticket (ticket.id)}
 				<li class="ticketregel">
 					<span class="ticket-type">
-						<a href="/event/{ticket.event.slug}">{ticket.event.naam}</a>
+						<a href="/event/{ticket.event.slug}" class="ticket-eventnaam">{ticket.event.naam}</a>
 						<small>{formatDatum(ticket.event.datum)} · {ticket.event.locatie}</small>
 						<small>{ticket.type}</small>
 					</span>
@@ -69,6 +69,11 @@
 				<label for="email">E-mailadres <span class="optioneel">(hier sturen we je tickets naartoe)</span></label>
 				<input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
 			</div>
+			<!-- Wettelijk verplicht vóór betalen; kort en vriendelijk. Volledige uitleg in /faq en /voorwaarden. -->
+			<p class="klein zacht afreken-disclaimer">
+				Goed om te weten: dit zijn doorverkochte tickets, die de organisator ongeldig kan verklaren.
+				<a href="/faq#geldigheid">Meer uitleg</a>
+			</p>
 			<button type="submit" class="knop knop-kopen knop-breed" disabled={bezig}>
 				{bezig ? 'Betaling wordt gestart…' : 'Afrekenen'}
 			</button>

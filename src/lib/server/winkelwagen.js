@@ -111,3 +111,46 @@ export async function voegToeAanWinkelwagen(cookies, ticketId) {
 	}
 	return { ok: true };
 }
+
+/**
+ * Zet één ticket uit een groep (event + dag + soort + prijs) in de winkelwagen.
+ * De koper kiest geen los ticket: we pakken een vrij ticket dat nog niet in de
+ * winkelwagen zit. Gebruikt door de eventpagina en /tickets.
+ * @param {FormData} formData  met event_id, dag (mag leeg), soort en prijs (cent)
+ * @returns {Promise<{ ok: true } | { ok: false, status: number, melding: string }>}
+ */
+export async function voegGroepToeAanWinkelwagen(cookies, formData) {
+	const eventId = String(formData.get('event_id') ?? '');
+	const dag = String(formData.get('dag') ?? '').trim();
+	const soort = String(formData.get('soort') ?? '').trim();
+	const prijsCent = Number(formData.get('prijs'));
+
+	if (!isUuid(eventId) || !soort || soort.length > 100 || dag.length > 40 || !Number.isInteger(prijsCent)) {
+		return { ok: false, status: 400, melding: 'Onbekend ticket.' };
+	}
+
+	const ids = leesIds(cookies);
+	if (ids.length >= MAX_TICKETS) {
+		return { ok: false, status: 400, melding: `Je kunt maximaal ${MAX_TICKETS} tickets tegelijk kopen.` };
+	}
+
+	let query = supabase
+		.from('tickets')
+		.select('id, event:events!inner (verborgen_op)')
+		.eq('event_id', eventId)
+		.eq('soort', soort)
+		.eq('verkoopprijs_cent', prijsCent)
+		.eq('status', 'beschikbaar')
+		.is('event.verborgen_op', null)
+		.order('id')
+		.limit(MAX_TICKETS + 1);
+	query = dag ? query.eq('dag', dag) : query.is('dag', null);
+
+	const vrij = controleer(await query).find((ticket) => !ids.includes(ticket.id));
+	if (!vrij) {
+		return { ok: false, status: 409, melding: 'Van dit ticket zijn er helaas geen meer beschikbaar.' };
+	}
+
+	schrijfIds(cookies, [...ids, vrij.id]);
+	return { ok: true };
+}

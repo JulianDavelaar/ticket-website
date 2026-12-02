@@ -1,8 +1,11 @@
-// Eventpagina: details van één event + de tickets die nog beschikbaar zijn.
+// Eventpagina: details van één event + de tickets die nog beschikbaar zijn,
+// gegroepeerd per dag en soort.
 import { error, fail, redirect } from '@sveltejs/kit';
 import { supabase, controleer } from '#lib/server/supabase.js';
-import { voegToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
+import { voegGroepToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
 import { releaseExpiredReservations } from '#lib/server/reserveringen.js';
+import { badgesVoor, recentVerkochtPerEvent } from '#lib/server/events.js';
+import { groepeerTickets } from '#lib/ticketgroepen.js';
 
 export async function load({ params, locals }) {
 	// Eerst verlopen reserveringen vrijgeven, zodat die tickets weer te koop staan.
@@ -11,7 +14,7 @@ export async function load({ params, locals }) {
 	const event = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, datum, locatie, slug')
+			.select('id, naam, datum, locatie, slug, afbeelding, beschrijving, website')
 			.eq('slug', params.slug)
 			.is('verborgen_op', null) // verborgen event = 404
 			.maybeSingle()
@@ -22,27 +25,32 @@ export async function load({ params, locals }) {
 	}
 
 	// Let op: inkoopprijs_cent vragen we bewust NIET op.
-	const tickets = controleer(
-		await supabase
+	const [tickets, recent] = await Promise.all([
+		supabase
 			.from('tickets')
-			.select('id, type, verkoopprijs_cent')
+			.select('id, dag, soort, verkoopprijs_cent, afbeelding')
 			.eq('event_id', event.id)
 			.eq('status', 'beschikbaar')
 			.order('verkoopprijs_cent')
-	);
+			.then(controleer),
+		recentVerkochtPerEvent()
+	]);
 
 	return {
 		event,
-		tickets,
-		// Zo kan de pagina tonen welke tickets je al in je winkelwagen hebt.
-		idsInWinkelwagen: locals.winkelwagen.map((ticket) => ticket.id)
+		voorbij: new Date(event.datum) < new Date(),
+		dagen: groepeerTickets(
+			tickets,
+			locals.winkelwagen.map((ticket) => ticket.id)
+		),
+		aantalBeschikbaar: tickets.length,
+		badges: badgesVoor(tickets.length, recent.get(event.id) ?? 0)
 	};
 }
 
 export const actions = {
 	toevoegen: async ({ request, cookies, url }) => {
-		const ticketId = (await request.formData()).get('ticket_id');
-		const resultaat = await voegToeAanWinkelwagen(cookies, ticketId);
+		const resultaat = await voegGroepToeAanWinkelwagen(cookies, await request.formData());
 
 		if (!resultaat.ok) {
 			return fail(resultaat.status, { melding: resultaat.melding });

@@ -1,8 +1,9 @@
 <script>
-	import { enhance } from '$app/forms';
 	import EventKaart from '#lib/EventKaart.svelte';
-	import { formatEuro, formatDatum } from '#lib/format.js';
-	import { eventVerloop } from '#lib/eventkleur.js';
+	import EventBeeld from '#lib/EventBeeld.svelte';
+	import Badges from '#lib/Badges.svelte';
+	import TicketGroepen from '#lib/TicketGroepen.svelte';
+	import { formatDatum } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
@@ -51,32 +52,18 @@
 	{:else}
 		{#each data.events as event (event.slug)}
 			<article class="eventgroep">
-				<header class="eventgroep-kop">
-					<span class="kleurstreep" style:background={eventVerloop(event.slug)} aria-hidden="true"></span>
-					<div>
-						<h3><a href="/event/{event.slug}">{event.naam}</a></h3>
-						<p class="zacht">{formatDatum(event.datum)} · {event.locatie}</p>
-					</div>
-				</header>
+				<a href="/event/{event.slug}" class="eventgroep-kop">
+					<span class="eventgroep-beeld">
+						<EventBeeld afbeelding={event.afbeelding} naam={event.naam} slug={event.slug} toonNaam={false} sizes="72px" />
+					</span>
+					<span class="eventgroep-tekst">
+						<h3>{event.naam}</h3>
+						<span class="zacht">{formatDatum(event.datum)} · {event.locatie}</span>
+					</span>
+					<Badges badges={event.badges} />
+				</a>
 
-				<ul class="ticketlijst">
-					{#each event.tickets as ticket (ticket.id)}
-						<li class="ticketregel">
-							<span class="ticket-type">{ticket.type}</span>
-							<span class="prijs">{formatEuro(ticket.verkoopprijs_cent)}</span>
-							{#if data.idsInWinkelwagen.includes(ticket.id)}
-								<a href="/winkelwagen" class="in-winkelwagen">✓ In winkelwagen</a>
-							{:else}
-								<form method="POST" action="?/toevoegen" use:enhance>
-									<input type="hidden" name="ticket_id" value={ticket.id} />
-									<button type="submit" class="knop knop-kopen">
-										In winkelwagen<span class="visueel-verborgen">: {event.naam}, {ticket.type}</span>
-									</button>
-								</form>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+				<TicketGroepen {event} dagen={event.dagen} kopNiveau={4} compact />
 			</article>
 		{/each}
 	{/if}

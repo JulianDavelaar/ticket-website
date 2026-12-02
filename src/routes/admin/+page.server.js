@@ -87,7 +87,7 @@ export async function load({ url }) {
 		// Aanvragen: eerst de nieuwe ('nieuw' > 'afgehandeld' alfabetisch), dan de nieuwste
 		supabase
 			.from('aanvragen')
-			.select('id, event_naam, datum, aantal, email, telefoon, status, aangemaakt_op')
+			.select('id, event_id, event_naam, dag, soort, datum, aantal, email, telefoon, status, aangemaakt_op')
 			.order('status', { ascending: false })
 			.order('aangemaakt_op', { ascending: false })
 			.limit(30),

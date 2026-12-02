@@ -1,79 +1,88 @@
+<!--
+	/hoe-het-werkt – het verhaal in vijf korte stappen, gecentreerd.
+	Alles wat hier staat, klopt met /voorwaarden (levering per mail, geld terug als
+	we niet kunnen leveren) en src/lib/bedrijfsgegevens.js.
+-->
 <script>
-	import Disclaimer from '#lib/Disclaimer.svelte';
-	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
+	import Strepen from '#lib/Strepen.svelte';
+	import { BEDRIJFSGEGEVENS as w, ingevuld, whatsappLink } from '#lib/bedrijfsgegevens.js';
+
+	const whatsapp = whatsappLink('Hoi, ik heb een vraag over ');
 </script>
 
 <svelte:head>
 	<title>Hoe het werkt · {w.handelsnaam}</title>
+	<meta name="description" content="Zo werkt {w.handelsnaam}: kies je ticket, betaal veilig en krijg je tickets per mail." />
 </svelte:head>
 
-<article class="smalle-pagina">
-	<h1>Hoe het werkt</h1>
-
-	<section class="sectie">
-		<h2>Wie we zijn</h2>
-		<p>
-			We regelen tickets voor uitverkochte events via ons netwerk. {w.introductie}
+<div class="gecentreerd">
+	<div class="paginakop">
+		<Strepen hoek="rechtsboven" class="strepen-klein" />
+		<h1>Hoe het werkt</h1>
+		<p class="inleiding">
+			Uitverkocht? Wij kijken in ons netwerk of er nog een plekje is. Zo simpel gaat het.
 		</p>
-	</section>
+		{#if ingevuld(w.introductie)}<p>{w.introductie}</p>{/if}
+	</div>
 
-	<section class="sectie">
-		<h2>In vier stappen</h2>
-		<ol class="stappen">
-			<li>
-				<strong>Kies je ticket</strong>
-				<span>Bekijk de <a href="/tickets">beschikbare tickets</a> en zet je ticket in je winkelwagen.</span>
-			</li>
-			<li>
-				<strong>Betaal veilig</strong>
-				<span>Je betaalt met {w.betaalmethode} via onze betaalprovider Mollie.</span>
-			</li>
-			<li>
-				<strong>Wij leveren</strong>
-				<span>We sturen je ticket handmatig, meestal binnen {w.levertijd}.</span>
-			</li>
-			<li>
-				<strong>Je krijgt een mail</strong>
-				<span>Direct na je betaling een bevestiging, en daarna een tweede mail met je ticket.</span>
-			</li>
-		</ol>
-	</section>
+	<ol class="verhaal">
+		<li>
+			<span class="verhaal-icoon" aria-hidden="true">
+				<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+			</span>
+			<h2>Zoek je event</h2>
+			<p>Kijk tussen de <a href="/tickets">beschikbare tickets</a> en kies je dag en soort ticket.</p>
+		</li>
+		<li>
+			<span class="verhaal-icoon" aria-hidden="true">
+				<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11L21 7H6.2" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
+			</span>
+			<h2>In je winkelwagen</h2>
+			<p>Eén tik en je ticket staat klaar. Je winkelwagen blijft een halfuur voor je bewaard.</p>
+		</li>
+		<li>
+			<span class="verhaal-icoon" aria-hidden="true">
+				<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+			</span>
+			<h2>Veilig betalen</h2>
+			<p>Je betaalt met {w.betaalmethode} via Mollie. Terwijl je betaalt, houden we je tickets voor je vast.</p>
+		</li>
+		<li>
+			<span class="verhaal-icoon" aria-hidden="true">
+				<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+			</span>
+			<h2>Tickets in je mail</h2>
+			<p>
+				Je krijgt meteen een bevestiging. Daarna sturen we je tickets zelf naar je mail, meestal binnen
+				{w.levertijd}.
+			</p>
+		</li>
+		<li>
+			<span class="verhaal-icoon" aria-hidden="true">
+				<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2" /><path d="M4 4v4h4" /></svg>
+			</span>
+			<h2>Lukt het niet? Geld terug</h2>
+			<p>
+				Kunnen we je ticket toch niet leveren, dan krijg je je geld terug. Zie
+				<a href="/voorwaarden#niet-leverbaar">de voorwaarden</a>.
+			</p>
+		</li>
+	</ol>
 
-	<section class="sectie">
-		<h2>Lukt het niet?</h2>
-		<p>
-			Kunnen we je ticket niet leveren, dan krijg je je geld volledig terug.
-			We betalen terug binnen {w.terugbetaaltermijn}. Zie <a href="/retour">Herroeping en terugbetaling</a> en de
-			<a href="/voorwaarden">voorwaarden</a>.
-		</p>
-	</section>
+	<div class="knoppenrij">
+		<a href="/tickets" class="knop knop-kopen">Bekijk de tickets</a>
+		{#if whatsapp}
+			<a href={whatsapp} class="knop knop-rustig" target="_blank" rel="noopener noreferrer">Vraag het via WhatsApp</a>
+		{:else}
+			<a href="/contact" class="knop knop-rustig">Neem contact op</a>
+		{/if}
+	</div>
 
-	<section class="sectie">
-		<h2>Goed om te weten</h2>
-		<Disclaimer opvallend />
-	</section>
-
-	<section class="sectie">
-		<h2>Vragen?</h2>
-		<ul class="contactlijst">
-			{#if whatsappLink()}
-				<li>
-					<a href={whatsappLink('Hoi, ik heb een vraag over ')}
-						target="_blank" rel="noopener noreferrer">Stuur ons een WhatsApp-bericht</a>
-				</li>
-			{:else}
-				<li>[[WHATSAPP: vul whatsappNummer in src/lib/bedrijfsgegevens.js in, dan verschijnt hier de link]]</li>
-			{/if}
-			<li>Mail naar <a href="mailto:{w.email}">{w.email}</a></li>
-		</ul>
-		<p class="zacht">Bereikbaar: {w.bereikbaarheid}</p>
-	</section>
-</article>
+	<p class="klein zacht">Meer vragen? Kijk bij de <a href="/faq">veelgestelde vragen</a>.</p>
+</div>
 
 <!--
 	NOG IN TE VULLEN OP DEZE PAGINA (/hoe-het-werkt):
-	- In src/lib/bedrijfsgegevens.js: introductie, terugbetaaltermijn, bereikbaarheid, whatsappNummer
-	  (zonder WhatsApp-nummer staat hier een placeholder)
-	Laat nakijken: "geld volledig terug als we niet kunnen leveren" moet overeenkomen met
-	/voorwaarden en /retour.
+	- In src/lib/bedrijfsgegevens.js: introductie (verschijnt pas als hij is ingevuld), whatsappNummer
+	Laat nakijken: "geld terug als we niet kunnen leveren" moet overeenkomen met /voorwaarden en /retour.
 -->

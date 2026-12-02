@@ -1,20 +1,81 @@
 <script>
 	import { enhance } from '$app/forms';
 	import Honeypot from '#lib/Honeypot.svelte';
+	import EventKiezer from '#lib/EventKiezer.svelte';
+	import Strepen from '#lib/Strepen.svelte';
+	import { stockfoto, fotoGroot, fotoSrcset } from '#lib/stockfotos.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 
 	const fout = (veld) => form?.fouten?.[veld];
 	const waarde = (veld, standaard = '') => form?.waarden?.[veld] ?? standaard;
+
+	const foto = stockfoto('hero-hartje');
+
+	// Gekozen event (uit de lijst) of vrije tekst
+	let naam = $state('');
+	let eventId = $state('');
+	let dag = $state('');
+	let soort = $state('');
+	$effect.pre(() => {
+		naam = waarde('event_naam');
+		eventId = waarde('event_id');
+		dag = waarde('dag');
+		soort = waarde('soort');
+	});
+
+	/** @type {ReturnType<typeof EventKiezer> | undefined} */
+	let kiezer = $state();
+
+	const gekozen = $derived(data.events.find((e) => e.id === eventId) ?? null);
+	const dagen = $derived(gekozen?.opties ?? []);
+	// Soorten van de gekozen dag; zonder dag ("Maakt niet uit") alle soorten van het event
+	const soorten = $derived(
+		dag
+			? (dagen.find((d) => d.dag === dag)?.soorten ?? [])
+			: [...new Set(dagen.flatMap((d) => d.soorten))].sort((a, b) => a.localeCompare(b, 'nl'))
+	);
+	const heeftDagen = $derived(dagen.some((d) => d.dag));
+
+	function bijKeuze() {
+		dag = '';
+		soort = '';
+	}
+
+	function zelfTypen() {
+		eventId = '';
+		naam = '';
+		bijKeuze();
+		kiezer?.focus();
+	}
 </script>
 
 <svelte:head>
 	<title>Tickets aanvragen · {w.handelsnaam}</title>
 </svelte:head>
 
-<article class="smalle-pagina">
-	<h1>Tickets aanvragen</h1>
+<div class="aanvragen">
+	<div class="paginakop">
+		<Strepen hoek="rechtsboven" class="strepen-klein" />
+		<h1>Tickets aanvragen</h1>
+		<p class="inleiding">
+			Uitverkocht, maar wil je er zó graag bij zijn? Vertel ons welk event je zoekt, dan gaan we voor je op
+			zoek. Vrijblijvend, natuurlijk.
+		</p>
+	</div>
+
+	{#if foto}
+		<img
+			class="aanvragen-foto"
+			src={fotoGroot(foto)}
+			srcset={fotoSrcset(foto)}
+			sizes="(min-width: 700px) 640px, 100vw"
+			width={foto.breedte}
+			height={foto.hoogte}
+			alt={foto.alt}
+		/>
+	{/if}
 
 	{#if data.verzonden}
 		<div class="melding goed" role="status">
@@ -24,44 +85,71 @@
 		</div>
 		<p><a href="/tickets">Bekijk intussen de beschikbare tickets</a></p>
 	{:else}
-		<p class="inleiding">
-			Staat het event dat je zoekt er niet tussen? Laat het ons weten, dan kijken we of we tickets
-			kunnen regelen. Een aanvraag is vrijblijvend.
-		</p>
-
-		<form method="POST" use:enhance class="formulier" novalidate>
+		<form method="POST" use:enhance class="formulier kaart-formulier" novalidate>
 			<Honeypot />
 
 			<div class="veld">
-				<label for="event_naam">Event</label>
-				<input
-					id="event_naam"
-					name="event_naam"
-					type="text"
-					required
-					maxlength="200"
-					value={waarde('event_naam')}
-					aria-invalid={fout('event_naam') ? 'true' : undefined}
-					aria-describedby={fout('event_naam') ? 'fout-event_naam' : undefined}
+				<label for="event_naam">Welk event zoek je?</label>
+				<EventKiezer
+					bind:this={kiezer}
+					events={data.events}
+					bind:naam
+					bind:eventId
+					fout={fout('event_naam')}
+					onkies={bijKeuze}
 				/>
+				<p class="klein zacht" id="event-uitleg">
+					{#if gekozen}
+						{gekozen.datumTekst} · {gekozen.locatie}.
+						<button type="button" class="tekstknop" onclick={zelfTypen}>Ander event? Typ het zelf</button>
+					{:else}
+						Begin te typen en kies uit de lijst. Staat je event er niet tussen? Typ het zelf.
+					{/if}
+				</p>
 				{#if fout('event_naam')}<p class="veld-fout" id="fout-event_naam">{fout('event_naam')}</p>{/if}
 			</div>
 
-			<div class="veld-rij">
+			{#if gekozen && heeftDagen}
 				<div class="veld">
-					<label for="datum">Datum</label>
-					<input
-						id="datum"
-						name="datum"
-						type="date"
-						required
-						min={data.vandaag}
-						value={waarde('datum')}
-						aria-invalid={fout('datum') ? 'true' : undefined}
-						aria-describedby={fout('datum') ? 'fout-datum' : undefined}
-					/>
-					{#if fout('datum')}<p class="veld-fout" id="fout-datum">{fout('datum')}</p>{/if}
+					<label for="dag">Welke dag? <span class="optioneel">(optioneel)</span></label>
+					<select id="dag" name="dag" bind:value={dag} onchange={() => (soort = '')}>
+						<option value="">Maakt niet uit</option>
+						{#each dagen.filter((d) => d.dag) as d (d.dag)}
+							<option value={d.dag}>{d.dag}</option>
+						{/each}
+					</select>
 				</div>
+			{/if}
+
+			{#if gekozen && soorten.length > 0}
+				<div class="veld">
+					<label for="soort">Welk soort ticket? <span class="optioneel">(optioneel)</span></label>
+					<select id="soort" name="soort" bind:value={soort}>
+						<option value="">Maakt niet uit</option>
+						{#each soorten as s (s)}
+							<option value={s}>{s}</option>
+						{/each}
+					</select>
+				</div>
+			{/if}
+
+			<div class="veld-rij">
+				{#if !gekozen}
+					<div class="veld">
+						<label for="datum">Datum</label>
+						<input
+							id="datum"
+							name="datum"
+							type="date"
+							required
+							min={data.vandaag}
+							value={waarde('datum')}
+							aria-invalid={fout('datum') ? 'true' : undefined}
+							aria-describedby={fout('datum') ? 'fout-datum' : undefined}
+						/>
+						{#if fout('datum')}<p class="veld-fout" id="fout-datum">{fout('datum')}</p>{/if}
+					</div>
+				{/if}
 
 				<div class="veld">
 					<label for="aantal">Aantal tickets</label>
@@ -117,4 +205,4 @@
 			</p>
 		</form>
 	{/if}
-</article>
+</div>

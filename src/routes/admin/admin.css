@@ -739,8 +739,11 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.ticketvelden:has(input[name='aantal']) {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Met aantal: op een telefoon 2 kolommen (dag/soort, inkoop/verkoop, aantal), breder 3 */
+@media (min-width: 640px) {
+	.ticketvelden:has(input[name='aantal']) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 }
 
 .ticketvelden .breed {
@@ -870,4 +873,129 @@
 		gap: 14px;
 		flex-wrap: wrap;
 	}
+}
+
+/* ── Fase 10: beschrijving, website en foto's ─────────────────────────── */
+
+.admin-formulier .breed {
+	grid-column: 1 / -1;
+}
+
+.admin-formulier textarea {
+	font: inherit;
+	font-size: 16px;
+	padding: 10px 12px;
+	border: 1px solid #8f8f86;
+	border-radius: var(--radius);
+	background: white;
+	color: var(--kleur-tekst);
+	width: 100%;
+	box-sizing: border-box;
+	resize: vertical;
+	line-height: 1.5;
+}
+
+.admin-formulier textarea[aria-invalid='true'] {
+	border-color: var(--kleur-urgent);
+	border-width: 2px;
+}
+
+/* Fotokiezer: voorbeeldjes als radioknoppen */
+.fotokiezer {
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	padding: 10px 12px 12px;
+	margin: 0;
+	min-width: 0;
+}
+
+.fotokiezer legend {
+	font-weight: 700;
+	padding: 0 4px;
+}
+
+.foto-groep {
+	margin: 10px 0 6px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--kleur-zacht);
+}
+
+.foto-raster {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	gap: 8px;
+}
+
+.foto-optie {
+	position: relative;
+	display: block;
+	cursor: pointer;
+	border-radius: 8px;
+	font-weight: 400 !important;
+}
+
+.foto-optie input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+}
+
+.foto-optie img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	border-radius: 8px;
+	border: 3px solid transparent;
+}
+
+.foto-optie input:checked + img,
+.foto-optie input:checked + .foto-voorbeeld {
+	border-color: var(--kleur-accent);
+	box-shadow: 0 0 0 2px white inset;
+}
+
+.foto-optie input:focus-visible + img,
+.foto-optie input:focus-visible + .foto-voorbeeld {
+	outline: 3px solid var(--kleur-tekst);
+	outline-offset: 2px;
+}
+
+.foto-geen {
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+}
+
+.foto-voorbeeld.foto-leeg {
+	display: grid;
+	place-items: center;
+	width: 72px;
+	aspect-ratio: 3 / 2;
+	border-radius: 8px;
+	border: 3px solid transparent;
+	background: linear-gradient(135deg, #3b4a8c, #1d2550);
+	color: white;
+	font-weight: 700;
+}
+
+.soortfoto {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+	margin: 0 0 16px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--kleur-rand);
+}
+
+.soortfoto .fotokiezer {
+	width: 100%;
+}
+
+.soortfoto button {
+	padding: 10px 16px;
+	font-weight: 600;
 }

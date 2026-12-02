@@ -4,7 +4,7 @@
 	// De admin (src/routes/admin) heeft een eigen layout zonder winkelheader.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import Disclaimer from '#lib/Disclaimer.svelte';
+	import Logo from '#lib/Logo.svelte';
 	import WhatsAppKnop from '#lib/WhatsAppKnop.svelte';
 	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 	import { startAnalytics } from '#lib/analytics.js';
@@ -17,37 +17,106 @@
 	const navigatie = [
 		{ href: '/tickets', tekst: 'Tickets' },
 		{ href: '/hoe-het-werkt', tekst: 'Hoe het werkt' },
-		{ href: '/aanvragen', tekst: 'Aanvragen' }
+		{ href: '/aanvragen', tekst: 'Aanvragen' },
+		{ href: '/faq', tekst: 'FAQ' },
+		{ href: '/contact', tekst: 'Contact' }
 	];
 	const isHuidig = (href) => page.url.pathname === href || page.url.pathname.startsWith(href + '/');
+
+	// Menu op mobiel: uitklapbaar. Zonder JavaScript staat het menu gewoon open
+	// (de klasse `met-menuknop` komt er pas bij als de pagina interactief is).
+	let menuKnopActief = $state(false);
+	let menuOpen = $state(false);
+	onMount(() => (menuKnopActief = true));
+
+	// Na het kiezen van een pagina gaat het menu weer dicht.
+	$effect(() => {
+		page.url.pathname;
+		menuOpen = false;
+	});
+
+	function sluitMetEscape(event) {
+		if (event.key === 'Escape' && menuOpen) {
+			menuOpen = false;
+			document.getElementById('menuknop')?.focus();
+		}
+	}
+
+	const aantal = $derived(data.aantalInWinkelwagen);
 </script>
+
+<svelte:window onkeydown={sluitMetEscape} />
+
+<svelte:head>
+	<!-- Deelplaatje voor WhatsApp, Facebook, LinkedIn enz. (zie scripts/maak-afbeeldingen.mjs) -->
+	<meta property="og:site_name" content={w.handelsnaam} />
+	<meta property="og:type" content="website" />
+	<meta property="og:image" content="{page.url.origin}/og-image.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="{w.handelsnaam}: {w.heroTitel}" />
+	<meta name="twitter:card" content="summary_large_image" />
+</svelte:head>
 
 <div class="shop">
 	<a class="naar-inhoud" href="#inhoud">Naar de inhoud</a>
 
-	<header class="site-header">
+	<header class="site-header" class:met-menuknop={menuKnopActief} class:menu-open={menuOpen}>
 		<div class="container header-inhoud">
-			<!-- Logo-plek: vervang de tekst door <img src="/logo.svg" alt="{w.handelsnaam}" height="32"> -->
-			<a href="/" class="logo">{w.handelsnaam}</a>
+			<a href="/" class="logo">
+				<span class="logo-rondje"><Logo /></span>
+				<span class="logo-naam">{w.handelsnaam}</span>
+			</a>
 
-			<nav class="hoofdnav" aria-label="Hoofdmenu">
-				{#each navigatie as item (item.href)}
-					<a href={item.href} aria-current={isHuidig(item.href) ? 'page' : undefined}>{item.tekst}</a>
-				{/each}
+			{#if menuKnopActief}
+				<button
+					type="button"
+					id="menuknop"
+					class="menuknop"
+					aria-expanded={menuOpen}
+					aria-controls="hoofdnav"
+					onclick={() => (menuOpen = !menuOpen)}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						{#if menuOpen}
+							<path d="M6 6l12 12M18 6L6 18" />
+						{:else}
+							<path d="M4 7h16M4 12h16M4 17h16" />
+						{/if}
+					</svg>
+					Menu
+				</button>
+			{/if}
+
+			<nav class="hoofdnav" id="hoofdnav" aria-label="Hoofdmenu">
+				<ul>
+					{#each navigatie as item (item.href)}
+						<li>
+							<a href={item.href} aria-current={isHuidig(item.href) ? 'page' : undefined}>{item.tekst}</a>
+						</li>
+					{/each}
+				</ul>
 			</nav>
 
+			<!-- Alleen een icoon. De naam ("Winkelwagen") en het aantal staan als verborgen
+			     tekst in de link, zodat een schermlezer allebei voorleest. -->
 			<a
 				href="/winkelwagen"
 				class="winkelwagen-link"
 				aria-current={isHuidig('/winkelwagen') ? 'page' : undefined}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H6.2" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
-				<span>Winkelwagen</span>
-				{#if data.aantalInWinkelwagen > 0}
-					<!-- Geen aria-label op een <span>: schermlezers negeren dat vaak. Daarom verborgen tekst. -->
+				<svg viewBox="0 0 24 24" aria-hidden="true"
+					><path d="M3 4h2l2.4 11h11L21 7H6.2" /><circle cx="9" cy="20" r="1.4" /><circle
+						cx="17"
+						cy="20"
+						r="1.4"
+					/></svg
+				>
+				<span class="visueel-verborgen">Winkelwagen</span>
+				{#if aantal > 0}
 					<span class="teller"
-						>{data.aantalInWinkelwagen}<span class="visueel-verborgen">
-							{data.aantalInWinkelwagen === 1 ? 'ticket' : 'tickets'}</span
+						>{aantal}<span class="visueel-verborgen">
+							{aantal === 1 ? 'ticket' : 'tickets'}</span
 						></span
 					>
 				{/if}
@@ -69,9 +138,17 @@
 
 	<footer class="site-footer">
 		<div class="container footer-raster">
-			<section>
-				<h2>{w.handelsnaam}</h2>
-				<Disclaimer />
+			<section class="footer-merk">
+				<a href="/" class="footer-logo">
+					<Logo />
+					<span>{w.handelsnaam}</span>
+				</a>
+				<p>{w.heroTekst}</p>
+				<!-- Kort en rustig; de volledige uitleg staat in de voorwaarden en de FAQ. -->
+				<p class="footer-disclaimer">
+					Alle tickets worden doorverkocht; de organisator kan doorverkochte tickets ongeldig verklaren.
+					<a href="/faq#geldigheid">Meer hierover</a>
+				</p>
 			</section>
 
 			<section>
@@ -89,6 +166,7 @@
 				<h2>Informatie</h2>
 				<ul class="footer-lijst">
 					<li><a href="/hoe-het-werkt">Hoe het werkt</a></li>
+					<li><a href="/faq">Veelgestelde vragen</a></li>
 					<li><a href="/aanvragen">Tickets aanvragen</a></li>
 					<li><a href="/nieuwsbrief">Nieuwsbrief</a></li>
 				</ul>

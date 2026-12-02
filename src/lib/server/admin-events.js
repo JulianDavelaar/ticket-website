@@ -2,6 +2,17 @@
 // tijd omrekenen, bedragen in euro's omzetten en een vrije slug kiezen.
 import { supabase, controleer } from './supabase.js';
 import { maakSlug, SLUG_PATROON, SLUG_MAX } from '#lib/slug.js';
+import { stockfoto } from '#lib/stockfotos.js';
+
+/** Een stockfoto-id uit het formulier: leeg of onbekend = geen foto (null). */
+export function leesAfbeelding(waarde) {
+	return stockfoto(String(waarde ?? '').trim())?.id ?? null;
+}
+
+/** "zaterdag" → "Zaterdag": netjes en hetzelfde als bestaande waarden. */
+function hoofdletter(waarde) {
+	return waarde ? waarde.charAt(0).toLocaleUpperCase('nl') + waarde.slice(1) : waarde;
+}
 
 export const MAX_TICKETS_PER_KEER = 50;
 const MAX_CENT = 10_000_000; // € 100.000: alles daarboven is vrijwel zeker een tikfout
@@ -91,9 +102,31 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 		naam: tekst(formData, 'naam'),
 		datum: tekst(formData, 'datum'),
 		locatie: tekst(formData, 'locatie'),
-		slug: tekst(formData, 'slug').toLowerCase()
+		slug: tekst(formData, 'slug').toLowerCase(),
+		beschrijving: String(formData.get('beschrijving') ?? '')
+			.replace(/\r\n/g, '\n')
+			.trim(),
+		website: tekst(formData, 'website'),
+		afbeelding: tekst(formData, 'afbeelding')
 	};
 	const fouten = {};
+
+	if (waarden.beschrijving.length > 2000) fouten.beschrijving = 'Maximaal 2000 tekens.';
+
+	// Alleen https-links naar een echte site (geen javascript: of andere trucs)
+	let website = null;
+	if (waarden.website) {
+		const metSchema = /^https?:\/\//i.test(waarden.website) ? waarden.website : `https://${waarden.website}`;
+		try {
+			const url = new URL(metSchema);
+			if (url.protocol === 'http:') url.protocol = 'https:';
+			if (!url.hostname.includes('.') || /\s/.test(waarden.website)) throw new Error();
+			website = url.href;
+		} catch {
+			fouten.website = 'Dit is geen geldig webadres (bv. https://www.voorbeeld.nl).';
+		}
+		if (website && website.length > 500) fouten.website = 'Maximaal 500 tekens.';
+	}
 
 	if (!waarden.naam) fouten.naam = 'Vul een naam in.';
 	else if (waarden.naam.length > 150) fouten.naam = 'Maximaal 150 tekens.';
@@ -125,7 +158,10 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			// Ongewijzigde datum: de oude waarde precies houden (inclusief seconden).
 			datum: datumOngewijzigd ? oudeDatum : datumIso,
 			locatie: waarden.locatie,
-			slug
+			slug,
+			beschrijving: waarden.beschrijving || null,
+			website,
+			afbeelding: leesAfbeelding(waarden.afbeelding)
 		}
 	};
 }
@@ -137,15 +173,18 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
  */
 export function leesTicketFormulier(formData, { metAantal = false } = {}) {
 	const waarden = {
-		type: tekst(formData, 'type'),
+		dag: hoofdletter(tekst(formData, 'dag').replace(/\s+/g, ' ')),
+		soort: tekst(formData, 'soort').replace(/\s+/g, ' '),
 		inkoop: tekst(formData, 'inkoop'),
 		verkoop: tekst(formData, 'verkoop'),
 		...(metAantal ? { aantal: tekst(formData, 'aantal') } : {})
 	};
 	const fouten = {};
 
-	if (!waarden.type) fouten.type = 'Vul het type in, bv. "Staanplaats" of "Rij 3, stoel 12".';
-	else if (waarden.type.length > 100) fouten.type = 'Maximaal 100 tekens.';
+	// Dag mag leeg (eendaags event); soort is verplicht.
+	if (waarden.dag.length > 40) fouten.dag = 'Maximaal 40 tekens.';
+	if (!waarden.soort) fouten.soort = 'Vul de soort in, bv. "Regular", "VIP" of "Rij 3, stoel 12".';
+	else if (waarden.soort.length > 100) fouten.soort = 'Maximaal 100 tekens.';
 
 	const inkoop = leesEuro(waarden.inkoop);
 	if (inkoop === null) fouten.inkoop = 'Vul een bedrag in, bv. 45 of 45,50 (0 mag).';
@@ -167,7 +206,8 @@ export function leesTicketFormulier(formData, { metAantal = false } = {}) {
 	return {
 		fouten,
 		waarden,
-		gegevens: { type: waarden.type, inkoopprijs_cent: inkoop, verkoopprijs_cent: verkoop, aantal }
+		// type vult de database zelf ("Zaterdag · Regular", zie supabase/fase10.sql)
+		gegevens: { dag: waarden.dag || null, soort: waarden.soort, inkoopprijs_cent: inkoop, verkoopprijs_cent: verkoop, aantal }
 	};
 }
 

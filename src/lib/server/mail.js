@@ -68,6 +68,16 @@ export async function verstuurMail({ aan, onderwerp, tekst, html, antwoordNaar, 
 	return id;
 }
 
+// Huisstijl van de mails. Vaste kleuren (mail-apps kennen geen CSS-variabelen):
+// gelijk houden met src/thema.css.
+const MAIL = { merk: '#1b2a6b', tekst: '#15182b', zacht: '#545a73', rand: '#dde2ef', achtergrond: '#f5f7fc' };
+
+/** Kop met het logo als PNG (mail-apps tonen geen SVG). Gemaakt door scripts/maak-afbeeldingen.mjs. */
+function mailKop() {
+	const e = escapeHtml;
+	return `<p style="margin:0 0 20px;"><img src="${e(BASE_URL)}/mail-logo.png" width="48" height="48" alt="" style="display:inline-block;vertical-align:middle;border:0;"> <span style="font-size:18px;font-weight:bold;color:${MAIL.merk};vertical-align:middle;">${e(BEDRIJFSGEGEVENS.handelsnaam)}</span></p>`;
+}
+
 /**
  * Eenvoudige HTML-opmaak voor korte mails (aanvraag, nieuwsbrief): een kader met
  * een kop en alinea's. Alle tekst wordt ge-escaped; `links` worden knoppen.
@@ -77,12 +87,13 @@ export function eenvoudigeMailHtml({ titel, alineas, links = [] }) {
 	const e = escapeHtml;
 	return `<!doctype html>
 <html lang="nl">
-<body style="margin:0;padding:24px;background:#f4f5fa;font-family:Arial,Helvetica,sans-serif;color:#16182b;line-height:1.5;">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dcdeea;border-radius:8px;padding:24px;">
-<h1 style="font-size:20px;margin:0 0 16px;">${e(titel)}</h1>
+<body style="margin:0;padding:24px;background:${MAIL.achtergrond};font-family:Arial,Helvetica,sans-serif;color:${MAIL.tekst};line-height:1.5;">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid ${MAIL.rand};border-radius:12px;padding:24px;">
+${mailKop()}
+<h1 style="font-size:20px;margin:0 0 16px;color:${MAIL.merk};">${e(titel)}</h1>
 ${alineas.map((a) => `<p style="white-space:pre-line;">${e(a)}</p>`).join('\n')}
 ${links.map((l) => `<p><a href="${e(l.url)}">${e(l.tekst)}</a></p>`).join('\n')}
-<p style="color:#5a5e73;font-size:12px;border-top:1px solid #dcdeea;padding-top:12px;margin-bottom:0;">${e(BEDRIJFSGEGEVENS.handelsnaam)}</p>
+<p style="color:${MAIL.zacht};font-size:12px;border-top:1px solid ${MAIL.rand};padding-top:12px;margin-bottom:0;">${e(BEDRIJFSGEGEVENS.handelsnaam)}</p>
 </div>
 </body>
 </html>`;
@@ -198,8 +209,8 @@ export function bouwBevestigingsmail(order) {
 	const onderwerp = `Betaling ontvangen – bestelling ${nummer}`;
 
 	const levering = `Je tickets sturen we handmatig naar dit e-mailadres, meestal binnen ${w.levertijd}. Daarvoor krijg je een tweede e-mail. Deze mail is alleen de bevestiging van je betaling, geen toegangsbewijs.`;
-	const disclaimer =
-		'Let op: de tickets worden doorverkocht. De organisator van een evenement kan doorverkochte tickets ongeldig verklaren.';
+	// Wettelijk verplicht, maar rustig: één korte regel onderaan (volledige uitleg in /faq en /voorwaarden).
+	const disclaimer = 'Goed om te weten: doorverkochte tickets kunnen door de organisator ongeldig worden verklaard.';
 	const probleem =
 		nietLeverbaar > 0
 			? `${nietLeverbaar} ticket(s) uit je bestelling bleken niet meer beschikbaar. We nemen hierover contact met je op en betalen het verschil terug.`
@@ -219,42 +230,42 @@ export function bouwBevestigingsmail(order) {
 		'Hoe gaat het verder?',
 		levering,
 		'',
-		disclaimer,
-		'',
 		`Vragen? Beantwoord deze mail of mail naar ${w.email}. Vermeld je ordernummer (${nummer}).`,
 		'',
 		`Je bestelling bekijken: ${bestelLink}`,
 		'',
 		'Met vriendelijke groet,',
 		w.handelsnaam,
+		'',
+		disclaimer,
 		`${w.bedrijfsnaam} · KvK ${w.kvkNummer}`
 	].join('\n');
 
 	const e = escapeHtml;
 	const html = `<!doctype html>
 <html lang="nl">
-<body style="margin:0;padding:24px;background:#f6f6f3;font-family:Arial,Helvetica,sans-serif;color:#1d1d1b;line-height:1.5;">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dcdcd5;border-radius:8px;padding:24px;">
-<h1 style="font-size:20px;margin:0 0 16px;">Betaling ontvangen</h1>
+<body style="margin:0;padding:24px;background:${MAIL.achtergrond};font-family:Arial,Helvetica,sans-serif;color:${MAIL.tekst};line-height:1.5;">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid ${MAIL.rand};border-radius:12px;padding:24px;">
+${mailKop()}
+<h1 style="font-size:20px;margin:0 0 16px;color:${MAIL.merk};">Betaling ontvangen</h1>
 <p>Hallo,</p>
 <p>Bedankt voor je bestelling bij ${e(w.handelsnaam)}. We hebben je betaling van <strong>${e(bedrag)}</strong> ontvangen.</p>
-<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:#64645e;font-size:13px;">Ordernummer: ${e(nummer)}</span></p>
+<p style="margin-bottom:4px;"><strong>Je bestelling</strong><br><span style="color:${MAIL.zacht};font-size:13px;">Ordernummer: ${e(nummer)}</span></p>
 <ul style="padding-left:20px;margin-top:8px;">
 ${regels
 	.map(
 		(r) =>
-			`<li style="margin-bottom:8px;${r.leverbaar ? '' : 'color:#b42318;'}"><strong>${e(r.event)}</strong> – ${e(r.type)}${r.leverbaar ? '' : ' (niet beschikbaar)'}<br><span style="color:#64645e;">${e(r.wanneerWaar)}</span></li>`
+			`<li style="margin-bottom:8px;${r.leverbaar ? '' : 'color:#b42318;'}"><strong>${e(r.event)}</strong> – ${e(r.type)}${r.leverbaar ? '' : ' (niet beschikbaar)'}<br><span style="color:${MAIL.zacht};">${e(r.wanneerWaar)}</span></li>`
 	)
 	.join('\n')}
 </ul>
 ${probleem ? `<p style="background:#fde4e1;padding:8px 12px;border-radius:6px;">${e(probleem)}</p>` : ''}
-<h2 style="font-size:16px;margin:20px 0 4px;">Hoe gaat het verder?</h2>
+<h2 style="font-size:16px;margin:20px 0 4px;color:${MAIL.merk};">Hoe gaat het verder?</h2>
 <p style="margin-top:0;">${e(levering)}</p>
-<p style="background:#fff4d6;padding:8px 12px;border-radius:6px;font-size:14px;">${e(disclaimer)}</p>
 <p>Vragen? Beantwoord deze mail of mail naar <a href="mailto:${e(w.email)}">${e(w.email)}</a>. Vermeld je ordernummer (${e(nummer)}).</p>
 <p><a href="${e(bestelLink)}">Je bestelling bekijken</a></p>
 <p>Met vriendelijke groet,<br>${e(w.handelsnaam)}</p>
-<p style="color:#64645e;font-size:12px;border-top:1px solid #dcdcd5;padding-top:12px;margin-bottom:0;">${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>
+<p style="color:${MAIL.zacht};font-size:12px;border-top:1px solid ${MAIL.rand};padding-top:12px;margin-bottom:0;">${e(disclaimer)}<br>${e(w.bedrijfsnaam)} · ${e(w.adres)}, ${e(postcodeEnPlaats)} · KvK ${e(w.kvkNummer)}</p>
 </div>
 </body>
 </html>`;

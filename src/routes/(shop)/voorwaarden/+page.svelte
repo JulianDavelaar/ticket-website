@@ -45,13 +45,13 @@
 	</p>
 	<p>[[LEVERING: vorm van de tickets (pdf, overdracht via app, …), uiterste levertermijn]]</p>
 
-	<h2>5. Als een ticket niet leverbaar blijkt</h2>
+	<h2 id="niet-leverbaar">5. Als een ticket niet leverbaar blijkt</h2>
 	<p>
 		Kunnen we een ticket niet leveren, dan betalen we je binnen {w.terugbetaaltermijn} terug.
 		[[WAT ER VERDER GEBEURT als een ticket niet geleverd kan worden: eventuele vervanging]]
 	</p>
 
-	<h2>6. Ongeldig verklaarde tickets</h2>
+	<h2 id="ongeldig">6. Ongeldig verklaarde tickets</h2>
 	<p>
 		De organisator van een evenement kan doorverkochte tickets ongeldig verklaren.
 		[[GEVOLGEN: wat de koper in dat geval van ons kan verwachten, en wat niet]]

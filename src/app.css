@@ -4,6 +4,10 @@
    je dáár, niet hier. Alles valt onder .shop, zodat de admin (eigen
    opmaak in src/routes/admin/admin.css) er niets van merkt.
    Opgebouwd mobile first: eerst de telefoon, met @media voor grotere schermen.
+
+   Hover-effecten staan ALLEEN binnen @media (hover: hover) and (pointer: fine):
+   op een touchscreen verbergt of verandert hover nooit iets. Bewegingen staan
+   uit bij "minder beweging" (prefers-reduced-motion), helemaal onderaan.
    ===================================================================== */
 
 /* ── Basis (geldt overal, ook in de admin) ───────────────────────────── */
@@ -29,12 +33,19 @@ body {
 
 .shop {
 	/* Afgeleide tinten: automatisch berekend uit thema.css */
-	--kleur-merk-donker: color-mix(in srgb, var(--kleur-merk) 65%, black);
-	--kleur-merk-licht: color-mix(in srgb, var(--kleur-merk) 8%, white);
-	--schaduw: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
+	--kleur-merk-donker: color-mix(in srgb, var(--kleur-merk) 75%, black);
+	--kleur-merk-licht: color-mix(in srgb, var(--kleur-merk) 7%, white);
+	--kleur-koopknop-donker: color-mix(in srgb, var(--kleur-koopknop) 85%, black);
+	--schaduw: 0 1px 2px rgb(16 24 64 / 0.06), 0 6px 16px rgb(16 24 64 / 0.06);
+	/* Zachte gloed bij hover/focus: in de kleur van het element */
+	--gloed-merk: 0 0 0 4px color-mix(in srgb, var(--kleur-merk-helder) 25%, transparent),
+		0 10px 24px color-mix(in srgb, var(--kleur-merk) 22%, transparent);
+	--gloed-oranje: 0 0 0 4px color-mix(in srgb, var(--kleur-oranje-fel) 30%, transparent),
+		0 10px 24px color-mix(in srgb, var(--kleur-koopknop) 28%, transparent);
 	/* Rand van invoervelden: donkerder dan --kleur-rand, want een formulierveld moet
 	   minstens 3:1 contrast hebben (WCAG) om te zien waar je typt. */
 	--kleur-veldrand: color-mix(in srgb, var(--kleur-tekst-zacht) 80%, white);
+	--beweging: 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
 
 	min-height: 100vh;
 	display: flex;
@@ -45,30 +56,51 @@ body {
 	font-size: 16px;
 	line-height: 1.55;
 	-webkit-text-size-adjust: 100%;
+	overflow-x: clip;
 }
 
+/* Links in lopende tekst: onderstreept (anders zie je niet dat het een link is),
+   in het merkblauw. Eventnamen en kaarten zijn géén tekstlinks maar kaarten. */
 .shop a {
 	color: var(--kleur-merk);
+	text-decoration-thickness: 1px;
 	text-underline-offset: 3px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+	.shop a:hover {
+		color: var(--kleur-merk-helder);
+		text-decoration-thickness: 2px;
+	}
+}
+
+/* Koppen en merkelementen in het primaire blauw */
 .shop h1,
 .shop h2,
-.shop h3 {
+.shop h3,
+.shop h4 {
+	color: var(--kleur-merk);
 	line-height: 1.2;
 	margin: 0 0 calc(var(--ruimte) * 0.75);
+	letter-spacing: -0.01em;
 }
 
 .shop h1 {
-	font-size: clamp(1.6rem, 5vw, 2.2rem);
+	font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+	font-weight: 800;
 }
 
 .shop h2 {
-	font-size: 1.3rem;
+	font-size: 1.35rem;
+	font-weight: 800;
 }
 
 .shop h3 {
 	font-size: 1.1rem;
+}
+
+.shop h4 {
+	font-size: 1rem;
 }
 
 .shop p {
@@ -77,7 +109,7 @@ body {
 
 /* Zichtbare focusrand voor toetsenbordgebruikers, overal in de winkel */
 .shop :focus-visible {
-	outline: 3px solid var(--kleur-merk);
+	outline: 3px solid var(--kleur-merk-helder);
 	outline-offset: 2px;
 	border-radius: 4px;
 }
@@ -108,23 +140,43 @@ main.container {
 	max-width: 640px;
 }
 
+.gecentreerd {
+	max-width: 680px;
+	margin: 0 auto;
+	text-align: center;
+}
+
 .sectie {
 	margin: calc(var(--ruimte) * 2.5) 0;
 }
 
 .sectie-kop {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
-	gap: var(--ruimte);
+	flex-wrap: wrap;
+	gap: 8px var(--ruimte);
+	margin-bottom: var(--ruimte);
+}
+
+.sectie-kop h2 {
+	margin: 0;
 }
 
 .inleiding {
-	font-size: 1.05rem;
+	font-size: 1.08rem;
 }
 
 .terug {
 	margin-bottom: var(--ruimte);
+}
+
+.knoppenrij {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 12px;
+	margin: calc(var(--ruimte) * 1.5) 0;
 }
 
 /* "Naar de inhoud"-link: alleen zichtbaar als je met Tab navigeert */
@@ -153,67 +205,141 @@ main.container {
 }
 
 .header-inhoud {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	grid-template-areas:
-		'logo wagen'
-		'nav nav';
+	display: flex;
 	align-items: center;
-	gap: 4px var(--ruimte);
-	padding-top: 10px;
-	padding-bottom: 4px;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	padding-top: 8px;
+	padding-bottom: 8px;
 }
 
 .shop .logo {
-	grid-area: logo;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-right: auto;
 	font-weight: 800;
 	font-size: 1.2rem;
 	letter-spacing: -0.01em;
 	color: var(--kleur-merk);
 	text-decoration: none;
-}
-
-.hoofdnav {
-	grid-area: nav;
-	display: flex;
-	gap: calc(var(--ruimte) * 1.25);
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-
-.shop .hoofdnav a {
-	color: var(--kleur-tekst);
-	text-decoration: none;
-	font-weight: 600;
-	font-size: 0.95rem;
-	padding: 8px 0;
-	white-space: nowrap;
-	border-bottom: 3px solid transparent;
-}
-
-.shop .hoofdnav a:hover,
-.shop .hoofdnav a[aria-current='page'] {
-	color: var(--kleur-merk);
-	border-bottom-color: var(--kleur-merk);
-}
-
-/* Het menu kan horizontaal scrollen en knipt daardoor alles buiten de rand af:
-   zet de focusrand daarom aan de binnenkant van de link. */
-.shop .hoofdnav a:focus-visible {
-	outline-offset: -3px;
-	padding-left: 6px;
+	border-radius: 999px;
 	padding-right: 6px;
 }
 
-.shop .winkelwagen-link {
-	grid-area: wagen;
+.logo-rondje {
+	display: grid;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	transition:
+		background-color var(--beweging),
+		transform var(--beweging);
+}
+
+.logo-svg {
+	width: 38px;
+	height: 38px;
+	fill: currentColor;
+	display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .logo:hover {
+		color: var(--kleur-merk);
+	}
+
+	.shop .logo:hover .logo-rondje {
+		background: var(--kleur-merk-tint);
+		transform: scale(1.06);
+	}
+}
+
+/* Menu (mobiel: uitklapbaar via de Menu-knop; zonder JavaScript gewoon zichtbaar) */
+.menuknop {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
+	font: inherit;
+	font-weight: 700;
+	color: var(--kleur-merk);
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-veldrand);
+	border-radius: 999px;
+	min-height: 44px;
+	padding: 6px 14px 6px 10px;
+	cursor: pointer;
+}
+
+.menuknop svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.hoofdnav {
+	order: 10; /* op mobiel onder het logo */
+	flex-basis: 100%;
+}
+
+.met-menuknop:not(.menu-open) .hoofdnav {
+	display: none;
+}
+
+.hoofdnav ul {
+	list-style: none;
+	margin: 0;
+	padding: 4px 0 8px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+}
+
+.met-menuknop .hoofdnav ul {
+	flex-direction: column;
+	gap: 2px;
+}
+
+.shop .hoofdnav a {
+	display: block;
 	color: var(--kleur-tekst);
 	text-decoration: none;
-	font-weight: 600;
-	padding: 6px 0;
+	font-weight: 650;
+	padding: 10px 12px;
+	border-radius: 10px;
+	white-space: nowrap;
+}
+
+.shop .hoofdnav a[aria-current='page'] {
+	color: var(--kleur-merk);
+	background: var(--kleur-merk-tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .hoofdnav a:hover {
+		color: var(--kleur-merk);
+		background: var(--kleur-merk-licht);
+	}
+}
+
+/* Winkelwagen: rond oranje icoon met teller */
+.shop .winkelwagen-link {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	background: var(--kleur-koopknop);
+	color: white;
+	text-decoration: none;
+	transition:
+		transform var(--beweging),
+		box-shadow var(--beweging);
 }
 
 .winkelwagen-link svg {
@@ -221,55 +347,114 @@ main.container {
 	height: 24px;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.8;
+	stroke-width: 1.9;
 	stroke-linejoin: round;
+	stroke-linecap: round;
 }
 
-.winkelwagen-link > span:not(.teller) {
-	/* Op een smal scherm alleen het icoon (de teller blijft zichtbaar) */
+.shop .winkelwagen-link:focus-visible {
+	outline-color: var(--kleur-merk);
+	border-radius: 50%;
+	transform: scale(1.06);
+	box-shadow: var(--gloed-oranje);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .winkelwagen-link:hover {
+		color: white;
+		transform: scale(1.08);
+		box-shadow: var(--gloed-oranje);
+	}
+}
+
+.winkelwagen-link .teller {
 	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip: rect(0 0 0 0);
+	top: -4px;
+	right: -6px;
 }
 
 .teller {
-	background: var(--kleur-koopknop);
+	background: var(--kleur-merk);
 	color: white;
+	border: 2px solid var(--kleur-vlak);
 	border-radius: 999px;
-	min-width: 22px;
-	padding: 0 7px;
-	font-size: 0.8rem;
+	min-width: 24px;
+	padding: 0 6px;
+	font-size: 0.78rem;
+	font-weight: 800;
 	text-align: center;
-	line-height: 22px;
+	line-height: 20px;
 }
 
-@media (min-width: 720px) {
+/* Smalle telefoons: logo, Menu en winkelwagen moeten samen op één regel passen */
+@media (max-width: 859px) {
 	.header-inhoud {
-		grid-template-columns: auto 1fr auto;
-		grid-template-areas: 'logo nav wagen';
-		padding-top: 14px;
-		padding-bottom: 14px;
+		gap: 6px 8px;
 	}
 
-	.hoofdnav {
-		justify-content: center;
+	.logo-rondje {
+		width: 40px;
+		height: 40px;
 	}
 
-	.winkelwagen-link > span:not(.teller) {
-		position: static;
-		width: auto;
-		height: auto;
-		clip: auto;
+	.logo-svg {
+		width: 34px;
+		height: 34px;
+	}
+
+	.shop .logo {
+		font-size: 1.1rem;
+		gap: 4px;
+		padding-right: 0;
+	}
+
+	.menuknop {
+		padding: 6px 12px 6px 8px;
+	}
+
+	.shop .winkelwagen-link {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+@media (min-width: 860px) {
+	.header-inhoud {
+		flex-wrap: nowrap;
+		gap: var(--ruimte);
+		padding-top: 10px;
+		padding-bottom: 10px;
+	}
+
+	.menuknop {
+		display: none;
+	}
+
+	.hoofdnav,
+	.met-menuknop:not(.menu-open) .hoofdnav {
+		display: block;
+		order: 0;
+		flex-basis: auto;
+		margin-left: auto;
+	}
+
+	.hoofdnav ul,
+	.met-menuknop .hoofdnav ul {
+		flex-direction: row;
+		padding: 0;
+	}
+
+	.shop .logo {
+		margin-right: 0;
 	}
 }
 
 /* ── Knoppen ─────────────────────────────────────────────────────────── */
 /* .knop          = gewone knop (hoofdkleur)
-   .knop-kopen    = koopknop (warme accentkleur), alleen om iets te kopen
-   .knop-rustig   = omlijnd, voor bijzaken (verwijderen, aanvragen)
-   .knop-klein / .knop-breed = maat */
+   .knop-kopen    = koopknop (oranje), alleen om iets te kopen
+   .knop-rustig   = omlijnd, voor bijzaken
+   .knop-klein / .knop-breed = maat
+   Hover en focus: zachte gloed + een paar pixels omhoog. */
 
 .shop .knop {
 	display: inline-flex;
@@ -277,7 +462,7 @@ main.container {
 	justify-content: center;
 	gap: 6px;
 	font: inherit;
-	font-weight: 700;
+	font-weight: 750;
 	line-height: 1.2;
 	cursor: pointer;
 	text-decoration: none;
@@ -285,14 +470,31 @@ main.container {
 	border: 2px solid var(--kleur-merk);
 	background: var(--kleur-merk);
 	color: white;
-	padding: 11px 18px;
-	min-height: 44px; /* groot genoeg voor een vinger */
-	border-radius: var(--afronding);
+	padding: 11px 20px;
+	min-height: 46px; /* groot genoeg voor een vinger */
+	border-radius: 999px;
+	transition:
+		transform var(--beweging),
+		box-shadow var(--beweging),
+		background-color var(--beweging),
+		border-color var(--beweging);
 }
 
-.shop .knop:hover {
-	background: var(--kleur-merk-donker);
-	border-color: var(--kleur-merk-donker);
+.shop .knop:focus-visible {
+	outline-color: var(--kleur-merk-helder);
+	border-radius: 999px;
+	box-shadow: var(--gloed-merk);
+	transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .knop:hover {
+		color: white;
+		background: var(--kleur-merk-donker);
+		border-color: var(--kleur-merk-donker);
+		box-shadow: var(--gloed-merk);
+		transform: translateY(-2px);
+	}
 }
 
 .shop .knop-kopen {
@@ -300,13 +502,17 @@ main.container {
 	border-color: var(--kleur-koopknop);
 }
 
-.shop .knop-kopen:hover {
-	background: color-mix(in srgb, var(--kleur-koopknop) 85%, black);
-	border-color: color-mix(in srgb, var(--kleur-koopknop) 85%, black);
-}
-
 .shop .knop-kopen:focus-visible {
 	outline-color: var(--kleur-koopknop);
+	box-shadow: var(--gloed-oranje);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .knop-kopen:hover {
+		background: var(--kleur-koopknop-donker);
+		border-color: var(--kleur-koopknop-donker);
+		box-shadow: var(--gloed-oranje);
+	}
 }
 
 .shop .knop-rustig {
@@ -316,64 +522,232 @@ main.container {
 	border-color: var(--kleur-veldrand);
 }
 
-.shop .knop-rustig:hover {
-	background: var(--kleur-merk-licht);
-	border-color: var(--kleur-merk);
+@media (hover: hover) and (pointer: fine) {
+	.shop .knop-rustig:hover {
+		color: var(--kleur-merk);
+		background: var(--kleur-merk-tint);
+		border-color: var(--kleur-merk);
+	}
 }
 
 .shop .knop-klein {
-	min-height: 36px;
-	padding: 6px 12px;
-	font-size: 0.875rem;
+	min-height: 38px;
+	padding: 6px 14px;
+	font-size: 0.9rem;
 }
 
 .shop .knop-breed {
 	width: 100%;
 	font-size: 1.05rem;
-	min-height: 52px;
+	min-height: 54px;
 }
 
 .shop .knop:disabled {
 	opacity: 0.6;
 	cursor: wait;
+	transform: none;
+	box-shadow: none;
+}
+
+/* Knop die eruitziet als een link (bv. "Typ het zelf") */
+.tekstknop {
+	font: inherit;
+	color: var(--kleur-merk);
+	background: none;
+	border: 0;
+	padding: 0;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+/* ── Strepen (src/lib/Strepen.svelte) ────────────────────────────────── */
+/* Alleen decoratie, nooit achter lopende tekst of formulieren. */
+
+.strepen {
+	position: absolute;
+	pointer-events: none;
+	overflow: visible;
+}
+
+.streep-merk {
+	fill: var(--kleur-merk);
+}
+.streep-helder {
+	fill: var(--kleur-merk-helder);
+}
+.streep-oranje {
+	fill: var(--kleur-oranje-fel);
+}
+.streep-geel {
+	fill: var(--kleur-geel);
+}
+
+.strepen-rechtsboven {
+	top: 0;
+	right: 0;
+}
+.strepen-linksboven {
+	top: 0;
+	left: 0;
+}
+
+/* Schuift bij het laden vanuit de hoek in beeld */
+.strepen-animatie .streep {
+	animation: streep-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	animation-delay: calc(var(--i) * 45ms);
+}
+
+@keyframes streep-in {
+	from {
+		transform: translate(-28px, -28px);
+		opacity: 0;
+	}
+}
+
+/* Mobiel: kleiner en minder strepen */
+@media (max-width: 639px) {
+	.streep-extra {
+		display: none;
+	}
+}
+
+/* Klein hoekje (Komende events, /hoe-het-werkt, /aanvragen, /faq) */
+.strepen-klein {
+	width: 110px;
+	height: 110px;
+}
+
+@media (min-width: 640px) {
+	.strepen-klein {
+		width: 170px;
+		height: 170px;
+	}
+}
+
+/* Paginakop met een hoekje strepen erachter (tekst blijft vrij) */
+.paginakop {
+	position: relative;
+	padding-top: 8px;
+	padding-right: 110px;
+	margin-bottom: calc(var(--ruimte) * 1.5);
+}
+
+.gecentreerd .paginakop {
+	padding-left: 110px;
+}
+
+@media (min-width: 640px) {
+	.paginakop {
+		padding-right: 180px;
+	}
+
+	.gecentreerd .paginakop {
+		padding-left: 180px;
+	}
+}
+
+@media (max-width: 479px) {
+	.gecentreerd .paginakop {
+		padding-left: 0;
+		padding-top: 76px;
+	}
+
+	.paginakop {
+		padding-right: 0;
+		padding-top: 76px;
+	}
+
+	.paginakop .strepen-klein {
+		width: 90px;
+		height: 90px;
+	}
 }
 
 /* ── Hero (homepage) ─────────────────────────────────────────────────── */
 
 .hero {
-	background: var(--kleur-merk-donker);
-	color: white;
-	border-radius: var(--afronding);
-	padding: calc(var(--ruimte) * 2) calc(var(--ruimte) * 1.25);
-	margin-bottom: var(--ruimte);
+	position: relative;
+	display: grid;
+	gap: calc(var(--ruimte) * 1.5);
+	align-items: center;
+	margin-bottom: calc(var(--ruimte) * 1.25);
 }
 
 .hero h1 {
-	color: white;
-	font-size: clamp(1.75rem, 7vw, 2.75rem);
-	max-width: 18ch;
+	font-size: clamp(2rem, 8vw, 3.1rem);
+	max-width: 16ch;
+	margin-bottom: 12px;
 }
 
-.hero p {
-	color: rgb(255 255 255 / 0.85);
-	font-size: 1.1rem;
+.hero-tekst p {
+	font-size: 1.12rem;
 	max-width: 40ch;
 }
 
 .shop .hero .hero-link {
-	color: white;
 	display: inline-block;
 	margin-top: 12px;
-	font-weight: 600;
+	font-weight: 650;
 }
 
-.shop .hero :focus-visible {
-	outline-color: white;
+.hero-beeld {
+	position: relative;
+	padding: 28px 28px 0 0;
 }
 
-@media (min-width: 720px) {
+.strepen-hero {
+	width: 78%;
+	height: auto;
+	aspect-ratio: 1;
+	top: -6px;
+	right: -6px;
+}
+
+.hero-foto {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: calc(var(--afronding) * 1.6);
+	box-shadow: 0 18px 40px rgb(16 24 64 / 0.22);
+}
+
+.hero-foto-klein {
+	display: none;
+}
+
+@media (min-width: 900px) {
 	.hero {
-		padding: calc(var(--ruimte) * 3.5) calc(var(--ruimte) * 3);
+		grid-template-columns: 1.05fr 1fr;
+		gap: calc(var(--ruimte) * 3);
+		padding: calc(var(--ruimte) * 1.5) 0 calc(var(--ruimte) * 2);
+	}
+
+	.hero-beeld {
+		padding: 40px 40px 40px 0;
+	}
+
+	.strepen-hero {
+		width: 92%;
+		top: -10px;
+		right: -10px;
+	}
+
+	.hero-foto-klein {
+		display: block;
+		position: absolute;
+		left: -36px;
+		bottom: 0;
+		width: 42%;
+		height: auto;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		border-radius: var(--afronding);
+		border: 5px solid var(--kleur-vlak);
+		box-shadow: 0 12px 28px rgb(16 24 64 / 0.22);
 	}
 }
 
@@ -390,26 +764,20 @@ main.container {
 	flex: 1;
 	min-width: 0;
 	font: inherit;
-	padding: 11px 14px;
-	min-height: 48px;
-	border-radius: var(--afronding);
-	border: 2px solid transparent;
+	padding: 11px 18px;
+	min-height: 50px;
+	border-radius: 999px;
+	border: 1px solid var(--kleur-veldrand);
 	background: var(--kleur-vlak);
 	color: var(--kleur-tekst);
 }
 
+.zoekbalk .knop {
+	min-height: 50px;
+}
+
 .zoekbalk-licht {
 	margin: 0 0 var(--ruimte);
-}
-
-.zoekbalk-licht input {
-	border-color: var(--kleur-veldrand);
-}
-
-.hero .zoekbalk .knop {
-	background: var(--kleur-vlak);
-	color: var(--kleur-merk);
-	border-color: var(--kleur-vlak);
 }
 
 /* ── Vertrouwensbalk ─────────────────────────────────────────────────── */
@@ -417,43 +785,72 @@ main.container {
 .vertrouwensbalk {
 	list-style: none;
 	margin: 0;
-	padding: var(--ruimte);
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px var(--ruimte);
+	padding: 10px var(--ruimte);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px calc(var(--ruimte) * 1.5);
 	background: var(--kleur-vlak);
 	border: 1px solid var(--kleur-rand);
-	border-radius: var(--afronding);
-	font-size: 0.9rem;
+	border-radius: 999px;
+	font-size: 0.88rem;
 }
 
 .vertrouwensbalk li {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 6px;
 }
 
 .vertrouwensbalk svg {
 	flex: none;
-	width: 26px;
-	height: 26px;
+	width: 20px;
+	height: 20px;
 	fill: none;
-	stroke: var(--kleur-merk);
-	stroke-width: 1.8;
+	stroke: var(--kleur-merk-helder);
+	stroke-width: 1.9;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
-@media (min-width: 900px) {
+/* KvK: kleiner, maar zichtbaar */
+.vertrouwen-kvk {
+	font-size: 0.8rem;
+	color: var(--kleur-tekst-zacht);
+}
+
+@media (max-width: 639px) {
 	.vertrouwensbalk {
-		grid-template-columns: repeat(4, auto);
-		justify-content: space-between;
+		border-radius: var(--afronding);
+		justify-content: flex-start;
 	}
 }
 
 /* ── Eventkaarten ────────────────────────────────────────────────────── */
 
+.sectie-met-strepen {
+	position: relative;
+}
+
+.sectie-met-strepen > .strepen {
+	top: -8px;
+	right: -8px;
+	opacity: 0.9;
+}
+
+.sectie-met-strepen .sectie-kop {
+	position: relative;
+	padding-right: 90px;
+}
+
+@media (min-width: 640px) {
+	.sectie-met-strepen .sectie-kop {
+		padding-right: 160px;
+	}
+}
+
 .kaartenraster {
+	position: relative; /* boven de strepen */
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -475,43 +872,93 @@ main.container {
 }
 
 .shop .eventkaart {
+	position: relative;
 	display: flex;
+	flex-direction: column;
 	height: 100%;
-	background: var(--kleur-vlak);
-	border: 1px solid var(--kleur-rand);
-	border-radius: var(--afronding);
+	background: var(--kleur-merk-tint);
+	border: 1px solid color-mix(in srgb, var(--kleur-merk-helder) 18%, var(--kleur-rand));
+	border-radius: calc(var(--afronding) * 1.2);
 	overflow: hidden;
-	color: inherit;
+	color: var(--kleur-tekst);
 	text-decoration: none;
 	box-shadow: var(--schaduw);
-	transition: transform 0.15s ease, box-shadow 0.15s ease;
+	transition:
+		transform var(--beweging),
+		box-shadow var(--beweging);
 }
 
-.shop .eventkaart:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 6px 20px rgb(0 0 0 / 0.1);
+.shop .eventkaart:focus-visible {
+	outline-offset: 3px;
+	border-radius: calc(var(--afronding) * 1.2);
+	transform: translateY(-3px);
+	box-shadow: var(--gloed-merk);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .eventkaart:hover {
+		color: var(--kleur-tekst);
+		transform: translateY(-3px);
+		box-shadow: var(--gloed-merk);
+	}
+}
+
+/* Foto met datumblok erop */
+.eventkaart-beeld {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+}
+
+.eventkaart-beeld > .eventbeeld {
+	position: absolute;
+	inset: 0;
+}
+
+.eventbeeld {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.eventbeeld-verloop {
+	display: grid;
+	place-items: center;
+	padding: 12px;
+	color: white;
+	font-weight: 800;
+	font-size: clamp(1.2rem, 4vw, 1.6rem);
+	text-align: center;
+	line-height: 1.15;
 }
 
 .eventkaart-datum,
 .eventkaart-datum *,
-.eventkop-datum {
+.eventkop-datum,
+.eventkop-datum * {
 	color: white;
 }
 
 .eventkaart-datum {
-	flex: none;
-	width: 88px;
+	position: absolute;
+	left: 12px;
+	bottom: 12px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
+	min-width: 64px;
+	padding: 8px 10px;
+	border-radius: 12px;
+	/* Donkere, licht doorzichtige laag: datum altijd leesbaar op elke foto */
+	background: color-mix(in srgb, var(--kleur-merk) 82%, transparent);
+	backdrop-filter: blur(6px);
 	text-align: center;
-	padding: 12px 6px;
 }
 
 .eventkaart-datum .dag,
 .eventkop-datum .dag {
-	font-size: 2.1rem;
+	font-size: 1.9rem;
 	font-weight: 800;
 	line-height: 1;
 }
@@ -521,21 +968,25 @@ main.container {
 .eventkop-datum .maand,
 .eventkop-datum .weekdag {
 	text-transform: uppercase;
-	font-size: 0.8rem;
+	font-size: 0.75rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 }
 
 .eventkaart-info {
-	padding: 14px var(--ruimte);
+	padding: 14px var(--ruimte) var(--ruimte);
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	flex: 1;
 	min-width: 0;
 }
 
-.eventkaart-info h3 {
+/* Eventnaam: (bijna) zwart, niet blauw */
+.shop .eventkaart-info h3 {
+	color: var(--kleur-tekst);
 	margin: 0;
+	font-size: 1.15rem;
 }
 
 .eventkaart-info p {
@@ -544,43 +995,165 @@ main.container {
 
 .eventkaart-prijs {
 	margin-top: auto !important;
-	padding-top: 8px;
+	padding-top: 10px;
 	font-size: 1.1rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 6px;
 }
 
 .eventkaart-aantal {
+	margin-left: auto;
 	font-size: 0.85rem;
 	color: var(--kleur-goed);
-	font-weight: 600;
+	font-weight: 650;
 }
 
 .eventkaart-uitverkocht {
 	margin-top: auto !important;
-	padding-top: 8px;
+	padding-top: 10px;
 	color: var(--kleur-tekst-zacht);
-	font-weight: 600;
+	font-weight: 650;
 }
 
-/* ── Eventpagina en /tickets ─────────────────────────────────────────── */
+/* Strook met soorten en prijzen: alleen met muis, bij hover of toetsenbordfocus */
+.eventkaart-soorten {
+	display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.eventkaart-soorten {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: 14px var(--ruimte) var(--ruimte);
+		background: var(--kleur-vlak);
+		border-top: 3px solid var(--kleur-koopknop);
+		transform: translateY(100%);
+		transition: transform var(--beweging);
+	}
+
+	.eventkaart:hover .eventkaart-soorten,
+	.eventkaart:focus-visible .eventkaart-soorten {
+		transform: translateY(0);
+	}
+
+	.eventkaart-soorten ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 4px;
+		font-size: 0.92rem;
+	}
+
+	.eventkaart-soorten li {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.eventkaart-soorten p {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--kleur-tekst-zacht);
+	}
+
+	.eventkaart-cta {
+		font-weight: 750;
+		color: var(--kleur-koopknop);
+	}
+}
+
+/* ── Badges ──────────────────────────────────────────────────────────── */
+
+.badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.eventkaart-beeld .badges {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	justify-content: flex-end;
+}
+
+.badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 0.8rem;
+	font-weight: 750;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.badge-schaars {
+	background: var(--kleur-koopknop);
+	color: white;
+}
+
+.badge-populair {
+	background: var(--kleur-geel);
+	color: var(--kleur-tekst);
+}
+
+/* ── Eventpagina ─────────────────────────────────────────────────────── */
 
 .eventkop {
+	position: relative;
+	border-radius: calc(var(--afronding) * 1.4);
+	overflow: hidden;
+	margin-bottom: calc(var(--ruimte) * 1.5);
+	min-height: 260px;
 	display: flex;
-	align-items: center;
-	gap: var(--ruimte);
-	color: white;
-	border-radius: var(--afronding);
-	padding: calc(var(--ruimte) * 1.25);
-	margin-bottom: var(--ruimte);
+	align-items: flex-end;
+	background: var(--kleur-merk);
 }
 
-.eventkop h1 {
+.eventkop > .eventbeeld {
+	position: absolute;
+	inset: 0;
+}
+
+/* Donkere overlay onderaan: witte tekst blijft leesbaar op elke foto */
+.eventkop::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to top,
+		color-mix(in srgb, var(--kleur-merk) 94%, black) 0%,
+		color-mix(in srgb, var(--kleur-merk) 70%, transparent) 45%,
+		transparent 80%
+	);
+}
+
+.eventkop-tekst {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: flex-end;
+	gap: var(--ruimte);
+	padding: calc(var(--ruimte) * 1.25);
 	color: white;
-	margin-bottom: 4px;
+}
+
+.shop .eventkop h1 {
+	color: white;
+	margin: 6px 0 4px;
+	text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
 }
 
 .eventkop p {
 	margin: 0;
 	color: white;
+	font-weight: 600;
 }
 
 .eventkop-datum {
@@ -588,36 +1161,277 @@ main.container {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding-right: var(--ruimte);
-	border-right: 1px solid rgb(255 255 255 / 0.4);
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--kleur-koopknop);
 }
 
-.eventgroep {
-	margin-bottom: calc(var(--ruimte) * 1.75);
+@media (min-width: 720px) {
+	.eventkop {
+		min-height: 360px;
+	}
+
+	.eventkop-tekst {
+		padding: calc(var(--ruimte) * 2);
+	}
 }
 
-.eventgroep-kop {
-	display: flex;
-	gap: 12px;
-	align-items: stretch;
+.eventpagina {
+	display: grid;
+	gap: calc(var(--ruimte) * 2);
+}
+
+@media (min-width: 900px) {
+	.eventpagina {
+		grid-template-columns: minmax(0, 1fr) 300px;
+		align-items: start;
+	}
+
+	.eventpagina-zijkant {
+		position: sticky;
+		top: 96px;
+	}
+}
+
+.eventbeschrijving {
+	font-size: 1.06rem;
+	max-width: 62ch;
+}
+
+.leeg-blok {
+	background: var(--kleur-vlak);
+	border: 1px dashed var(--kleur-veldrand);
+	border-radius: var(--afronding);
+	padding: var(--ruimte);
+}
+
+/* Tickets per dag en soort (src/lib/TicketGroepen.svelte) */
+.ticketdag {
+	margin-bottom: calc(var(--ruimte) * 1.5);
+}
+
+.shop .ticketdag-kop {
+	display: inline-block;
+	font-size: 1rem;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--kleur-merk);
+	border-bottom: 3px solid var(--kleur-geel);
+	padding-bottom: 2px;
 	margin-bottom: 10px;
 }
 
-.eventgroep-kop h3 {
+.ticketsoorten {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 10px;
+}
+
+.ticketsoort {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr) auto;
+	grid-template-areas:
+		'beeld info prijs'
+		'beeld knop knop';
+	align-items: center;
+	gap: 8px 12px;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--afronding);
+	padding: 10px;
+	box-shadow: var(--schaduw);
+}
+
+.ticketsoort-beeld {
+	grid-area: beeld;
+	align-self: stretch;
+	position: relative;
+	width: 64px;
+	min-height: 64px;
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+/* Foto vult het vak, maar bepaalt de hoogte van de regel niet (staande foto's) */
+.ticketsoort-beeld > .eventbeeld {
+	position: absolute;
+	inset: 0;
+}
+
+.ticketsoort-info {
+	grid-area: info;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.ticketsoort-naam {
+	font-size: 1.05rem;
+	color: var(--kleur-tekst);
+}
+
+.ticketsoort .prijs {
+	grid-area: prijs;
+	font-size: 1.15rem;
+}
+
+.ticketsoort form {
+	grid-area: knop;
 	margin: 0;
 }
 
-.eventgroep-kop p {
-	margin: 0;
+.ticketsoort form .knop {
+	width: 100%;
 }
 
-.kleurstreep {
+/* Compact (/tickets): zonder foto */
+.ticketsoorten.compact .ticketsoort {
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		'info prijs'
+		'knop knop';
+	box-shadow: none;
+}
+
+@media (min-width: 600px) {
+	.ticketsoort {
+		grid-template-columns: 88px minmax(0, 1fr) auto auto;
+		grid-template-areas: 'beeld info prijs knop';
+		padding: 12px;
+	}
+
+	.ticketsoort-beeld {
+		width: 88px;
+		min-height: 66px;
+	}
+
+	.ticketsoort form .knop {
+		width: auto;
+	}
+
+	.ticketsoorten.compact .ticketsoort {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-areas: 'info prijs knop';
+	}
+}
+
+/* Vier zekerheden (src/lib/Beloftes.svelte) */
+.beloftes {
+	list-style: none;
+	margin: 0;
+	padding: var(--ruimte);
+	display: grid;
+	gap: 14px;
+	background: var(--kleur-merk-tint);
+	border-radius: calc(var(--afronding) * 1.2);
+}
+
+.beloftes li {
+	display: grid;
+	grid-template-columns: 40px 1fr;
+	gap: 12px;
+	align-items: center;
+	font-size: 0.95rem;
+}
+
+.beloftes strong {
+	display: block;
+	color: var(--kleur-merk);
+}
+
+.beloftes svg {
+	width: 40px;
+	height: 40px;
+	padding: 8px;
+	border-radius: 50%;
+	background: var(--kleur-vlak);
+	fill: none;
+	stroke: var(--kleur-koopknop);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Disclaimer: klein en rustig */
+.disclaimer {
+	font-size: 0.85rem;
+	color: var(--kleur-tekst-zacht);
+}
+
+.disclaimer-onderaan {
+	margin-top: calc(var(--ruimte) * 2.5) !important;
+	padding-top: var(--ruimte);
+	border-top: 1px solid var(--kleur-rand);
+	max-width: 70ch;
+}
+
+/* ── /tickets ────────────────────────────────────────────────────────── */
+
+.eventgroep {
+	margin-bottom: calc(var(--ruimte) * 2);
+}
+
+.shop .eventgroep-kop {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	margin-bottom: 12px;
+	padding: 8px;
+	border-radius: var(--afronding);
+	background: var(--kleur-merk-tint);
+	color: var(--kleur-tekst);
+	text-decoration: none;
+	transition:
+		box-shadow var(--beweging),
+		transform var(--beweging);
+}
+
+.eventgroep-beeld {
+	position: relative;
 	flex: none;
-	width: 6px;
-	border-radius: 3px;
+	width: 72px;
+	height: 54px;
+	border-radius: 10px;
+	overflow: hidden;
 }
 
-/* ── Ticketlijsten (eventpagina, /tickets, winkelwagen, bedankt) ────── */
+.eventgroep-beeld > .eventbeeld {
+	position: absolute;
+	inset: 0;
+}
+
+.eventgroep-beeld .eventbeeld-verloop {
+	font-size: 0;
+}
+
+.eventgroep-tekst {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 12ch;
+}
+
+.shop .eventgroep-kop h3 {
+	color: var(--kleur-tekst);
+	margin: 0;
+}
+
+.shop .eventgroep-kop:focus-visible {
+	box-shadow: var(--gloed-merk);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .eventgroep-kop:hover {
+		color: var(--kleur-tekst);
+		box-shadow: var(--gloed-merk);
+		transform: translateY(-2px);
+	}
+}
+
+/* ── Ticketlijsten (winkelwagen, bedankt) ────────────────────────────── */
 
 .ticketlijst {
 	list-style: none;
@@ -645,12 +1459,25 @@ main.container {
 	flex: 1 1 60%;
 	display: flex;
 	flex-direction: column;
-	font-weight: 600;
+	font-weight: 650;
 }
 
 .ticket-type small {
 	font-weight: 400;
 	color: var(--kleur-tekst-zacht);
+}
+
+.shop .ticket-eventnaam {
+	color: var(--kleur-tekst);
+	text-decoration: none;
+	font-weight: 750;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.shop .ticket-eventnaam:hover {
+		color: var(--kleur-merk);
+		text-decoration: underline;
+	}
 }
 
 .ticketregel form {
@@ -660,6 +1487,7 @@ main.container {
 .prijs {
 	font-weight: 800;
 	white-space: nowrap;
+	color: var(--kleur-tekst);
 }
 
 .shop .in-winkelwagen {
@@ -676,6 +1504,10 @@ main.container {
 	font-weight: 700;
 }
 
+.afreken-disclaimer {
+	margin: 0 !important;
+}
+
 .whatsapp-regel {
 	margin-top: var(--ruimte);
 	text-align: center;
@@ -686,6 +1518,16 @@ main.container {
 .formulier {
 	display: grid;
 	gap: var(--ruimte);
+}
+
+/* Formulier als witte kaart (/aanvragen) */
+.kaart-formulier {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: calc(var(--afronding) * 1.2);
+	padding: calc(var(--ruimte) * 1.25);
+	box-shadow: var(--schaduw);
+	text-align: left;
 }
 
 .veld {
@@ -706,9 +1548,13 @@ main.container {
 	margin-bottom: 4px;
 }
 
+.veld > p {
+	margin: 0;
+}
+
 .veld-rij {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	gap: var(--ruimte);
 }
 
@@ -722,7 +1568,8 @@ main.container {
 .shop input[type='tel'],
 .shop input[type='date'],
 .shop input[type='number'],
-.shop input:not([type]) {
+.shop input:not([type]),
+.shop select {
 	font: inherit;
 	width: 100%;
 	padding: 11px 14px;
@@ -761,6 +1608,53 @@ main.container {
 	flex: none;
 }
 
+/* Eventkiezer (combobox op /aanvragen) */
+.kiezer {
+	position: relative;
+}
+
+.kiezer-lijst {
+	position: absolute;
+	z-index: 5;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	list-style: none;
+	margin: 0;
+	padding: 6px;
+	max-height: 320px;
+	overflow-y: auto;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-veldrand);
+	border-radius: var(--afronding);
+	box-shadow: 0 12px 28px rgb(16 24 64 / 0.16);
+}
+
+.kiezer-lijst li {
+	display: flex;
+	flex-direction: column;
+	padding: 8px 10px;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.kiezer-lijst li span {
+	font-size: 0.85rem;
+	color: var(--kleur-tekst-zacht);
+}
+
+.kiezer-lijst li.actief {
+	background: var(--kleur-merk-tint);
+	outline: 2px solid var(--kleur-merk-helder);
+	outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.kiezer-lijst li:hover {
+		background: var(--kleur-merk-tint);
+	}
+}
+
 /* ── Meldingen ───────────────────────────────────────────────────────── */
 
 .melding {
@@ -785,6 +1679,7 @@ main.container {
 	background: color-mix(in srgb, var(--kleur-goed) 10%, white);
 	border-color: var(--kleur-goed);
 	color: var(--kleur-goed);
+	text-align: left;
 }
 
 .melding.goed strong,
@@ -820,7 +1715,7 @@ main.container {
 	word-break: break-all;
 }
 
-/* ── Informatiepagina's (voorwaarden, privacy, hoe het werkt …) ─────── */
+/* ── Informatiepagina's (voorwaarden, privacy, faq …) ────────────────── */
 
 .infopagina {
 	max-width: 680px;
@@ -889,25 +1784,186 @@ main.container {
 	padding-left: 20px;
 }
 
-.aanvraag-blok {
-	background: var(--kleur-merk-licht);
+/* FAQ: uitklapbare vragen */
+.faq {
+	max-width: 720px;
+}
+
+.faq h2 {
+	font-size: 1.1rem;
+	margin-top: calc(var(--ruimte) * 2);
+	scroll-margin-top: 90px;
+}
+
+.faq details {
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
 	border-radius: var(--afronding);
-	padding: calc(var(--ruimte) * 1.5);
+	margin-bottom: 10px;
+	transition: box-shadow var(--beweging);
+}
+
+.faq details[open] {
+	box-shadow: var(--schaduw);
+}
+
+.faq summary {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	min-height: 52px;
+	padding: 12px var(--ruimte);
+	font-weight: 700;
+	color: var(--kleur-tekst);
+	cursor: pointer;
+	list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+	display: none;
+}
+
+.faq summary::after {
+	content: '+';
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--kleur-merk-tint);
+	color: var(--kleur-merk);
+	font-size: 1.2rem;
+	font-weight: 800;
+	transition: transform var(--beweging);
+}
+
+.faq details[open] summary::after {
+	content: '–';
+}
+
+.shop .faq summary:focus-visible {
+	outline-offset: -3px;
+	border-radius: var(--afronding);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.faq summary:hover {
+		color: var(--kleur-merk);
+	}
+}
+
+.faq details > p {
+	padding: 0 var(--ruimte);
+}
+
+.faq details > p:last-child {
+	padding-bottom: 4px;
+}
+
+/* /hoe-het-werkt: het verhaal in kaarten onder elkaar */
+.verhaal {
+	list-style: none;
+	margin: 0 auto;
+	padding: 0;
+	display: grid;
+	gap: 14px;
+	counter-reset: stap;
+}
+
+.verhaal li {
+	position: relative;
+	counter-increment: stap;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: calc(var(--afronding) * 1.2);
+	padding: calc(var(--ruimte) * 1.25) var(--ruimte) var(--ruimte);
+	box-shadow: var(--schaduw);
+}
+
+.verhaal li::before {
+	content: counter(stap);
+	position: absolute;
+	top: 12px;
+	left: 14px;
+	font-weight: 800;
+	font-size: 0.85rem;
+	color: var(--kleur-tekst-zacht);
+}
+
+.verhaal-icoon {
+	display: inline-grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: var(--kleur-merk-tint);
+	margin-bottom: 8px;
+}
+
+.verhaal li:nth-child(odd) .verhaal-icoon {
+	background: color-mix(in srgb, var(--kleur-geel) 30%, white);
+}
+
+.verhaal-icoon svg {
+	width: 28px;
+	height: 28px;
+	fill: none;
+	stroke: var(--kleur-merk);
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.shop .verhaal h2 {
+	font-size: 1.15rem;
+	margin-bottom: 6px;
+}
+
+.verhaal p {
+	margin: 0;
+}
+
+/* /aanvragen: gecentreerd, foto, formulier als kaart */
+.aanvragen {
+	max-width: 640px;
+	margin: 0 auto;
+	text-align: center;
+}
+
+.aanvragen-foto {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 7;
+	object-fit: cover;
+	border-radius: calc(var(--afronding) * 1.4);
+	margin-bottom: calc(var(--ruimte) * 1.5);
+	box-shadow: var(--schaduw);
+}
+
+.aanvraag-blok {
+	position: relative;
+	background: var(--kleur-merk-tint);
+	border-radius: calc(var(--afronding) * 1.4);
+	padding: calc(var(--ruimte) * 2) calc(var(--ruimte) * 1.5);
 	text-align: center;
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
 
 .site-footer {
-	background: var(--kleur-merk-donker);
-	color: rgb(255 255 255 / 0.85);
+	background: var(--kleur-merk);
+	color: rgb(255 255 255 / 0.88);
 	font-size: 0.9rem;
-	padding-top: calc(var(--ruimte) * 2);
+	padding-top: calc(var(--ruimte) * 2.5);
 	/* Ruimte voor de zwevende WhatsApp-knop */
 	padding-bottom: calc(var(--ruimte) * 5);
+	border-top: 4px solid var(--kleur-koopknop);
 }
 
-.site-footer h2 {
+.shop .site-footer h2 {
 	color: white;
 	font-size: 1rem;
 	margin-bottom: 8px;
@@ -931,16 +1987,38 @@ main.container {
 	grid-column: 1 / -1;
 }
 
+.shop .footer-logo {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: white;
+	font-weight: 800;
+	font-size: 1.15rem;
+	text-decoration: none;
+	margin-bottom: 10px;
+}
+
+.footer-logo .logo-svg {
+	width: 40px;
+	height: 40px;
+}
+
+.footer-merk p {
+	max-width: 42ch;
+}
+
+.footer-disclaimer {
+	font-size: 0.8rem;
+	color: rgb(255 255 255 / 0.75);
+	margin: 0 !important;
+}
+
 .footer-lijst {
 	list-style: none;
 	padding: 0;
 	margin: 0;
 	display: grid;
 	gap: 6px;
-}
-
-.site-footer .disclaimer {
-	margin: 0;
 }
 
 .footer-onder {
@@ -977,11 +2055,14 @@ main.container {
 	background: #127c3e;
 	color: white;
 	box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
-	transition: transform 0.15s ease;
+	transition: transform var(--beweging);
 }
 
-.shop .whatsapp-knop:hover {
-	transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+	.shop .whatsapp-knop:hover {
+		color: white;
+		transform: scale(1.06);
+	}
 }
 
 .shop .whatsapp-knop:focus-visible {
@@ -998,8 +2079,26 @@ main.container {
 	}
 }
 
+/* ── Minder beweging ─────────────────────────────────────────────────── */
+/* Geen animaties, geen optillen of schalen. De gloed (kleur) blijft wel. */
+
 @media (prefers-reduced-motion: reduce) {
-	.shop * {
+	.shop *,
+	.shop *::before,
+	.shop *::after {
 		transition: none !important;
+		animation: none !important;
+	}
+
+	.shop .knop:hover,
+	.shop .knop:focus-visible,
+	.shop .eventkaart:hover,
+	.shop .eventkaart:focus-visible,
+	.shop .eventgroep-kop:hover,
+	.shop .winkelwagen-link:hover,
+	.shop .winkelwagen-link:focus-visible,
+	.shop .logo:hover .logo-rondje,
+	.shop .whatsapp-knop:hover {
+		transform: none;
 	}
 }

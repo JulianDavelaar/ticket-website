@@ -1,48 +1,64 @@
 /* =====================================================================
    THEMA VAN DE WINKEL
    Alle kleuren, het lettertype en de vormen staan hier. Pas je hier iets
-   aan, dan verandert de hele winkel mee. (De admin niet: die heeft eigen,
-   vaste kleuren in src/routes/admin/admin.css.)
+   aan, dan verandert de hele winkel mee (ook de strepen, het logo en de
+   gloed bij hover). De admin niet: die heeft eigen, vaste kleuren in
+   src/routes/admin/admin.css.
 
-   Lichtere en donkerdere tinten (bv. de hero, hover-effecten) worden
-   automatisch uit deze kleuren berekend; daar zijn geen aparte variabelen
-   voor nodig.
+   Lichtere en donkerdere tinten (bv. hover-effecten) worden automatisch
+   uit deze kleuren berekend; daar zijn geen aparte variabelen voor nodig.
 
    Na een kleurwijziging: controleer of tekst goed leesbaar blijft
-   (zie README, "Kleuren aanpassen").
+   (zie README, "Kleuren aanpassen"). De getallen achter de kleuren zijn
+   het contrast met wit of met de tekstkleur (WCAG AA: minstens 4,5:1).
    ===================================================================== */
 
 :root {
 	/* ── Kleuren ─────────────────────────────────────────────────────── */
 
-	/* Hoofdkleur: links, gewone knoppen, accenten. De hero bovenaan de
-	   homepage is een donkere versie hiervan. */
-	--kleur-merk: #2b3990;
+	/* Hoofdkleur: diep blauw. Koppen, logo, gewone knoppen, header, footer.
+	   Wit erop: 13,2:1. */
+	--kleur-merk: #1b2a6b;
 
-	/* ALLEEN voor knoppen waarmee je iets koopt (In winkelwagen, Afrekenen). */
-	--kleur-koopknop: #c4441c;
+	/* Lichter, helderder blauw: accenten, links in de footer, strepen.
+	   Wit erop: 6,5:1. */
+	--kleur-merk-helder: #2a56c6;
+
+	/* Heel lichte tint blauw: achtergrond van eventkaarten en blokken.
+	   Tekst erop: 15,2:1; grijze tekst erop: 5,9:1. */
+	--kleur-merk-tint: #e8effd;
+
+	/* Oranje accent: ALLEEN voor kopen (In winkelwagen, Afrekenen), de
+	   winkelwagen in de header en badges. Wit erop: 5,2:1. */
+	--kleur-koopknop: #c2410c;
+
+	/* Fel oranje en warm geel: alleen decoratie (strepen, kleine accenten),
+	   nooit als achtergrond van witte tekst. Donkere tekst erop mag wel. */
+	--kleur-oranje-fel: #f97316;
+	--kleur-geel: #fbbf24;
 
 	/* Tekst */
-	--kleur-tekst: #161a33;
-	--kleur-tekst-zacht: #545a75; /* uitleg, datums, kleine tekst */
+	--kleur-tekst: #15182b; /* lopende tekst, eventnamen (bijna zwart) */
+	--kleur-tekst-zacht: #545a73; /* uitleg, datums, kleine tekst: 6,4:1 op de achtergrond */
 
 	/* Vlakken */
-	--kleur-achtergrond: #f4f5fa; /* achter de pagina */
+	--kleur-achtergrond: #f5f7fc; /* achter de pagina */
 	--kleur-vlak: #ffffff; /* kaarten, header, formulieren */
-	--kleur-rand: #dcdfec; /* lijnen en randen */
+	--kleur-rand: #dde2ef; /* lijnen en randen */
 
 	/* Meldingen */
 	--kleur-goed: #1b7a4a; /* bevestigingen ("Bedankt, …") */
-	--kleur-let-op: #fff3d1; /* achtergrond van waarschuwingen en de disclaimer */
+	--kleur-let-op: #fff3d1; /* achtergrond van waarschuwingen */
 	--kleur-fout: #b3261e; /* foutmeldingen */
 
 	/* ── Lettertype ──────────────────────────────────────────────────── */
-	/* Het standaardlettertype van het apparaat: snel en altijd scherp.
-	   Ander lettertype? Vervang deze regel (en laad het font in src/app.html). */
+	/* Het standaardlettertype van het apparaat: snel, altijd scherp en er gaan
+	   geen gegevens naar een lettertypedienst. Ander lettertype? Vervang deze
+	   regel en zet het lettertypebestand zelf in static/ (niet via Google). */
 	--lettertype: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
 	/* ── Vormen en maten ─────────────────────────────────────────────── */
-	--afronding: 12px; /* hoe rond hoeken van kaarten en knoppen zijn */
+	--afronding: 14px; /* hoe rond hoeken van kaarten en knoppen zijn */
 	--ruimte: 16px; /* basisafstand; grotere en kleinere afstanden zijn hiervan afgeleid */
-	--paginabreedte: 1080px; /* maximale breedte van de inhoud */
+	--paginabreedte: 1120px; /* maximale breedte van de inhoud */
 }

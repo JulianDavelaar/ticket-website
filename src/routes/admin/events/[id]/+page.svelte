@@ -5,10 +5,11 @@
 	import BevestigKnop from '#lib/admin/BevestigKnop.svelte';
 	import TicketKaart from '#lib/admin/TicketKaart.svelte';
 	import TicketVelden from '#lib/admin/TicketVelden.svelte';
+	import FotoKiezer from '#lib/admin/FotoKiezer.svelte';
 
 	let { data, form } = $props();
 
-	const LEEG_TICKET = { type: '', inkoop: '', verkoop: '', aantal: '1' };
+	const LEEG_TICKET = { dag: '', soort: '', inkoop: '', verkoop: '', aantal: '1' };
 	let toevoegenBezig = $state(false);
 	let eventOpen = $state(false);
 
@@ -89,9 +90,52 @@
 				{toevoegenBezig ? 'Bezig…' : 'Toevoegen'}
 			</button>
 		</form>
-		<p class="zacht klein">Bij aantal 3 komen er 3 losse tickets met dezelfde gegevens.</p>
+		<p class="zacht klein">
+				Kies een dag en soort uit de lijst of typ een nieuwe. Bij aantal 3 komen er 3 losse tickets met dezelfde
+				gegevens.
+			</p>
 	{/if}
 </section>
+
+<!-- Foto per soort: verschijnt op de eventpagina naast de prijs -->
+{#if data.fotoGroepen.length > 0}
+	<section class="kader">
+		<details class="inklapbaar">
+			<summary>Foto per soort</summary>
+			<p class="zacht klein">
+				Geen foto gekozen? Dan staat de foto van het event erbij.
+			</p>
+			{#if melding('foto')?.melding}
+				<p class="admin-melding fout" role="alert">{melding('foto').melding}</p>
+			{/if}
+			{#each data.fotoGroepen as groep (groep.dag + '|' + groep.soort)}
+				<form method="POST" action="?/soortFoto" class="soortfoto" use:enhance={() => async ({ update }) => update({ reset: false })}>
+					<input type="hidden" name="dag" value={groep.dag} />
+					<input type="hidden" name="soort" value={groep.soort} />
+					<FotoKiezer
+						naam="afbeelding"
+						waarde={groep.afbeelding}
+						legenda={`${groep.label} (${groep.aantal} ${groep.aantal === 1 ? 'ticket' : 'tickets'})`}
+						categorieen={['tickettype', 'concert', 'festival', 'techno']}
+						geenTekst="Foto van het event"
+					/>
+					<button type="submit">Foto opslaan<span class="visueel-verborgen">: {groep.label}</span></button>
+					{#if melding('foto')?.ok && form.sleutel === groep.dag + '|' + groep.soort}
+						<p class="admin-melding refund-ok" role="status">{form.ok}</p>
+					{/if}
+				</form>
+			{/each}
+		</details>
+	</section>
+{/if}
+
+<!-- Suggesties voor dag en soort (gebruikt door alle ticketformulieren op deze pagina) -->
+<datalist id="dag-suggesties">
+	{#each data.suggesties.dagen as dag (dag)}<option value={dag}></option>{/each}
+</datalist>
+<datalist id="soort-suggesties">
+	{#each data.suggesties.soorten as soort (soort)}<option value={soort}></option>{/each}
+</datalist>
 
 <!-- Ticketlijst -->
 <section>

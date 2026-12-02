@@ -5,11 +5,50 @@ import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { schoonEmail, schoonTelefoon, isSpam } from '#lib/server/formulieren.js';
 import { verstuurMail, eenvoudigeMailHtml, foutTekst } from '#lib/server/mail.js';
+import { isUuid } from '#lib/server/winkelwagen.js';
+import { formatDatum } from '#lib/format.js';
+import { vergelijkDagen } from '#lib/ticketgroepen.js';
 
-export function load({ url }) {
+const amsterdamDatum = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }); // → 2027-06-12
+
+/**
+ * Komende, zichtbare events met hun dagen en soorten (uit alle tickets, ook
+ * verkochte: je vraagt juist tickets aan als ze op zijn).
+ * @returns {Promise<{ id, naam, locatie, datum, datumTekst, opties: { dag: string | null, soorten: string[] }[] }[]>}
+ */
+async function haalEventsVoorAanvraag() {
+	const events = controleer(
+		await supabase
+			.from('events')
+			.select('id, naam, locatie, datum, tickets (dag, soort)')
+			.gte('datum', new Date().toISOString())
+			.is('verborgen_op', null)
+			.order('datum')
+	);
+	return events.map((event) => {
+		const perDag = new Map();
+		for (const { dag, soort } of event.tickets) {
+			if (!perDag.has(dag)) perDag.set(dag, new Set());
+			perDag.get(dag).add(soort);
+		}
+		return {
+			id: event.id,
+			naam: event.naam,
+			locatie: event.locatie,
+			datum: amsterdamDatum.format(new Date(event.datum)),
+			datumTekst: formatDatum(event.datum),
+			opties: [...perDag.entries()]
+				.sort(([a], [b]) => vergelijkDagen(a, b))
+				.map(([dag, soorten]) => ({ dag, soorten: [...soorten].sort((a, b) => a.localeCompare(b, 'nl')) }))
+		};
+	});
+}
+
+export async function load({ url }) {
 	return {
 		verzonden: url.searchParams.has('verzonden'),
-		vandaag: new Date().toISOString().slice(0, 10)
+		vandaag: new Date().toISOString().slice(0, 10),
+		events: await haalEventsVoorAanvraag()
 	};
 }
 
@@ -24,12 +63,33 @@ export const actions = {
 		}
 
 		const waarden = {
+			event_id: String(formulier.get('event_id') ?? '').trim(),
 			event_naam: String(formulier.get('event_naam') ?? '').trim(),
+			dag: String(formulier.get('dag') ?? '').trim(),
+			soort: String(formulier.get('soort') ?? '').trim(),
 			datum: String(formulier.get('datum') ?? ''),
 			aantal: String(formulier.get('aantal') ?? ''),
 			email: String(formulier.get('email') ?? '').trim(),
 			telefoon: String(formulier.get('telefoon') ?? '').trim()
 		};
+
+		// ── Gekozen uit de lijst? Dan nemen we naam en datum van het event zelf over,
+		//    en houden we alleen een dag en soort die echt bij dat event horen.
+		const gekozen = isUuid(waarden.event_id)
+			? (await haalEventsVoorAanvraag()).find((event) => event.id === waarden.event_id)
+			: null;
+		if (gekozen) {
+			waarden.event_naam = gekozen.naam;
+			waarden.datum = gekozen.datum;
+			const optie = gekozen.opties.find((o) => (o.dag ?? '') === waarden.dag);
+			if (!optie) waarden.dag = '';
+			const soorten = waarden.dag ? (optie?.soorten ?? []) : gekozen.opties.flatMap((o) => o.soorten);
+			if (!soorten.includes(waarden.soort)) waarden.soort = '';
+		} else {
+			waarden.event_id = '';
+			waarden.dag = '';
+			waarden.soort = '';
+		}
 
 		// ── Controleren
 		const fouten = {};
@@ -60,7 +120,10 @@ export const actions = {
 			await supabase
 				.from('aanvragen')
 				.insert({
+					event_id: gekozen?.id ?? null,
 					event_naam: waarden.event_naam,
+					dag: waarden.dag || null,
+					soort: waarden.soort || null,
 					datum: waarden.datum,
 					aantal,
 					email,
@@ -74,7 +137,9 @@ export const actions = {
 		// ── Mail naar jezelf. Mislukt die, dan staat de aanvraag wel in /admin.
 		try {
 			const regels = [
-				`Event: ${waarden.event_naam}`,
+				`Event: ${waarden.event_naam}${gekozen ? ' (staat op de site)' : ''}`,
+				...(waarden.dag ? [`Dag: ${waarden.dag}`] : []),
+				...(waarden.soort ? [`Soort: ${waarden.soort}`] : []),
 				`Datum: ${waarden.datum}`,
 				`Aantal tickets: ${aantal}`,
 				`E-mail: ${email}`,

@@ -4,7 +4,7 @@
 
 	/**
 	 * @type {{
-	 *   waarden: { type: string, inkoop: string, verkoop: string, aantal?: string },
+	 *   waarden: { dag?: string, soort?: string, inkoop: string, verkoop: string, aantal?: string },
 	 *   fouten?: Record<string, string>,
 	 *   metAantal?: boolean,
 	 *   max?: number
@@ -35,18 +35,37 @@
 	});
 </script>
 
-<label class="breed">
-	<span>Type</span>
+<!-- Dag en soort: tekstveld met suggesties. De lijsten (datalist "dag-suggesties" en
+     "soort-suggesties") staan één keer op de pagina. Kies een bestaande waarde of typ een nieuwe. -->
+<label>
+	<span>Dag <small class="zacht">(leeg = eendaags)</small></span>
 	<input
-		name="type"
-		value={waarden.type}
+		name="dag"
+		value={waarden.dag ?? ''}
+		list="dag-suggesties"
+		maxlength="40"
+		autocomplete="off"
+		placeholder="bv. Zaterdag"
+		aria-invalid={fouten.dag ? 'true' : undefined}
+	/>
+	{#if fouten.dag}<small class="veldfout">{fouten.dag}</small>{/if}
+</label>
+
+<label>
+	<span>Soort</span>
+	<input
+		name="soort"
+		value={waarden.soort ?? ''}
+		list="soort-suggesties"
 		required
 		maxlength="100"
-		placeholder="bv. Staanplaats of Rij 3, stoel 12"
-		aria-invalid={fouten.type ? 'true' : undefined}
+		autocomplete="off"
+		placeholder="bv. Regular of VIP"
+		aria-invalid={fouten.soort ? 'true' : undefined}
 	/>
-	{#if fouten.type}<small class="veldfout">{fouten.type}</small>{/if}
+	{#if fouten.soort}<small class="veldfout">{fouten.soort}</small>{/if}
 </label>
+
 
 <label>
 	<span>Inkoop (€)</span>

@@ -6,13 +6,14 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { maakSlug } from '#lib/slug.js';
+	import FotoKiezer from '#lib/admin/FotoKiezer.svelte';
 
 	/**
 	 * @type {{
 	 *   actie: string,
 	 *   knoptekst: string,
 	 *   nieuw?: boolean,
-	 *   waarden: { naam: string, datum: string, locatie: string, slug: string },
+	 *   waarden: { naam: string, datum: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string },
 	 *   fouten?: Record<string, string>,
 	 *   minDatum?: string
 	 * }}
@@ -109,6 +110,51 @@
 			<small class="zacht">Kleine letters, cijfers en streepjes. Bestaat hij al, dan komt er -2 achter.</small>
 		{/if}
 	</label>
+
+	<label class="breed">
+		<span>Beschrijving <small class="zacht">(optioneel, op de eventpagina)</small></span>
+		<textarea
+			name="beschrijving"
+			rows="5"
+			maxlength="2000"
+			placeholder="Een korte, enthousiaste tekst in je eigen woorden. Lege regel = nieuwe alinea."
+			aria-invalid={fouten.beschrijving ? 'true' : undefined}>{waarden.beschrijving ?? ''}</textarea
+		>
+		{#if fouten.beschrijving}
+			<small class="veldfout">{fouten.beschrijving}</small>
+		{:else}
+			<small class="zacht">Schrijf zelf; neem geen tekst over van de site van de organisator.</small>
+		{/if}
+	</label>
+
+	<label class="breed">
+		<span>Officiële website <small class="zacht">(optioneel)</small></span>
+		<input
+			name="website"
+			type="url"
+			inputmode="url"
+			value={waarden.website ?? ''}
+			maxlength="500"
+			autocapitalize="none"
+			spellcheck="false"
+			placeholder="https://www.voorbeeld.nl"
+			aria-invalid={fouten.website ? 'true' : undefined}
+		/>
+		{#if fouten.website}
+			<small class="veldfout">{fouten.website}</small>
+		{:else}
+			<small class="zacht">Verschijnt als "Meer info op de officiële site".</small>
+		{/if}
+	</label>
+
+	<div class="breed">
+		<FotoKiezer
+			waarde={waarden.afbeelding ?? ''}
+			legenda="Foto van het event"
+			categorieen={['techno', 'festival', 'concert', 'hero']}
+			geenTekst="Geen foto (kleurverloop met de naam)"
+		/>
+	</div>
 
 	<button type="submit" disabled={bezig}>{bezig ? 'Bezig…' : knoptekst}</button>
 </form>

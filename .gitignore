@@ -21,3 +21,8 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Voorbeeldmateriaal (niet op de site, niet in git)
+design/
+# Originele stockfoto's (alleen de WebP-versies in static/images komen in git)
+scripts/stock-origineel/

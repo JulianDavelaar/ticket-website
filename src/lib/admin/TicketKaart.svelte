@@ -12,7 +12,7 @@
 
 	/**
 	 * @type {{
-	 *   ticket: { id: string, type: string, inkoopCent: number, verkoopCent: number, inkoop: string, verkoop: string,
+	 *   ticket: { id: string, dag: string, soort: string, label: string, inkoopCent: number, verkoopCent: number, inkoop: string, verkoop: string,
 	 *             status: string, gereserveerdTot: string | null, ordernummer: string | null, terugzetbaar: boolean },
 	 *   form?: any
 	 * }}
@@ -35,7 +35,7 @@
 
 <li class="ticketkaart status-rand-{ticket.status}">
 	<div class="ticketkop">
-		<strong>{ticket.type}</strong>
+		<strong>{ticket.label}</strong>
 		<span class="status status-{ticket.status}">{ticket.status}</span>
 	</div>
 

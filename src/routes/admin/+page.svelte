@@ -137,7 +137,11 @@
 					{#each data.aanvragen as aanvraag (aanvraag.id)}
 						<tr class:afgehandeld={aanvraag.status === 'afgehandeld'}>
 							<td class="nowrap">{formatKortDatum(aanvraag.aangemaakt_op)}</td>
-							<td>{aanvraag.event_naam}</td>
+							<td>
+								{aanvraag.event_naam}
+								{#if aanvraag.dag || aanvraag.soort}<br /><span class="zacht">{[aanvraag.dag, aanvraag.soort].filter(Boolean).join(" · ")}</span>{/if}
+								{#if !aanvraag.event_id}<br /><span class="zacht">(zelf getypt)</span>{/if}
+							</td>
 							<td class="nowrap">{aanvraag.datum}</td>
 							<td class="getal">{aanvraag.aantal}</td>
 							<td>
