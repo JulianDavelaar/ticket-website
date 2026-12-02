@@ -4,6 +4,7 @@
 import { supabase, controleer } from './supabase.js';
 
 const COOKIE_NAAM = 'winkelwagen';
+const COOKIE_TOT = 'winkelwagen_tot';
 const GELDIG_SECONDEN = 30 * 60;
 export const MAX_TICKETS = 10;
 
@@ -33,16 +34,32 @@ export function leesIds(cookies) {
 export function schrijfIds(cookies, ids) {
 	if (ids.length === 0) {
 		cookies.delete(COOKIE_NAAM, { path: '/' });
+		cookies.delete(COOKIE_TOT, { path: '/' });
 		return;
 	}
 
-	cookies.set(COOKIE_NAAM, JSON.stringify(ids), {
+	const opties = {
 		path: '/',
 		httpOnly: true,
-		sameSite: 'lax',
+		sameSite: /** @type {const} */ ('lax'),
 		maxAge: GELDIG_SECONDEN
 		// `secure` zet SvelteKit zelf aan, behalve op http://localhost.
-	});
+	};
+	cookies.set(COOKIE_NAAM, JSON.stringify(ids), opties);
+	// De browser stuurt de vervaltijd van een cookie niet mee; daarom bewaren we
+	// hem apart, voor de afteltimer op /winkelwagen.
+	cookies.set(COOKIE_TOT, String(Date.now() + GELDIG_SECONDEN * 1000), opties);
+}
+
+/**
+ * Wanneer de winkelwagen verloopt (ms sinds 1970), of null als dat onbekend is
+ * (lege winkelwagen, of een winkelwagen van vóór de timer).
+ */
+export function leesVerlooptOm(cookies) {
+	const tot = Number(cookies.get(COOKIE_TOT));
+	if (!Number.isFinite(tot) || tot <= 0) return null;
+	// Nooit verder dan 30 minuten vooruit, ook niet als iemand de cookie aanpast.
+	return Math.min(tot, Date.now() + GELDIG_SECONDEN * 1000);
 }
 
 /**

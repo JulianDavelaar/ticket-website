@@ -2,7 +2,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { BASE_URL } from '#lib/server/base-url.js';
 import { supabase, controleer } from '#lib/server/supabase.js';
-import { leesIds, schrijfIds } from '#lib/server/winkelwagen.js';
+import { leesIds, schrijfIds, leesVerlooptOm } from '#lib/server/winkelwagen.js';
 import { mollie, centNaarMollieBedrag } from '#lib/server/mollie.js';
 import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 import { reserveerTickets, annuleerReservering } from '#lib/server/reserveringen.js';
@@ -14,11 +14,14 @@ const EMAIL_PATROON = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // domein expliciet noemt. Dit is het domein van Mollie's betaalpagina.
 const MOLLIE_CHECKOUT_ORIGIN = 'https://www.mollie.com';
 
-export function load({ locals }) {
+export function load({ locals, cookies }) {
 	const tickets = locals.winkelwagen;
 	const totaalCent = tickets.reduce((som, ticket) => som + ticket.verkoopprijs_cent, 0);
+	// Resterende tijd in ms (niet het tijdstip zelf: de klok van de bezoeker kan afwijken).
+	const verlooptOm = tickets.length > 0 ? leesVerlooptOm(cookies) : null;
+	const resterendMs = verlooptOm === null ? null : Math.max(0, verlooptOm - Date.now());
 
-	return { tickets, totaalCent };
+	return { tickets, totaalCent, resterendMs };
 }
 
 export const actions = {

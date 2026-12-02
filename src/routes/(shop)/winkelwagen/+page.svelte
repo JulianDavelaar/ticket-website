@@ -2,12 +2,16 @@
 	import { enhance } from '$app/forms';
 	import { formatEuro, formatDatum } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
+	import WinkelwagenTimer from '#lib/WinkelwagenTimer.svelte';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { email, melding }.
 	let { data, form } = $props();
 
 	// Voorkomt dubbel klikken op "Afrekenen" terwijl de betaling wordt aangemaakt.
 	let bezig = $state(false);
+
+	// Wordt true als de timer afloopt, zodat de lege winkelwagen uitlegt waarom.
+	let verlopen = $state(false);
 </script>
 
 <svelte:head>
@@ -22,10 +26,19 @@
 	{/if}
 
 	{#if data.tickets.length === 0}
+		{#if verlopen}
+			<p class="melding let-op" role="status">
+				Je winkelwagen is verlopen, omdat je 30 minuten niets hebt gewijzigd. Voeg je tickets opnieuw toe.
+			</p>
+		{/if}
 		<p>Je winkelwagen is leeg.</p>
 		<a href="/tickets" class="knop">Bekijk alle tickets</a>
 	{:else}
-		<p class="zacht">Je winkelwagen blijft 30 minuten bewaard na je laatste wijziging.</p>
+		{#if data.resterendMs !== null}
+			<WinkelwagenTimer resterendMs={data.resterendMs} onverlopen={() => (verlopen = true)} />
+		{:else}
+			<p class="zacht">Je winkelwagen blijft 30 minuten bewaard na je laatste wijziging.</p>
+		{/if}
 
 		<ul class="ticketlijst">
 			{#each data.tickets as ticket (ticket.id)}

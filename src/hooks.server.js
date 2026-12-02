@@ -12,6 +12,13 @@ import { isCsrfVerboden } from '#lib/server/csrf.js';
 // Niet voor gebruik hier, maar zodat een ontbrekende PUBLIC_BASE_URL meteen bij
 // het eerste verzoek opvalt in plaats van pas bij het afrekenen.
 import '#lib/server/base-url.js';
+import { meldMollieModus } from '#lib/server/mollie.js';
+
+// Bij het opstarten van de server (op Vercel: bij elke "koude start"):
+// in de log melden of Mollie in test- of LIVE-modus draait.
+export function init() {
+	meldMollieModus();
+}
 
 export async function handle({ event, resolve }) {
 	// ── 1. CSRF (zie src/lib/server/csrf.js). Net als de ingebouwde check van
@@ -42,6 +49,9 @@ export async function handle({ event, resolve }) {
 		// De admin heeft niets met de winkelwagen te maken.
 		return resolve(event);
 	}
+
+	// Doorverwijzing naar een geüploade foto: geen winkelwagen (scheelt een databasevraag per foto).
+	if (routeId === '/fotos/[bestand]') return resolve(event);
 
 	const { tickets, verwijderd } = await laadWinkelwagen(event.cookies);
 

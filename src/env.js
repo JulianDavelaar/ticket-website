@@ -37,15 +37,35 @@ export const variables = defineEnvVars({
 	MOLLIE_API_KEY: {
 		public: false,
 		static: true,
-		description: 'Test-API-key van Mollie (test_…). Alleen server-side gebruiken!',
-		// Fase 2 werkt alleen in testmodus: een live-key weigeren we bewust.
+		description:
+			'API-key van Mollie: test_… (testbetalingen) of live_… (echte betalingen, alleen in Production op Vercel). Alleen server-side gebruiken!',
+		// test_… mag overal. live_… alleen in de Production-omgeving van Vercel
+		// (VERCEL_ENV=production): lokaal en in Preview-deploys blijft het testmodus,
+		// zodat je nooit per ongeluk echt geld afschrijft tijdens het ontwikkelen.
+		// Let op: deze controle draait tijdens de build (de key wordt erin gebakken),
+		// dus een live-key in Preview laat de build mislukken.
 		schema: (waarde) => {
 			if (!waarde) throw new Error('MOLLIE_API_KEY ontbreekt in .env');
-			if (!waarde.startsWith('test_')) {
-				throw new Error('MOLLIE_API_KEY moet een test-key zijn (begint met test_)');
+			if (waarde.startsWith('test_')) return waarde;
+			if (waarde.startsWith('live_')) {
+				const omgeving = process.env.VERCEL_ENV;
+				if (omgeving !== 'production') {
+					throw new Error(
+						`MOLLIE_API_KEY is een live-key (live_…), maar dit is ${omgeving ? `de Vercel-omgeving "${omgeving}"` : 'geen Vercel-Production (lokaal)'}. ` +
+							'Live mag alleen in Production; gebruik hier een test-key (test_…). Zie README, "Mollie: test of live".'
+					);
+				}
+				return waarde;
 			}
-			return waarde;
+			throw new Error('MOLLIE_API_KEY moet beginnen met test_ of live_ (Mollie → Developers → API keys)');
 		}
+	},
+	VERCEL_ENV: {
+		public: false,
+		static: true,
+		description:
+			'Wordt door Vercel zelf gezet: production, preview of development. Lokaal leeg. Niet zelf invullen.',
+		schema: (waarde) => waarde || undefined
 	},
 	PUBLIC_BASE_URL: {
 		public: true,

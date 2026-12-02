@@ -25,21 +25,21 @@ export const PLEKKEN = {
 	// Homepage, bovenaan (hero): de grote foto. Desktop rechts naast de kop, mobiel eronder.
 	// Wordt bijgesneden tot 4:3 (liggend). Advies: 1600×1200 px.
 	heroGroot: {
-		bestand: 'hero-dansen.webp',
-		klein: 'klein/hero-dansen.webp',
-		alt: 'Mensen dansen in het stof op een festivalterrein, met de zon erachter',
+		bestand: 'festival-confetti.webp',
+		klein: 'klein/festival-confetti.webp',
+		alt: 'Een regen van confetti boven juichend publiek voor een verlicht podium in het donker',
 		breedte: 1600,
-		hoogte: 1066
+		hoogte: 1068
 	},
 
 	// Homepage, hero: de kleine foto die linksonder over de grote heen valt. Alleen op desktop.
 	// Wordt bijgesneden tot 16:10. Advies: 1200×750 px.
 	heroKlein: {
-		bestand: 'hero-vrienden.webp',
-		klein: 'klein/hero-vrienden.webp',
-		alt: 'Een groep vrienden zit arm in arm op een muurtje en kijkt uit over het water',
+		bestand: 'festival-vuurwerk.webp',
+		klein: 'klein/festival-vuurwerk.webp',
+		alt: 'Vuurwerk boven een overkapt podium, met juichend publiek ervoor',
 		breedte: 1600,
-		hoogte: 900
+		hoogte: 1067
 	},
 
 	// /aanvragen: de brede foto boven het formulier.
@@ -147,6 +147,30 @@ export const FOTOBIBLIOTHEEK = [
 		bron: 'https://unsplash.com/photos/people-partying-inside-room-m41k1lTzjVM',
 		licentie: 'Unsplash'
 	},
+	{
+		id: 'techno-installatie',
+		categorie: 'techno',
+		bestand: 'techno-installatie.webp',
+		klein: 'klein/techno-installatie.webp',
+		alt: 'Publiek in een donkere zaal onder een rood oplichtende lichtinstallatie',
+		breedte: 1600,
+		hoogte: 1067,
+		fotograaf: 'Aleksandr Popov',
+		bron: 'https://unsplash.com/photos/people-inside-dark-room-with-red-light-endMHm-S3d8',
+		licentie: 'Unsplash'
+	},
+	{
+		id: 'techno-paars',
+		categorie: 'techno',
+		bestand: 'techno-paars.webp',
+		klein: 'klein/techno-paars.webp',
+		alt: 'Paarse lichtbundels boven het podium, met publiek op de voorgrond',
+		breedte: 1600,
+		hoogte: 1067,
+		fotograaf: 'Hanny Naibaho',
+		bron: 'https://unsplash.com/photos/purple-and-red-led-lights-XH2JH5U3fe0',
+		licentie: 'Unsplash'
+	},
 	// ── Festival: eventfoto ──
 	{
 		id: 'festival-handen',
@@ -178,12 +202,47 @@ export const FOTOBIBLIOTHEEK = [
 		bestand: 'festival-kleuren.webp',
 		klein: 'klein/festival-kleuren.webp',
 		alt: 'Juichend publiek voor een groot podium, met wolken roze, gele en blauwe kleurpoeder in de lucht',
-		breedte: 1240,
-		hoogte: 766,
-		// TODO: bron en licentie nog onbekend (via Pinterest). Vervangen of aanvullen.
-		fotograaf: 'Onbekend',
+		breedte: 1600,
+		hoogte: 988,
+		fotograaf: '', // TODO: Unsplash-link en fotograaf invullen
 		bron: '',
-		licentie: 'Onbekend'
+		licentie: 'Unsplash'
+	},
+	{
+		id: 'festival-confetti',
+		categorie: 'festival',
+		bestand: 'festival-confetti.webp',
+		klein: 'klein/festival-confetti.webp',
+		alt: 'Een regen van confetti boven juichend publiek voor een verlicht podium in het donker',
+		breedte: 1600,
+		hoogte: 1068,
+		fotograaf: '', // TODO: Unsplash-link en fotograaf invullen
+		bron: '',
+		licentie: 'Unsplash'
+	},
+	{
+		id: 'festival-vuurwerk',
+		categorie: 'festival',
+		bestand: 'festival-vuurwerk.webp',
+		klein: 'klein/festival-vuurwerk.webp',
+		alt: 'Vuurwerk boven een overkapt podium, met juichend publiek ervoor',
+		breedte: 1600,
+		hoogte: 1067,
+		fotograaf: '', // TODO: Unsplash-link en fotograaf invullen
+		bron: '',
+		licentie: 'Unsplash'
+	},
+	{
+		id: 'festival-podium',
+		categorie: 'festival',
+		bestand: 'festival-podium.webp',
+		klein: 'klein/festival-podium.webp',
+		alt: 'Een zee van handen voor een podium vol licht en rook, in het donker',
+		breedte: 1600,
+		hoogte: 1067,
+		fotograaf: '', // TODO: Unsplash-link en fotograaf invullen
+		bron: '',
+		licentie: 'Unsplash'
 	},
 	// ── Concert: eventfoto ──
 	{
@@ -261,12 +320,24 @@ export const CATEGORIEEN = {
 
 const perId = new Map(FOTOBIBLIOTHEEK.map((f) => [f.id, f]));
 
-/** De foto uit de bibliotheek met dit id, of null (leeg of onbekend). */
-export function bibliotheekFoto(id) {
-	return (id && perId.get(id)) || null;
+// Zelf geplakte/geüploade foto's (admin): waarde 'upload-<uuid>'. De bestanden staan in
+// Supabase Storage; /fotos/<uuid>.webp stuurt de browser daarheen (src/routes/fotos/).
+export const UPLOAD_PATROON = /^upload-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+/** @returns {Afbeelding | null} */
+function uploadFoto(id) {
+	const uuid = UPLOAD_PATROON.exec(id ?? '')?.[1];
+	if (!uuid) return null;
+	return { bestand: `/fotos/${uuid}.webp`, klein: `/fotos/${uuid}-klein.webp`, alt: '' };
 }
 
-const pad = (bestand) => `/images/${bestand}`;
+/** De foto uit de bibliotheek met dit id, een geüploade foto ('upload-…'), of null. */
+export function bibliotheekFoto(id) {
+	return (id && (perId.get(id) ?? uploadFoto(id))) || null;
+}
+
+// Bibliotheekfoto's staan in static/images/; geüploade foto's hebben al een volledig pad.
+const pad = (bestand) => (bestand.startsWith('/') ? bestand : `/images/${bestand}`);
 
 /**
  * src, srcset, width en height voor een <img>.

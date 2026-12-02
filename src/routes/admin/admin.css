@@ -999,3 +999,123 @@
 	padding: 10px 16px;
 	font-weight: 600;
 }
+
+/* Fotokiezer: eigen foto plakken of kiezen (FotoKiezer.svelte) */
+.eigen-foto {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 8px;
+	margin: 4px 0 0;
+}
+
+.plakvak {
+	flex: 1 1 240px;
+	display: grid;
+	gap: 2px;
+	padding: 12px 14px;
+	border: 2px dashed var(--kleur-rand);
+	border-radius: var(--radius);
+	background: var(--kleur-achtergrond);
+	color: var(--kleur-zacht);
+	font-size: 0.9rem;
+	cursor: text;
+}
+
+.plakvak strong {
+	color: var(--kleur-tekst);
+}
+
+.plakvak:focus,
+.plakvak:hover {
+	border-color: var(--kleur-accent);
+	outline: none;
+}
+
+.plakvak:focus-visible {
+	outline: 3px solid var(--kleur-tekst);
+	outline-offset: 2px;
+}
+
+.eigen-knoppen {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	justify-content: center;
+}
+
+.eigen-knoppen button,
+.bestandsknop {
+	padding: 8px 14px;
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600 !important;
+	text-align: center;
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	background: var(--kleur-vlak);
+	cursor: pointer;
+}
+
+.bestandsknop {
+	position: relative;
+}
+
+.bestandsknop input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.bestandsknop:focus-within {
+	outline: 3px solid var(--kleur-tekst);
+	outline-offset: 2px;
+}
+
+.eigen-status {
+	margin: 6px 0 0;
+	min-height: 1.2em;
+	font-size: 0.85rem;
+	color: var(--kleur-accent-donker);
+}
+
+/* ── Balk TEST / LIVE bovenaan elke adminpagina ───────────────────────── */
+.modus-balk {
+	margin: 0;
+	padding: 8px 16px;
+	font-size: 0.95rem;
+	text-align: center;
+	line-height: 1.4;
+}
+
+.modus-balk strong {
+	display: inline-block;
+	padding: 1px 10px;
+	margin-right: 4px;
+	border-radius: 999px;
+	letter-spacing: 0.08em;
+	font-weight: 800;
+}
+
+/* Test: rustig geel, zwarte tekst */
+.modus-test {
+	background: #fff3c4;
+	color: #3d3200;
+}
+
+.modus-test strong {
+	background: #3d3200;
+	color: #fff3c4;
+}
+
+/* Live: opvallend rood, witte tekst (contrast 6,6:1) */
+.modus-live {
+	background: #b42318;
+	color: #ffffff;
+}
+
+.modus-live strong {
+	background: #ffffff;
+	color: #b42318;
+}

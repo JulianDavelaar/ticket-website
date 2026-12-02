@@ -4,9 +4,13 @@ import { supabase, controleer } from './supabase.js';
 import { maakSlug, SLUG_PATROON, SLUG_MAX } from '#lib/slug.js';
 import { bibliotheekFoto } from '#lib/afbeeldingen.js';
 
-/** Een foto-id (uit de fotobibliotheek) uit het formulier: leeg of onbekend = geen foto (null). */
+/**
+ * Een foto uit het formulier: een id uit de fotobibliotheek of een geüploade foto
+ * ('upload-<uuid>', zie src/routes/admin/fotos). Leeg of onbekend = geen foto (null).
+ */
 export function leesAfbeelding(waarde) {
-	return bibliotheekFoto(String(waarde ?? '').trim())?.id ?? null;
+	const id = String(waarde ?? '').trim();
+	return bibliotheekFoto(id) ? id : null;
 }
 
 /** "zaterdag" → "Zaterdag": netjes en hetzelfde als bestaande waarden. */

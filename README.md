@@ -18,6 +18,8 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 10:** restyle met het vossenlogo, diagonale strepen en stockfoto's; tickets per dag en
   soort; eventpagina als productpagina met eigen beschrijving en badges; `/faq`; vernieuwde
   `/aanvragen` en `/hoe-het-werkt`. Zie [Fase 10 in het kort](#fase-10-in-het-kort).
+- **Live gaan met Mollie:** live-key toegestaan in Production, overal anders test; TEST/LIVE-balk in
+  `/admin`. Zie [Mollie: test of live](#mollie-test-of-live).
 - **Fase 11:** prijzen als "v.a. €X", Trustpilot (geleverd-mail, knop op `/bedankt`, optionele
   TrustBox), nieuwsbriefpopup, en alle afbeeldingen in één bestand
   (zie [Afbeeldingen vervangen](#afbeeldingen-vervangen)).
@@ -160,7 +162,7 @@ Online zetten: zie [Deployen naar Vercel](#deployen-naar-vercel).
 | --------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
 | `SUPABASE_URL`        | Supabase → Project Settings → API → Project URL (**zonder** `/rest/v1`) | Adres van je database (heette vroeger `PUBLIC_SUPABASE_URL`) |
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key (`sb_secret_…`)   | Server-side toegang tot de database          |
-| `MOLLIE_API_KEY`      | Mollie Dashboard → Developers → API keys → **Test** API key (`test_…`) | Betalingen aanmaken en ophalen               |
+| `MOLLIE_API_KEY`      | Mollie Dashboard → Developers → API keys → **Test** API key (`test_…`). Lokaal altijd test; live alleen in Production (zie [Mollie: test of live](#mollie-test-of-live)) | Betalingen aanmaken en ophalen |
 | `PUBLIC_BASE_URL`     | Lokaal: de URL die cloudflared je geeft. Op Vercel: leeg laten (zie [Deployen](#deployen-naar-vercel)) | Redirect na betalen en webhook-adres     |
 | `ADMIN_PASSWORD`      | Zelf verzinnen, minimaal 12 tekens                                    | Inloggen op `/admin`                         |
 | `ADMIN_SECRET`        | Zelf genereren, minimaal 32 tekens (zie [Admin](#admin))              | Ondertekenen van de admin-cookie             |
@@ -259,7 +261,7 @@ supabase/fase9.sql                  Fase 9: events.verborgen_op, verwijder_event
 supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, events.beschrijving/website/afbeelding,
                                     aanvragen.event_id/dag/soort, verkocht_sinds()
 supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
-static/logo.svg                     Het logo (de vos); bron voor alle logo-afbeeldingen
+static/logo.svg                     Het logo (olifant met ticket); bron voor alle logo-afbeeldingen
 static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-logo.png
                                     Gemaakt door scripts/maak-afbeeldingen.mjs (niet met de hand aanpassen)
 static/images/                      Alle foto's als WebP (groot + klein/), zie "Afbeeldingen vervangen"
@@ -835,7 +837,12 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 | `techno-rood` | Eventfoto (techno) | Pim Myten | [Unsplash](https://unsplash.com/photos/people-partying-inside-room-m41k1lTzjVM) |
 | `festival-handen` | Eventfoto (festival) | Daniela Becerra | [Unsplash](https://unsplash.com/photos/a-group-of-people-raising-their-hands-in-the-air-SvwmxHVO9ko) |
 | `festival-zonsondergang` | Eventfoto (festival) | Luca Iaconelli | [Unsplash](https://unsplash.com/photos/silhouette-of-people-raising-their-hands-during-sunset-kvBOc0nxNlk) |
-| `festival-kleuren` | Eventfoto (festival) | **onbekend** | **onbekend** (via Pinterest; bron nog zoeken of vervangen) |
+| `festival-kleuren` | Eventfoto (festival) | *nog invullen* | Unsplash (link nog invullen) |
+| `festival-confetti` | Eventfoto (festival) | *nog invullen* | Unsplash (link nog invullen) |
+| `festival-vuurwerk` | Eventfoto (festival) | *nog invullen* | Unsplash (link nog invullen) |
+| `festival-podium` | Eventfoto (festival) | *nog invullen* | Unsplash (link nog invullen) |
+| `techno-installatie` | Eventfoto (techno) | Aleksandr Popov | [Unsplash](https://unsplash.com/photos/people-inside-dark-room-with-red-light-endMHm-S3d8) |
+| `techno-paars` | Eventfoto (techno) | Hanny Naibaho | [Unsplash](https://unsplash.com/photos/purple-and-red-led-lights-XH2JH5U3fe0) |
 | `concert-paars` | Eventfoto (concert) | ActionVance | [Unsplash](https://unsplash.com/photos/crowd-facing-lighted-stage-eXVd7gDPO9A) |
 | `concert-oranje` | Eventfoto (concert) | Tijs van Leur | [Unsplash](https://unsplash.com/photos/people-raising-their-hands-on-concert-Qnlp3FCO2vc) |
 | `publiek` | Tickettype | ANGIE BAONGOC | [Unsplash](https://unsplash.com/photos/crowd-of-people-watching-a-concert-performance-1QDJuie_azU) |
@@ -1076,6 +1083,49 @@ update tickets set status = 'beschikbaar', gereserveerd_tot = null, order_id = n
 where status <> 'beschikbaar';
 ```
 
+## Mollie: test of live
+
+De modus volgt uit de key in `MOLLIE_API_KEY`: `test_…` = testbetalingen, `live_…` = echte
+betalingen.
+
+| Omgeving | Toegestaan | Waarom |
+|---|---|---|
+| Lokaal (`npm run dev`) | Alleen `test_…` | Je ontwikkelt; nooit per ongeluk echt geld |
+| Vercel **Preview** | Alleen `test_…` | Previews zijn om te testen |
+| Vercel **Production** | `test_…` of `live_…` | Hier ga je live |
+
+- **Controle:** [`src/env.js`](src/env.js) weigert een live-key als `VERCEL_ENV` niet
+  `production` is (die variabele zet Vercel zelf). Omdat de key tijdens de build wordt
+  ingebakken, mislukt dan de build met een duidelijke melding. Lokaal start de dev-server niet.
+- **In de serverlog** staat bij elke start van de server welke modus actief is:
+  `[mollie] Testmodus actief …` of `[mollie] LET OP: LIVE-modus actief …` (op Vercel: Logs).
+- **In `/admin`** staat bovenaan elke pagina een balk: geel **TEST** of rood **LIVE**.
+
+### Overstappen naar live
+1. **Mollie:** zorg dat je account en websiteprofiel zijn goedgekeurd en dat de betaalmethoden
+   (iDEAL, eventueel Apple Pay) in de **live**-modus aanstaan (Mollie Dashboard, schakelaar
+   Test/Live bovenaan).
+2. **Live-key kopiëren:** Mollie Dashboard → Developers → API keys → **Live** API key (`live_…`).
+3. **Vercel:** project → Settings → Environment Variables → `MOLLIE_API_KEY`:
+   - bewerk de waarde voor **Production** en zet daar de live-key;
+   - laat **Preview** (en eventueel Development) op de **test**-key staan. Zet de live-key nooit
+     bij Preview: dan mislukt elke preview-build.
+4. **Opnieuw deployen** naar Production (`npx vercel deploy --prod --yes`); de key wordt tijdens
+   de build ingebakken.
+5. **Controleren:** `/admin` toont rood **LIVE**, en de Vercel-log meldt `LIVE-modus actief`.
+   Doe één kleine echte bestelling en betaal die daarna terug vanuit `/admin`.
+
+### Terug naar test
+Zet bij **Production** weer de `test_…`-key en deploy opnieuw. `/admin` toont dan geel **TEST**.
+
+### Goed om te weten
+- **Test- en live-betalingen zijn gescheiden.** Een order die in testmodus is aangemaakt, kun je in
+  live-modus niet ophalen of terugbetalen (en andersom). Wissel dus niet terwijl er nog open
+  betalingen of refunds lopen.
+- **Eén database.** Lokaal, Preview en Production delen dezelfde Supabase-database (zie
+  [Wat er nog NIET werkt](#wat-er-nog-niet-werkt)). Testorders en echte orders komen dus in
+  dezelfde tabellen. Voor echt live: maak een apart Supabase-project voor Production.
+
 ## Deployen naar Vercel
 
 De app gebruikt `@sveltejs/adapter-vercel`. Er is geen tunnel meer nodig: Mollie praat direct met
@@ -1106,7 +1156,7 @@ In het dashboard: project → **Settings → Environment Variables**. Voeg elke 
 |---|---|---|
 | `SUPABASE_URL` | Zelfde als lokaal | Nee |
 | `SUPABASE_SECRET_KEY` | Zelfde als lokaal | Nee |
-| `MOLLIE_API_KEY` | Zelfde **test**-key (`test_…`) | **Nee.** We blijven in testmodus; de live-key komt later |
+| `MOLLIE_API_KEY` | **Preview:** de test-key (`test_…`). **Production:** test-key, of de live-key (`live_…`) als je live gaat | Lokaal altijd test. Zie [Mollie: test of live](#mollie-test-of-live) |
 | `PUBLIC_BASE_URL` | **Niet invullen.** De app gebruikt dan de productie-URL die Vercel meegeeft. Alleen invullen als je iets anders wilt, bv. later een eigen domein (`https://…`, zonder `/` aan het eind) | **Ja**: lokaal is dit je tunnel |
 | `ADMIN_PASSWORD` | Een **nieuw**, lang wachtwoord | **Ja**: de admin staat nu echt online |
 | `ADMIN_SECRET` | Een **nieuwe** waarde, gegenereerd met het commando bij [Admin](#admin) | **Ja**: gebruik nooit je lokale secret in productie, dan geldt een lokale cookie daar ook |
@@ -1186,8 +1236,8 @@ Loop dit af op je productie-URL.
 ## Wat er nog NIET werkt
 
 **Moet opgelost zijn vóór live gaan:**
-- **Alleen testmodus.** Een live-key wordt bewust geweigerd. Voor live: haal de `test_`-controle
-  uit `src/env.js`, zet de live-key in Vercel en loop de checklist opnieuw af.
+- **Live gaan** kan nu: een live-key werkt in Production (zie [Mollie: test of live](#mollie-test-of-live)).
+  Doe dat pas als de punten hieronder zijn opgelost.
 - **Verplichte pagina's zijn nog concept.** `/voorwaarden`, `/contact`, `/privacy` en `/retour`
   staan vol placeholders. Vul ze in en laat ze nakijken vóór Mollie je site beoordeelt (zie
   [Alle placeholders](#alle-placeholders)).

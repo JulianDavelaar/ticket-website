@@ -10,6 +10,17 @@
 </svelte:head>
 
 <div class="admin">
+	<!-- Altijd zichtbaar: werk je met echte of met testbetalingen? (zie src/lib/server/mollie.js) -->
+	{#if data.mollieModus === 'live'}
+		<p class="modus-balk modus-live" role="status">
+			<strong>LIVE</strong> · Mollie draait met echte betalingen. Terugbetalen gaat om echt geld.
+		</p>
+	{:else}
+		<p class="modus-balk modus-test" role="status">
+			<strong>TEST</strong> · Mollie draait in testmodus: er wordt geen echt geld afgeschreven.
+		</p>
+	{/if}
+
 	<header class="admin-balk">
 		<strong>Admin</strong>
 		{#if data.isAdmin}
