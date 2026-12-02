@@ -49,7 +49,10 @@ const K = {
 // ── Logo ────────────────────────────────────────────────────────────────
 const logoSvg = fs.readFileSync(pad('static/logo.svg'), 'utf8');
 const [vx, vy, vb, vh] = /viewBox="([^"]+)"/.exec(logoSvg)[1].split(/\s+/).map(Number);
-const logoBinnen = logoSvg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const logoBinnen = logoSvg
+	.replace(/^[\s\S]*?<svg[^>]*>/, '')
+	.replace(/<\/svg>\s*$/, '')
+	.replace(/<metadata[\s\S]*?<\/metadata>/g, ''); // herkomst-gegevens (bv. C2PA) zijn niet nodig
 
 /** Het logo als <g>, in een vak van `maat` breed/hoog met middelpunt (cx, cy). */
 function logoGroep(cx, cy, maat, vulling) {
@@ -59,7 +62,7 @@ function logoGroep(cx, cy, maat, vulling) {
 	return `<g transform="translate(${x} ${y}) scale(${schaal})" style="color:${vulling}" fill="${vulling}">${logoBinnen}</g>`;
 }
 
-/** Vierkant icoon: blauw vlak (rond of afgerond) met witte vos. */
+/** Vierkant icoon: blauw vlak (rond of afgerond) met het logo in wit. */
 function icoonSvg(maat, { vorm = 'afgerond' } = {}) {
 	const achtergrond =
 		vorm === 'rond'
@@ -67,7 +70,7 @@ function icoonSvg(maat, { vorm = 'afgerond' } = {}) {
 			: vorm === 'vol'
 				? `<rect width="${maat}" height="${maat}" fill="${K.merk}"/>`
 				: `<rect width="${maat}" height="${maat}" rx="${maat * 0.22}" fill="${K.merk}"/>`;
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${maat}" height="${maat}" viewBox="0 0 ${maat} ${maat}">${achtergrond}${logoGroep(maat / 2, maat * 0.52, maat * 0.8, '#ffffff')}</svg>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${maat}" height="${maat}" viewBox="0 0 ${maat} ${maat}">${achtergrond}${logoGroep(maat / 2, maat * (vorm === 'rond' ? 0.5 : 0.52), maat * (vorm === 'rond' ? 0.7 : 0.8), '#ffffff')}</svg>`;
 }
 
 function strepenGroep(transform, opties = {}) {
@@ -104,7 +107,7 @@ async function maakLogoAfbeeldingen() {
 		<rect width="${B}" height="${H}" fill="${K.merk}"/>
 		${strepenGroep(`translate(${B + 90} -60) scale(-6.4 6.4)`, { dekking: 0.95 })}
 		<circle cx="215" cy="315" r="150" fill="#ffffff" fill-opacity="0.08"/>
-		${logoGroep(215, 320, 260, '#ffffff')}
+		${logoGroep(215, 318, 236, '#ffffff')}
 		<text x="400" y="290" font-family="Segoe UI, Arial, sans-serif" font-size="84" font-weight="800" fill="#ffffff">${esc(naam)}</text>
 		<text x="404" y="360" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="600" fill="#ffffff" fill-opacity="0.9">${esc(titel)}</text>
 	</svg>`;
