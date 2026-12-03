@@ -46,6 +46,9 @@
 	<p class="admin-melding refund-{info.soort}" role="status">
 		Order <code>{data.refundMelding.ordernummer}</code> is terugbetaald. Status bij Mollie:
 		<strong>{info.tekst}</strong>
+		{#if !data.refundMelding.live}
+			<span class="zacht">(status op het moment van terugbetalen; Mollie was nu niet bereikbaar)</span>
+		{/if}
 	</p>
 {/if}
 

@@ -13,24 +13,24 @@
 
 export const BEDRIJFSGEGEVENS = {
 	// ── Bedrijf ──────────────────────────────────────────────────────────────
-	bedrijfsnaam: 'Ticketmaatje', // officiële naam, zoals ingeschreven bij de KvK
+	bedrijfsnaam: 'Ticketmaatje B.V.', // officiële naam, zoals ingeschreven bij de KvK
 	handelsnaam: 'Ticketmaatje', // merknaam: header, footer, paginatitels, mails en afzendernaam
 	kvkNummer: '87561492', // KvK-nummer (8 cijfers)
 	btwNummer: 'NL003927092B38', // btw-identificatienummer
 	adres: 'baarslaan 81', // straat + huisnummer
 	postcode: '2215XK', // postcode
-	plaats: '[[PLAATS]]', // vestigingsplaats
+	plaats: 'Voorhout', // vestigingsplaats
 
 	// ── Contact ──────────────────────────────────────────────────────────────
 	email: 'info@ticketmaatje.nl', // contactadres op de site; antwoorden op mails en nieuwe aanvragen komen hier binnen
-	telefoon: '[[TELEFOONNUMMER (optioneel; leeg laten = geen telefoonregel op /contact)]]', // zoals het op de site moet staan, bv. 06 12 34 56 78
-	whatsappNummer: '[[WHATSAPP-NUMMER, alleen cijfers met landcode, bv. 31612345678 (leeg laten = geen WhatsApp)]]', // voor de WhatsApp-knop en -links
-	bereikbaarheid: '[[BEREIKBAARHEID, bv. ma–vr 10:00–18:00, reactie op mail binnen 1 werkdag]]', // op /contact en /hoe-het-werkt
+	telefoon: '06-83819275', // zoals het op de site moet staan, bv. 06 12 34 56 78
+	whatsappNummer: '06-83819275', // voor de WhatsApp-knop en -links
+	bereikbaarheid: '24/7', // op /contact en /hoe-het-werkt
 
 	// ── Bestellen, leveren en terugbetalen ───────────────────────────────────
 	betaalmethode: 'iDEAL', // moet kloppen met wat in je Mollie-dashboard aanstaat
-	levertijd: '24 uur', // "meestal binnen …": in de bevestigingsmail, /hoe-het-werkt en /voorwaarden
-	terugbetaaltermijn: '[[TERMIJN, bv. 14 dagen]]', // "binnen …": op /retour, /hoe-het-werkt en /voorwaarden
+	levertijd: 'meestal binnen 24 uur', // "meestal binnen …": in de bevestigingsmail, /hoe-het-werkt en /voorwaarden
+	terugbetaaltermijn: '14 dagen', // "binnen …": op /retour, /hoe-het-werkt en /voorwaarden
 	servicekosten: 'geen', // alleen TEKST op /voorwaarden; de app rekent zelf geen servicekosten
 
 	// ── Juridische pagina's ──────────────────────────────────────────────────
@@ -50,7 +50,7 @@ export const BEDRIJFSGEGEVENS = {
 
 	// ── Teksten ──────────────────────────────────────────────────────────────
 	heroTitel: 'Tickets voor uitverkochte events', // grote kop bovenaan de homepage
-	heroTekst: 'We regelen tickets via ons netwerk en sturen ze je per mail.', // zin onder die kop
+	heroTekst: 'Wij regelen jouw tickets en sturen ze je per mail.', // zin onder die kop
 	introductie: '[[KORTE INTRODUCTIE: wie je bent en sinds wanneer, in één of twee zinnen]]' // onder "Wie we zijn" op /hoe-het-werkt
 };
 
@@ -68,7 +68,10 @@ export function ingevuld(waarde) {
  */
 export function whatsappLink(beginTekst = '') {
 	if (!ingevuld(BEDRIJFSGEGEVENS.whatsappNummer)) return null;
-	const nummer = String(BEDRIJFSGEGEVENS.whatsappNummer).replace(/\D/g, '');
+	// wa.me wil alleen cijfers MET landcode. "06-12345678" of "+31 6 …" wordt dus 31612345678.
+	let nummer = String(BEDRIJFSGEGEVENS.whatsappNummer).replace(/\D/g, '');
+	if (nummer.startsWith('00')) nummer = nummer.slice(2); // 0031… → 31…
+	else if (nummer.startsWith('0')) nummer = '31' + nummer.slice(1); // Nederlands nummer: 06… → 316…
 	return `https://wa.me/${nummer}` + (beginTekst ? `?text=${encodeURIComponent(beginTekst)}` : '');
 }
 

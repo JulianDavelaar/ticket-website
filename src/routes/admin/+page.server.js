@@ -105,18 +105,23 @@ export async function load({ url }) {
 			.map((order) => ({ refundId: order.mollie_refund_id, paymentId: order.mollie_payment_id }))
 	);
 
-	// Melding na een refund (zie action 'terugbetalen' hieronder). De status komt
-	// uit het antwoord van Mollie op het moment van terugbetalen.
-	const gemeldeOrder = url.searchParams.get('terugbetaald');
-	const gemeldeStatus = url.searchParams.get('refundstatus');
-	const refundMelding =
-		isUuid(gemeldeOrder) && Object.hasOwn(REFUND_STATUSSEN, gemeldeStatus ?? '')
-			? {
-					ordernummer:
-						terugbetaaldRijen.find((order) => order.id === gemeldeOrder)?.ordernummer ?? 'deze order',
-					status: gemeldeStatus
-				}
-			: null;
+	// Melding na een refund (zie action 'terugbetalen' hieronder).
+	// De status in de URL (?refundstatus=…) is die van het moment van terugbetalen en
+	// verandert daarna niet meer: blijft het tabblad open of ververs je de pagina, dan
+	// zou hij verouderd zijn (bv. 'pending' terwijl Mollie inmiddels 'queued' zegt).
+	// Daarom tonen we de LIVE status van Mollie, net als in de tabel "Terugbetaald".
+	// Alleen als die niet op te halen is, valt de melding terug op de status uit de URL.
+	const gemeldeOrderId = url.searchParams.get('terugbetaald');
+	const statusUitUrl = url.searchParams.get('refundstatus');
+	const gemeldeOrder = isUuid(gemeldeOrderId) ? terugbetaaldRijen.find((order) => order.id === gemeldeOrderId) : null;
+	const liveStatus = gemeldeOrder ? (refundStatussen.get(gemeldeOrder.mollie_refund_id) ?? null) : null;
+	const refundMelding = gemeldeOrder
+		? liveStatus
+			? { ordernummer: gemeldeOrder.ordernummer, status: liveStatus, live: true }
+			: Object.hasOwn(REFUND_STATUSSEN, statusUitUrl ?? '')
+				? { ordernummer: gemeldeOrder.ordernummer, status: statusUitUrl, live: false }
+				: null
+		: null;
 
 	return {
 		refundMelding,
