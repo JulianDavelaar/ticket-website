@@ -94,6 +94,14 @@
 				Kies een dag en soort uit de lijst of typ een nieuwe. Bij aantal 3 komen er 3 losse tickets met dezelfde
 				gegevens.
 			</p>
+			<p class="zacht klein">
+				{#if data.event.zittend}
+					Zittend event: de suggesties zijn zitplaatsen (rij, stoel, balkon).
+				{:else}
+					Staand event of festival: de suggesties zijn Regular, Early Entrance, VIP en Camping. Stoelen nodig? Vink
+					<strong>Zittend event</strong> aan onder "Event bewerken".
+				{/if}
+			</p>
 	{/if}
 </section>
 
@@ -164,6 +172,7 @@
 			actie="?/opslaan"
 			knoptekst="Opslaan"
 			waarden={melding('event')?.waarden ?? data.formWaarden}
+			naamSuggesties={data.naamSuggesties}
 			fouten={melding('event')?.fouten}
 		/>
 	</details>

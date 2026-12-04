@@ -138,8 +138,10 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
       `event_id`, plus de functie `verkocht_sinds()` voor de badge "Veel gevraagd".
    10. [`supabase/fase11.sql`](supabase/fase11.sql): de kolom `orders.geleverd_mail_op` voor de
        geleverd-mail.
+   11. [`supabase/fase12.sql`](supabase/fase12.sql): de kolom `events.zittend` (events met stoelen).
+       De eerste keer worden events met rij/stoel-tickets meteen als zittend gemarkeerd.
 
-   Fase 2 tot en met 11 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 12 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -261,6 +263,8 @@ supabase/fase9.sql                  Fase 9: events.verborgen_op, verwijder_event
 supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, events.beschrijving/website/afbeelding,
                                     aanvragen.event_id/dag/soort, verkocht_sinds()
 supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
+supabase/fase12.sql                 Fase 12: events.zittend
+src/lib/bekende-events.js           Bekende festivals, evenementen en locaties (alleen namen) voor de suggesties
 static/logo.svg                     Het logo (olifant met ticket); bron voor alle logo-afbeeldingen
 static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-logo.png
                                     Gemaakt door scripts/maak-afbeeldingen.mjs (niet met de hand aanpassen)
@@ -589,6 +593,22 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
 - **Verwijderen:** alleen als geen enkel ticket ooit in een order heeft gezeten, ook niet in een
   afgebroken betaling. Dan verwijdert `verwijder_event()` (fase9.sql) het event en zijn tickets in
   één keer. Anders zie je geen verwijderknop en kun je het event alleen verbergen.
+
+### Event-suggesties en zittende events
+- **Bekende events:** [`src/lib/bekende-events.js`](src/lib/bekende-events.js) bevat zo'n 70
+  namen van Nederlandse festivals, evenementen en concertlocaties (alleen namen, geen datums). Zelf
+  aanvullen: voeg een regel toe met `naam` en `soort` (`festival`, `evenement` of `locatie`).
+- **Admin, nieuw event:** het veld "Naam" stelt namen voor uit die lijst plus de events die al
+  bestaan. Staat het er niet tussen, typ dan gewoon; het wordt als nieuw event opgeslagen.
+- **`/aanvragen`:** de eventkiezer toont eerst de events die we verkopen (met datum), en na twee
+  letters ook bekende namen die we (nog) niet verkopen, met "nog niet in de verkoop, je kunt hem
+  aanvragen". Kies je zo'n naam, dan vul je zelf de datum in, net als bij vrij typen.
+- **Zittend event** (vinkje onder "Event bewerken", standaard uit, kolom `events.zittend`):
+  - aan: bij "Tickets toevoegen" stelt de admin zitplaatsen voor (Zitplaats, Balkon, Parterre, VIP
+    en bestaande soorten met rij/stoel);
+  - uit (staand event of festival): Regular, Early Entrance, VIP en Camping, plus soorten zonder
+    rij/stoel die al bij andere events voorkomen;
+  - de soorten van het event zelf staan er altijd bij, en vrij typen kan altijd.
 
 ## Bevestigingsmail
 

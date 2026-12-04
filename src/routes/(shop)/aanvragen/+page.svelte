@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Honeypot from '#lib/Honeypot.svelte';
 	import EventKiezer from '#lib/EventKiezer.svelte';
+	import { BEKENDE_EVENTS } from '#lib/bekende-events.js';
 	import Strepen from '#lib/Strepen.svelte';
 	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
@@ -95,6 +96,7 @@
 				<EventKiezer
 					bind:this={kiezer}
 					events={data.events}
+					bekend={BEKENDE_EVENTS}
 					bind:naam
 					bind:eventId
 					fout={fout('event_naam')}

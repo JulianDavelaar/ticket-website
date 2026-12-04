@@ -21,7 +21,8 @@
 	knoptekst="Event aanmaken"
 	nieuw
 	minDatum={data.minDatum}
-	waarden={form?.waarden ?? { naam: '', datum: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '' }}
+	naamSuggesties={data.naamSuggesties}
+	waarden={form?.waarden ?? { naam: '', datum: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '', zittend: false }}
 	fouten={form?.fouten}
 />
 

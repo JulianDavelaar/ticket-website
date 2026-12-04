@@ -7,7 +7,25 @@ const DAGVOLGORDE = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', '
 
 /** Standaardwaarden voor de keuzelijsten in de admin (aangevuld met wat er al is). */
 export const STANDAARD_DAGEN = ['Vrijdag', 'Zaterdag', 'Zondag', 'Weekend'];
-export const STANDAARD_SOORTEN = ['Regular', 'Staanplaats', 'Early Entrance', 'VIP'];
+/** Soorten voor een staand event of festival. */
+export const STANDAARD_SOORTEN = ['Regular', 'Early Entrance', 'VIP', 'Camping'];
+/** Soorten voor een zittend event (events.zittend). */
+export const ZITTEND_SOORTEN = ['Zitplaats', 'Balkon', 'Parterre', 'VIP'];
+/** Herkent soorten met een stoel of rij ("Rij 3, stoel 12", "Zitplaats balkon"). */
+export const ZITPLAATS_PATROON = /(rij|stoel|zitplaats|balkon|parterre|loge)/i;
+
+/**
+ * Suggesties voor het veld "soort" in de admin: alleen wat bij het event past.
+ * Stoel/rij alleen bij een zittend event; anders Regular, Early Entrance, VIP,
+ * Camping. Soorten die dit event al heeft, staan er altijd bij. Vrij typen kan altijd.
+ * @param {{ zittend: boolean, vanDitEvent: string[], vanAndereEvents: string[] }} opties
+ */
+export function soortSuggesties({ zittend, vanDitEvent, vanAndereEvents }) {
+	const passend = vanAndereEvents.filter((soort) => ZITPLAATS_PATROON.test(soort) === zittend);
+	return [...new Set([...(zittend ? ZITTEND_SOORTEN : STANDAARD_SOORTEN), ...vanDitEvent, ...passend])]
+		.filter(Boolean)
+		.sort((a, b) => a.localeCompare(b, 'nl'));
+}
 
 /** Volgorde van dagen: zonder dag eerst, dan ma–zo, dan weekend, dan de rest op naam. */
 export function dagRang(dag) {

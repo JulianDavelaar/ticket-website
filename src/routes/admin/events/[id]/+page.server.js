@@ -21,14 +21,15 @@ import {
 	centNaarInvoer,
 	leesAfbeelding
 } from '#lib/server/admin-events.js';
-import { STANDAARD_DAGEN, STANDAARD_SOORTEN, vergelijkDagen, ticketLabel } from '#lib/ticketgroepen.js';
+import { STANDAARD_DAGEN, soortSuggesties, vergelijkDagen, ticketLabel } from '#lib/ticketgroepen.js';
+import { bekendeEnBestaandeNamen } from '#lib/server/admin-events.js';
 
 const STATUS_VOLGORDE = ['beschikbaar', 'gereserveerd', 'verkocht', 'vervallen'];
 
 async function haalEventOp(id) {
 	if (!isUuid(id)) error(404, 'Dit event bestaat niet.');
 	const event = controleer(
-		await supabase.from('events').select('id, naam, datum, locatie, slug, verborgen_op, beschrijving, website, afbeelding').eq('id', id).maybeSingle()
+		await supabase.from('events').select('id, naam, datum, locatie, slug, verborgen_op, beschrijving, website, afbeelding, zittend').eq('id', id).maybeSingle()
 	);
 	if (!event) error(404, 'Dit event bestaat niet (meer).');
 	return event;
@@ -79,7 +80,12 @@ export async function load({ params, url }) {
 	const uniek = (lijst) => [...new Set(lijst.filter(Boolean))];
 	const suggesties = {
 		dagen: uniek([...rijen.map((r) => r.dag), ...STANDAARD_DAGEN]).sort((a, b) => vergelijkDagen(a, b)),
-		soorten: uniek([...STANDAARD_SOORTEN, ...alleSoorten]).sort((a, b) => a.localeCompare(b, 'nl'))
+		// Alleen soorten die bij dit event passen (stoel/rij alleen als het zittend is)
+		soorten: soortSuggesties({
+			zittend: event.zittend,
+			vanDitEvent: uniek(rijen.map((r) => r.soort)),
+			vanAndereEvents: uniek(alleSoorten)
+		})
 	};
 
 	// Foto per soort (dag + soort): de eerste foto die bij een ticket van die groep staat.
@@ -102,6 +108,7 @@ export async function load({ params, url }) {
 			datum: event.datum,
 			slug: event.slug,
 			afbeelding: event.afbeelding,
+			zittend: event.zittend,
 			verborgen: event.verborgen_op !== null,
 			voorbij: Date.parse(event.datum) < Date.now()
 		},
@@ -112,9 +119,11 @@ export async function load({ params, url }) {
 			slug: event.slug,
 			beschrijving: event.beschrijving ?? '',
 			website: event.website ?? '',
-			afbeelding: event.afbeelding ?? ''
+			afbeelding: event.afbeelding ?? '',
+			zittend: event.zittend
 		},
 		suggesties,
+		naamSuggesties: await bekendeEnBestaandeNamen(),
 		fotoGroepen: [...fotoGroepen.values()].sort(
 			(a, b) => vergelijkDagen(a.dag || null, b.dag || null) || a.soort.localeCompare(b.soort, 'nl')
 		),

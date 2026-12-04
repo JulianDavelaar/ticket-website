@@ -1,5 +1,7 @@
 <!--
-	Eventveld voor /aanvragen: typen met een lijst suggesties (bestaande events).
+	Eventveld voor /aanvragen: typen met een lijst suggesties. Bovenaan de events die we
+	verkopen (met datum), daaronder bekende festivals en locaties uit
+	src/lib/bekende-events.js die we (nog) niet verkopen: die kun je ook aanvragen.
 	Toegankelijk combobox-patroon (WAI-ARIA 1.2, "list autocomplete"):
 	  ↓ / ↑      door de suggesties
 	  Enter      kies de gemarkeerde suggestie
@@ -12,11 +14,14 @@
 	/**
 	 * @type {{
 	 *   events: { id: string, naam: string, locatie: string, datumTekst: string }[],
+	 *   bekend?: { naam: string, soort: string }[],
 	 *   naam?: string, eventId?: string, fout?: string,
 	 *   onkies?: (event: { id: string, naam: string } | null) => void
 	 * }}
 	 */
-	let { events, naam = $bindable(''), eventId = $bindable(''), fout = '', onkies = () => {} } = $props();
+	let { events, bekend = [], naam = $bindable(''), eventId = $bindable(''), fout = '', onkies = () => {} } = $props();
+
+	const SOORT_TEKST = { festival: 'Festival', evenement: 'Evenement', locatie: 'Locatie' };
 
 	const MAX_SUGGESTIES = 8;
 	let open = $state(false);
@@ -30,12 +35,21 @@
 			.replace(/[̀-ͯ]/g, '')
 			.toLowerCase();
 
+	// Eerst events die we verkopen; daarna (pas na 2 tekens) bekende namen die we niet verkopen.
 	const suggesties = $derived.by(() => {
 		const zoek = normaal(naam.trim());
-		const lijst = zoek
+		const inVerkoop = zoek
 			? events.filter((e) => normaal(e.naam).includes(zoek) || normaal(e.locatie).includes(zoek))
 			: events;
-		return lijst.slice(0, MAX_SUGGESTIES);
+		const verkochteNamen = new Set(events.map((e) => normaal(e.naam)));
+		const bekendeTreffers =
+			zoek.length >= 2
+				? bekend.filter((b) => normaal(b.naam).includes(zoek) && !verkochteNamen.has(normaal(b.naam)))
+				: [];
+		return [
+			...inVerkoop.map((e) => ({ ...e, sleutel: e.id })),
+			...bekendeTreffers.map((b) => ({ id: null, naam: b.naam, soort: b.soort, sleutel: 'bekend:' + b.naam }))
+		].slice(0, MAX_SUGGESTIES);
 	});
 
 	// Voor schermlezers: hoeveel suggesties er zijn (pas na typen, niet bij elke toets direct)
@@ -46,7 +60,7 @@
 			? ''
 			: suggesties.length === 0
 				? 'Geen bestaand event gevonden. Je kunt de naam zelf typen.'
-				: `${suggesties.length} ${suggesties.length === 1 ? 'event' : 'events'} gevonden. Gebruik pijl omlaag om te kiezen.`;
+				: `${suggesties.length} ${suggesties.length === 1 ? 'suggestie' : 'suggesties'} gevonden. Gebruik pijl omlaag om te kiezen.`;
 		clearTimeout(timer);
 		timer = setTimeout(() => (aankondiging = tekst), 500);
 		return () => clearTimeout(timer);
@@ -54,10 +68,16 @@
 
 	function kies(event) {
 		naam = event.naam;
-		eventId = event.id;
 		open = false;
 		actief = -1;
-		onkies(event);
+		if (event.id) {
+			eventId = event.id;
+			onkies(event);
+		} else {
+			// Bekend, maar (nog) niet in de verkoop: gewoon een aanvraag op naam
+			eventId = '';
+			onkies(null);
+		}
 	}
 
 	function oninput() {
@@ -129,8 +149,8 @@
 	/>
 	<input type="hidden" name="event_id" value={eventId} />
 
-	<ul id="event-suggesties" role="listbox" aria-label="Bestaande events" class="kiezer-lijst" hidden={!open || suggesties.length === 0}>
-		{#each suggesties as event, i (event.id)}
+	<ul id="event-suggesties" role="listbox" aria-label="Suggesties voor het event" class="kiezer-lijst" hidden={!open || suggesties.length === 0}>
+		{#each suggesties as event, i (event.sleutel)}
 			<!-- onpointerdown + preventDefault: het veld houdt de focus (anders sluit de lijst eerst) -->
 			<li
 				id="event-optie-{i}"
@@ -143,7 +163,11 @@
 				}}
 			>
 				<strong>{event.naam}</strong>
-				<span>{event.datumTekst} · {event.locatie}</span>
+				{#if event.id}
+					<span>{event.datumTekst} · {event.locatie}</span>
+				{:else}
+					<span>{SOORT_TEKST[event.soort] ?? 'Event'} · nog niet in de verkoop, je kunt hem aanvragen</span>
+				{/if}
 			</li>
 		{/each}
 	</ul>

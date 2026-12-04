@@ -13,12 +13,13 @@
 	 *   actie: string,
 	 *   knoptekst: string,
 	 *   nieuw?: boolean,
-	 *   waarden: { naam: string, datum: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string },
+	 *   waarden: { naam: string, datum: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string, zittend?: boolean },
 	 *   fouten?: Record<string, string>,
-	 *   minDatum?: string
+	 *   minDatum?: string,
+	 *   naamSuggesties?: string[]
 	 * }}
 	 */
-	let { actie, knoptekst, nieuw = false, waarden, fouten = {}, minDatum } = $props();
+	let { actie, knoptekst, nieuw = false, waarden, fouten = {}, minDatum, naamSuggesties = [] } = $props();
 
 	// Lokale kopie van de velden; wordt bijgewerkt als de server andere waarden terugstuurt.
 	let naam = $state('');
@@ -51,16 +52,26 @@
 >
 	<label>
 		<span>Naam</span>
+		<!-- Suggesties: bekende festivals/locaties (src/lib/bekende-events.js) + bestaande events.
+		     Staat het er niet tussen? Gewoon typen. -->
 		<input
 			name="naam"
 			bind:value={naam}
 			oninput={naamGewijzigd}
+			list="event-naam-suggesties"
 			required
 			maxlength="150"
 			autocomplete="off"
 			aria-invalid={fouten.naam ? 'true' : undefined}
 		/>
-		{#if fouten.naam}<small class="veldfout">{fouten.naam}</small>{/if}
+		<datalist id="event-naam-suggesties">
+			{#each naamSuggesties as suggestie (suggestie)}<option value={suggestie}></option>{/each}
+		</datalist>
+		{#if fouten.naam}
+			<small class="veldfout">{fouten.naam}</small>
+		{:else if nieuw}
+			<small class="zacht">Kies uit de lijst of typ zelf een naam.</small>
+		{/if}
 	</label>
 
 	<label>
@@ -109,6 +120,14 @@
 		{:else}
 			<small class="zacht">Kleine letters, cijfers en streepjes. Bestaat hij al, dan komt er -2 achter.</small>
 		{/if}
+	</label>
+
+	<!-- Zittend: alleen dan stelt "Tickets toevoegen" soorten met rij/stoel voor -->
+	<label class="breed vinkje-regel">
+		<input type="checkbox" name="zittend" value="ja" checked={waarden.zittend ?? false} />
+		<span>
+			Zittend event <small class="zacht">(theater of zaal met stoelen: dan kun je rij en stoel kiezen bij de tickets)</small>
+		</span>
 	</label>
 
 	<label class="breed">

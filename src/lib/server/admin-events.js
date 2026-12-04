@@ -3,6 +3,17 @@
 import { supabase, controleer } from './supabase.js';
 import { maakSlug, SLUG_PATROON, SLUG_MAX } from '#lib/slug.js';
 import { bibliotheekFoto } from '#lib/afbeeldingen.js';
+import { BEKENDE_NAMEN } from '#lib/bekende-events.js';
+
+/**
+ * Namen voor de suggesties bij "Naam" van een event: de lijst met bekende
+ * festivals en locaties (src/lib/bekende-events.js) plus de namen van events
+ * die al in de database staan. Iets anders typen mag altijd.
+ */
+export async function bekendeEnBestaandeNamen() {
+	const rijen = controleer(await supabase.from('events').select('naam').limit(1000));
+	return [...new Set([...BEKENDE_NAMEN, ...rijen.map((r) => r.naam)])].sort((a, b) => a.localeCompare(b, 'nl'));
+}
 
 /**
  * Een foto uit het formulier: een id uit de fotobibliotheek of een geüploade foto
@@ -111,7 +122,9 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			.replace(/\r\n/g, '\n')
 			.trim(),
 		website: tekst(formData, 'website'),
-		afbeelding: tekst(formData, 'afbeelding')
+		afbeelding: tekst(formData, 'afbeelding'),
+		// Vinkje: aangevinkt = 'ja', anders ontbreekt het veld
+		zittend: formData.get('zittend') === 'ja'
 	};
 	const fouten = {};
 
@@ -165,7 +178,8 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			slug,
 			beschrijving: waarden.beschrijving || null,
 			website,
-			afbeelding: leesAfbeelding(waarden.afbeelding)
+			afbeelding: leesAfbeelding(waarden.afbeelding),
+			zittend: waarden.zittend
 		}
 	};
 }

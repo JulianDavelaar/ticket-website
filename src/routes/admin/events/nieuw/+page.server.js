@@ -5,11 +5,16 @@ import {
 	leesEventFormulier,
 	vrijeSlug,
 	isDubbeleSlug,
-	isoNaarAmsterdamInvoer
+	isoNaarAmsterdamInvoer,
+	bekendeEnBestaandeNamen
 } from '#lib/server/admin-events.js';
 
-export function load() {
-	return { minDatum: isoNaarAmsterdamInvoer(new Date().toISOString()) };
+export async function load() {
+	return {
+		minDatum: isoNaarAmsterdamInvoer(new Date().toISOString()),
+		// Suggesties bij "Naam": bekende festivals/locaties + bestaande events
+		naamSuggesties: await bekendeEnBestaandeNamen()
+	};
 }
 
 export const actions = {
