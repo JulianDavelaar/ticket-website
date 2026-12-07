@@ -125,6 +125,14 @@ export const variables = defineEnvVars({
 			return waarde;
 		}
 	},
+	ANTHROPIC_API_KEY: {
+		public: false,
+		static: true,
+		description:
+			'API-key van Anthropic (sk-ant-…), voor "Nieuw event met AI" in de admin. Optioneel: zonder key werkt de rest van de site gewoon, alleen de AI-knop niet.',
+		// Leeg mag: dan toont de admin een melding in plaats van de AI-knop.
+		schema: (waarde) => waarde || undefined
+	},
 	MAIL_VAN: {
 		public: false,
 		static: true,

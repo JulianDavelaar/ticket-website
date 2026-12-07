@@ -144,8 +144,11 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
        CBS-lijst); `events.locatie` is voortaan alleen de zaal en mag leeg zijn. De eerste keer
        worden bestaande locaties gesplitst in zaal en plaats; onderaan staat welke events je zelf
        moet nalopen. Voer dit uit vóórdat de code met de plaatsvelden live gaat.
+   13. [`supabase/fase14.sql`](supabase/fase14.sql): de kolommen `events.seo_titel` en
+       `events.seo_beschrijving` (titel en omschrijving in Google). Voer dit uit vóórdat de code
+       met "Nieuw event met AI" live gaat.
 
-   Fase 2 tot en met 13 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 14 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -269,6 +272,8 @@ supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, event
 supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
 supabase/fase12.sql                 Fase 12: events.zittend
 supabase/fase13.sql                 Fase 13: events.plaats, locatie = zaal (optioneel), bestaande events gesplitst
+supabase/fase14.sql                 Fase 14: events.seo_titel en events.seo_beschrijving
+src/lib/server/ai-listing.js        "Nieuw event met AI": Claude zoekt het event op en schrijft de listing
 src/lib/data/woonplaatsen.json      Alle 2.502 woonplaatsen van Nederland (CBS), voor het veld "Plaats"
 src/lib/data/bekende-locaties.js    Bekende zalen, stadions en festivalterreinen met hun plaats (zelf aanvullen)
 scripts/woonplaatsen-ophalen.mjs    Haalt woonplaatsen.json opnieuw op bij het CBS (node scripts/woonplaatsen-ophalen.mjs)

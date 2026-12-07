@@ -14,7 +14,7 @@
 
 <div class="kop-met-knop">
 	<h1>Events <span class="teller">{data.komend.length}</span></h1>
-	<a class="knop" href="/admin/events/nieuw">+ Nieuw event</a>
+	<a class="knop" href="/admin/events/nieuw">+ Nieuw event met AI</a>
 </div>
 
 {#if data.komend.length === 0}

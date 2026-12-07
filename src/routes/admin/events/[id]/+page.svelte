@@ -39,7 +39,11 @@
 	{/if}
 </p>
 
-{#if data.nieuw}
+{#if data.ticketsMislukt}
+	<p class="admin-melding fout" role="alert">Het event staat online, maar de tickets konden niet worden opgeslagen. Voeg ze hieronder opnieuw toe.</p>
+{:else if data.nieuw && data.tickets.length > 0}
+	<p class="admin-melding refund-ok" role="status">Event en tickets staan online. Hieronder kun je nog iets aanpassen.</p>
+{:else if data.nieuw}
 	<p class="admin-melding refund-ok" role="status">Event aangemaakt. Voeg hieronder de tickets toe.</p>
 {/if}
 

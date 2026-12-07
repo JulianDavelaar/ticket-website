@@ -15,14 +15,19 @@
 	 *   actie: string,
 	 *   knoptekst: string,
 	 *   nieuw?: boolean,
-	 *   waarden: { naam: string, datum: string, plaats: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string, zittend?: boolean },
+	 *   waarden: { naam: string, datum: string, plaats: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string, zittend?: boolean, seoTitel?: string, seoBeschrijving?: string },
 	 *   fouten?: Record<string, string>,
 	 *   minDatum?: string,
 	 *   naamSuggesties?: string[],
-	 *   bestaandeLocaties?: { locatie: string, plaats: string }[]
+	 *   bestaandeLocaties?: { locatie: string, plaats: string }[],
+	 *   extra?: import('svelte').Snippet
 	 * }}
+	 * extra: extra velden onderaan het formulier, vóór de knop (bv. tickets bij een nieuw event)
 	 */
-	let { actie, knoptekst, nieuw = false, waarden, fouten = {}, minDatum, naamSuggesties = [], bestaandeLocaties = [] } = $props();
+	let { actie, knoptekst, nieuw = false, waarden, fouten = {}, minDatum, naamSuggesties = [], bestaandeLocaties = [], extra } = $props();
+
+	let seoTitel = $state('');
+	let seoBeschrijving = $state('');
 
 	// Lokale kopie van de velden; wordt bijgewerkt als de server andere waarden terugstuurt.
 	let naam = $state('');
@@ -39,6 +44,8 @@
 		slug = waarden.slug;
 		plaats = waarden.plaats ?? '';
 		locatie = waarden.locatie ?? '';
+		seoTitel = waarden.seoTitel ?? '';
+		seoBeschrijving = waarden.seoBeschrijving ?? '';
 		plaatsFoutHier = '';
 		slugZelfAangepast = !nieuw || (waarden.slug !== '' && waarden.slug !== maakSlug(waarden.naam));
 	});
@@ -266,6 +273,37 @@
 			{/if}
 		</label>
 
+		<details class="breed seo-blok" open={!!(fouten.seoTitel || fouten.seoBeschrijving) || undefined}>
+			<summary>Google (SEO) <small class="zacht">(optioneel)</small></summary>
+			<label>
+				<span>Titel in Google <small class="zacht">{seoTitel.length}/60</small></span>
+				<input
+					name="seo_titel"
+					bind:value={seoTitel}
+					maxlength="70"
+					placeholder="leeg = automatisch: naam van het event"
+					aria-invalid={fouten.seoTitel ? 'true' : undefined}
+				/>
+				{#if fouten.seoTitel}<small class="veldfout">{fouten.seoTitel}</small>{/if}
+			</label>
+			<label>
+				<span>Omschrijving in Google <small class="zacht">{seoBeschrijving.length}/155</small></span>
+				<textarea
+					name="seo_beschrijving"
+					rows="3"
+					bind:value={seoBeschrijving}
+					maxlength="160"
+					placeholder="leeg = automatisch: begin van de beschrijving"
+					aria-invalid={fouten.seoBeschrijving ? 'true' : undefined}
+				></textarea>
+				{#if fouten.seoBeschrijving}
+					<small class="veldfout">{fouten.seoBeschrijving}</small>
+				{:else}
+					<small class="zacht">Het grijze tekstje onder de titel in Google.</small>
+				{/if}
+			</label>
+		</details>
+
 		<div class="breed">
 			<FotoKiezer
 				waarde={waarden.afbeelding ?? ''}
@@ -275,6 +313,8 @@
 			/>
 		</div>
 	</fieldset>
+
+	{@render extra?.()}
 
 	<button type="submit" disabled={bezig}>{bezig ? 'Bezig…' : knoptekst}</button>
 </form>

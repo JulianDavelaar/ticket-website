@@ -137,12 +137,16 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			.trim(),
 		website: tekst(formData, 'website'),
 		afbeelding: tekst(formData, 'afbeelding'),
+		seoTitel: tekst(formData, 'seo_titel').replace(/\s+/g, ' '),
+		seoBeschrijving: tekst(formData, 'seo_beschrijving').replace(/\s+/g, ' '),
 		// Vinkje: aangevinkt = 'ja', anders ontbreekt het veld
 		zittend: formData.get('zittend') === 'ja'
 	};
 	const fouten = {};
 
 	if (waarden.beschrijving.length > 2000) fouten.beschrijving = 'Maximaal 2000 tekens.';
+	if (waarden.seoTitel.length > 70) fouten.seoTitel = 'Maximaal 70 tekens (Google kapt langere titels af).';
+	if (waarden.seoBeschrijving.length > 160) fouten.seoBeschrijving = 'Maximaal 160 tekens (Google kapt langere teksten af).';
 
 	// Alleen https-links naar een echte site (geen javascript: of andere trucs)
 	let website = null;
@@ -201,7 +205,9 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			beschrijving: waarden.beschrijving || null,
 			website,
 			afbeelding: leesAfbeelding(waarden.afbeelding),
-			zittend: waarden.zittend
+			zittend: waarden.zittend,
+			seo_titel: waarden.seoTitel || null,
+			seo_beschrijving: waarden.seoBeschrijving || null
 		}
 	};
 }

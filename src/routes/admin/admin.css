@@ -1190,3 +1190,65 @@
 	color: var(--kleur-urgent);
 	font-weight: 600;
 }
+
+/* ── Google (SEO) in het eventformulier: inklapbaar ───────────────────── */
+
+.admin-formulier .seo-blok {
+	display: grid;
+	gap: 12px;
+}
+
+.admin-formulier .seo-blok > summary {
+	cursor: pointer;
+	font-weight: 600;
+	display: list-item;
+}
+
+/* ── Nieuw event met AI ───────────────────────────────────────────────── */
+
+.ai-uitleg {
+	margin-top: 0;
+}
+
+.ai-wacht {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.ai-wacht::before {
+	content: '';
+	width: 18px;
+	height: 18px;
+	flex: none;
+	border-radius: 50%;
+	border: 3px solid var(--kleur-rand);
+	border-top-color: var(--kleur-accent);
+	animation: ai-draai 0.9s linear infinite;
+}
+
+@keyframes ai-draai {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ai-wacht::before {
+		animation: none;
+	}
+}
+
+.ai-notitie {
+	margin: 0 0 16px;
+}
+
+.ai-notitie p {
+	margin: 4px 0 0;
+}
+
+.ticket-rij {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 14px;
+}

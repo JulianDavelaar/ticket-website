@@ -14,7 +14,7 @@ export async function load({ params, locals }) {
 	const event = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, datum, plaats, locatie, slug, afbeelding, beschrijving, website')
+			.select('id, naam, datum, plaats, locatie, slug, afbeelding, beschrijving, website, seo_titel, seo_beschrijving')
 			.eq('slug', params.slug)
 			.is('verborgen_op', null) // verborgen event = 404
 			.maybeSingle()
@@ -44,6 +44,8 @@ export async function load({ params, locals }) {
 			locals.winkelwagen.map((ticket) => ticket.id)
 		),
 		aantalBeschikbaar: tickets.length,
+		// Laagste prijs (tickets zijn al op prijs gesorteerd), voor Google
+		vanafCent: tickets[0]?.verkoopprijs_cent ?? null,
 		badges: badgesVoor(tickets.length, recent.get(event.id) ?? 0)
 	};
 }
