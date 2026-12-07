@@ -15,7 +15,7 @@
 	 *   actie: string,
 	 *   knoptekst: string,
 	 *   nieuw?: boolean,
-	 *   waarden: { naam: string, datum: string, plaats: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string, zittend?: boolean, seoTitel?: string, seoBeschrijving?: string },
+	 *   waarden: { naam: string, datum: string, plaats: string, locatie: string, slug: string, beschrijving?: string, website?: string, afbeelding?: string, zittend?: boolean, uitgelicht?: boolean, seoTitel?: string, seoBeschrijving?: string },
 	 *   fouten?: Record<string, string>,
 	 *   minDatum?: string,
 	 *   naamSuggesties?: string[],
@@ -234,6 +234,14 @@
 			<input type="checkbox" name="zittend" value="ja" checked={waarden.zittend ?? false} />
 			<span>
 				Zittend event <small class="zacht">(theater of zaal met stoelen: dan kun je rij en stoel kiezen bij de tickets)</small>
+			</span>
+		</label>
+
+		<!-- Uitgelicht: staat op /tickets bovenaan, vóór de automatisch gekozen events -->
+		<label class="breed vinkje-regel">
+			<input type="checkbox" name="uitgelicht" value="ja" checked={waarden.uitgelicht ?? false} />
+			<span>
+				Uitgelicht <small class="zacht">(bovenaan op de ticketpagina, zolang er tickets beschikbaar zijn)</small>
 			</span>
 		</label>
 

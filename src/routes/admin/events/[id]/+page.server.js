@@ -29,7 +29,7 @@ const STATUS_VOLGORDE = ['beschikbaar', 'gereserveerd', 'verkocht', 'vervallen']
 async function haalEventOp(id) {
 	if (!isUuid(id)) error(404, 'Dit event bestaat niet.');
 	const event = controleer(
-		await supabase.from('events').select('id, naam, datum, plaats, locatie, slug, verborgen_op, beschrijving, website, afbeelding, zittend, seo_titel, seo_beschrijving').eq('id', id).maybeSingle()
+		await supabase.from('events').select('id, naam, datum, plaats, locatie, slug, verborgen_op, beschrijving, website, afbeelding, zittend, uitgelicht, seo_titel, seo_beschrijving').eq('id', id).maybeSingle()
 	);
 	if (!event) error(404, 'Dit event bestaat niet (meer).');
 	return event;
@@ -123,7 +123,8 @@ export async function load({ params, url }) {
 			afbeelding: event.afbeelding ?? '',
 			zittend: event.zittend,
 			seoTitel: event.seo_titel ?? '',
-			seoBeschrijving: event.seo_beschrijving ?? ''
+			seoBeschrijving: event.seo_beschrijving ?? '',
+			uitgelicht: event.uitgelicht
 		},
 		suggesties,
 		naamSuggesties: await bekendeEnBestaandeNamen(),

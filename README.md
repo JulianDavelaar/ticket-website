@@ -147,8 +147,10 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
    13. [`supabase/fase14.sql`](supabase/fase14.sql): de kolommen `events.seo_titel` en
        `events.seo_beschrijving` (titel en omschrijving in Google). Voer dit uit vóórdat de code
        met "Nieuw event met AI" live gaat.
+   14. [`supabase/fase15.sql`](supabase/fase15.sql): de kolom `events.uitgelicht` (handmatig
+       bovenaan bij "Uitgelicht" op /tickets).
 
-   Fase 2 tot en met 14 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 15 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -273,6 +275,7 @@ supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
 supabase/fase12.sql                 Fase 12: events.zittend
 supabase/fase13.sql                 Fase 13: events.plaats, locatie = zaal (optioneel), bestaande events gesplitst
 supabase/fase14.sql                 Fase 14: events.seo_titel en events.seo_beschrijving
+supabase/fase15.sql                 Fase 15: events.uitgelicht
 src/lib/server/ai-listing.js        "Nieuw event met AI": Claude zoekt het event op en schrijft de listing
 src/lib/data/woonplaatsen.json      Alle 2.502 woonplaatsen van Nederland (CBS), voor het veld "Plaats"
 src/lib/data/bekende-locaties.js    Bekende zalen, stadions en festivalterreinen met hun plaats (zelf aanvullen)

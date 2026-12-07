@@ -223,7 +223,7 @@ main.container {
 	letter-spacing: -0.01em;
 	color: var(--kleur-merk);
 	text-decoration: none;
-	border-radius: 999px;
+	border-radius: 10px;
 	padding-right: 6px;
 }
 
@@ -248,14 +248,47 @@ main.container {
 	display: block;
 }
 
+/* Hover-achtergrond als los vlak achter het logo. Alleen dát vlak schaalt mee;
+   logo en tekst blijven stil staan (anders verspringt de tekst na de animatie
+   een pixel, doordat de browser hem dan weer op het pixelraster zet). */
+.shop .logo {
+	position: relative;
+	isolation: isolate; /* z-index: -1 hieronder blijft binnen het logo */
+}
+
+.shop .logo::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: var(--kleur-merk-tint);
+	opacity: 0;
+	transition: opacity var(--beweging);
+}
+
 @media (hover: hover) and (pointer: fine) {
 	.shop .logo:hover {
 		color: var(--kleur-merk);
 	}
 
-	.shop .logo:hover .logo-rondje {
-		background: var(--kleur-merk-tint);
-		transform: scale(1.06);
+	.shop .logo:hover::before {
+		opacity: 1;
+		animation: hoveranimatie 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+}
+
+/* Logo-hover: het achtergrondvlak "popt" even op (kleiner → iets groter → normaal).
+   Uit bij minder beweging, via de algemene regel onderaan. */
+@keyframes hoveranimatie {
+	0% {
+		transform: scale(0.96);
+	}
+	60% {
+		transform: scale(1.03);
+	}
+	100% {
+		transform: scale(1);
 	}
 }
 
