@@ -1,10 +1,12 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
 </script>
 
-<svelte:head>
-	<title>Contact · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Contact met {w.handelsnaam}: mail, telefoon en WhatsApp"
+	omschrijving="Vragen over je bestelling of tickets? Neem contact op met {w.handelsnaam} via mail, telefoon of WhatsApp. We zijn {w.bereikbaarheid} bereikbaar."
+/>
 
 <article class="infopagina">
 	<h1>Contact</h1>

@@ -1,13 +1,11 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 </script>
 
-<svelte:head>
-	<title>Aanmelding bevestigen · {w.handelsnaam}</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo titel="Aanmelding bevestigen · {w.handelsnaam}" noindex />
 
 <article class="smalle-pagina">
 	<h1>Aanmelding bevestigen</h1>

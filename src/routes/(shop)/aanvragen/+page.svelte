@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { enhance } from '$app/forms';
 	import Honeypot from '#lib/Honeypot.svelte';
 	import EventKiezer from '#lib/EventKiezer.svelte';
@@ -54,9 +55,10 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Tickets aanvragen · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Tickets aanvragen voor een uitverkocht event | {w.handelsnaam}"
+	omschrijving="Staat jouw event er niet tussen? Vraag vrijblijvend tickets aan voor een uitverkocht festival, concert of show. Wij kijken wat we voor je kunnen regelen."
+/>
 
 <div class="aanvragen">
 	<div class="paginakop">

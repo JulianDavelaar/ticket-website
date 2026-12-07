@@ -23,6 +23,7 @@ import {
 } from '#lib/server/admin-events.js';
 import { STANDAARD_DAGEN, soortSuggesties, vergelijkDagen, ticketLabel } from '#lib/ticketgroepen.js';
 import { bekendeEnBestaandeNamen, bestaandeLocaties } from '#lib/server/admin-events.js';
+import { eventsMetTekst, dubbeleTeksten } from '#lib/server/unieke-teksten.js';
 
 const STATUS_VOLGORDE = ['beschikbaar', 'gereserveerd', 'verkocht', 'vervallen'];
 
@@ -166,6 +167,12 @@ export const actions = {
 			oudeDatum: event.datum
 		});
 		if (!gegevens) return fail(400, { actie: 'event', fouten, waarden });
+
+		// Geen (bijna) dezelfde teksten als een ander event (zie src/lib/server/unieke-teksten.js)
+		const dubbel = dubbeleTeksten(waarden, await eventsMetTekst(event.id));
+		if (Object.keys(dubbel).length > 0) {
+			return fail(400, { actie: 'event', fouten: dubbel, waarden, melding: 'Een tekst lijkt te veel op die van een ander event. Kijk de rode meldingen na.' });
+		}
 
 		const gevraagdeSlug = gegevens.slug;
 		gegevens.slug = await vrijeSlug(gevraagdeSlug, event.id);
