@@ -4,6 +4,7 @@ import { supabase, controleer } from './supabase.js';
 import { maakSlug, SLUG_PATROON, SLUG_MAX } from '#lib/slug.js';
 import { bibliotheekFoto } from '#lib/afbeeldingen.js';
 import { BEKENDE_NAMEN } from '#lib/bekende-events.js';
+import { geldigePlaats } from '#lib/locatie.js';
 
 /**
  * Namen voor de suggesties bij "Naam" van een event: de lijst met bekende
@@ -13,6 +14,18 @@ import { BEKENDE_NAMEN } from '#lib/bekende-events.js';
 export async function bekendeEnBestaandeNamen() {
 	const rijen = controleer(await supabase.from('events').select('naam').limit(1000));
 	return [...new Set([...BEKENDE_NAMEN, ...rijen.map((r) => r.naam)])].sort((a, b) => a.localeCompare(b, 'nl'));
+}
+
+/**
+ * Zalen die al bij events zijn ingevuld (met plaats), voor de suggesties bij
+ * "Locatie / zaal". De bekende zalen (src/lib/data/bekende-locaties.js) voegt
+ * het formulier zelf toe; dubbele haalt het formulier er ook uit.
+ * @returns {Promise<{ locatie: string, plaats: string }[]>}
+ */
+export async function bestaandeLocaties() {
+	return controleer(
+		await supabase.from('events').select('locatie, plaats').not('plaats', 'is', null).not('locatie', 'is', null).limit(1000)
+	);
 }
 
 /**
@@ -116,7 +129,8 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 	const waarden = {
 		naam: tekst(formData, 'naam'),
 		datum: tekst(formData, 'datum'),
-		locatie: tekst(formData, 'locatie'),
+		plaats: tekst(formData, 'plaats'),
+		locatie: tekst(formData, 'locatie').replace(/\s+/g, ' '),
 		slug: tekst(formData, 'slug').toLowerCase(),
 		beschrijving: String(formData.get('beschrijving') ?? '')
 			.replace(/\r\n/g, '\n')
@@ -148,8 +162,15 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 	if (!waarden.naam) fouten.naam = 'Vul een naam in.';
 	else if (waarden.naam.length > 150) fouten.naam = 'Maximaal 150 tekens.';
 
-	if (!waarden.locatie) fouten.locatie = 'Vul een locatie in.';
-	else if (waarden.locatie.length > 150) fouten.locatie = 'Maximaal 150 tekens.';
+	// Plaats: verplicht en alleen uit de CBS-lijst (src/lib/data/woonplaatsen.json).
+	// "den bosch" mag ook: dat wordt de officiële schrijfwijze uit de lijst.
+	const plaats = geldigePlaats(waarden.plaats);
+	if (!waarden.plaats) fouten.plaats = 'Vul een plaats in.';
+	else if (!plaats) fouten.plaats = 'Kies een plaats uit de lijst.';
+	else waarden.plaats = plaats;
+
+	// Locatie / zaal: optioneel, vrij te typen
+	if (waarden.locatie.length > 150) fouten.locatie = 'Maximaal 150 tekens.';
 
 	const datumIso = amsterdamNaarIso(waarden.datum);
 	const datumOngewijzigd = oudeDatum && waarden.datum === isoNaarAmsterdamInvoer(oudeDatum);
@@ -174,7 +195,8 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			naam: waarden.naam,
 			// Ongewijzigde datum: de oude waarde precies houden (inclusief seconden).
 			datum: datumOngewijzigd ? oudeDatum : datumIso,
-			locatie: waarden.locatie,
+			plaats,
+			locatie: waarden.locatie || null,
 			slug,
 			beschrijving: waarden.beschrijving || null,
 			website,

@@ -2,7 +2,7 @@
 <script>
 	import { formatDatum } from '#lib/format.js';
 
-	/** @type {{ event: { id: string, naam: string, datum: string, locatie: string, verborgen: boolean, voorbij: boolean, aantallen: Record<string, number> } }} */
+	/** @type {{ event: { id: string, naam: string, datum: string, locatie: string, plaatsOntbreekt?: boolean, verborgen: boolean, voorbij: boolean, aantallen: Record<string, number> } }} */
 	let { event } = $props();
 </script>
 
@@ -13,6 +13,7 @@
 			{#if event.verborgen}<span class="status status-verborgen">verborgen</span>{/if}
 		</span>
 		<span class="zacht klein">{formatDatum(event.datum)} · {event.locatie}</span>
+		{#if event.plaatsOntbreekt}<span class="plaats-ontbreekt klein">Plaats ontbreekt: open het event en kies de plaats</span>{/if}
 		<span class="eventregel-tellers klein">
 			<span class="status status-beschikbaar">{event.aantallen.beschikbaar} beschikbaar</span>
 			{#if event.aantallen.gereserveerd}

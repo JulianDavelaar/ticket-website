@@ -78,7 +78,7 @@ export async function laadWinkelwagen(cookies) {
 	const rijen = controleer(
 		await supabase
 			.from('tickets')
-			.select('id, type, verkoopprijs_cent, status, event:events (naam, datum, locatie, slug, verborgen_op)')
+			.select('id, type, verkoopprijs_cent, status, event:events (naam, datum, plaats, locatie, slug, verborgen_op)')
 			.in('id', ids)
 	);
 

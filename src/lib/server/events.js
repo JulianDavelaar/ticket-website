@@ -4,6 +4,7 @@
 import { supabase, controleer } from './supabase.js';
 import { releaseExpiredReservations } from './reserveringen.js';
 import { soortenOverzicht } from '#lib/ticketgroepen.js';
+import { formatLocatie } from '#lib/format.js';
 
 /** "Nog maar X tickets" bij zoveel of minder beschikbare tickets (en minstens 1). */
 export const NOG_MAAR_VANAF = 3;
@@ -44,7 +45,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 		supabase
 			.from('events')
 			.select(
-				'id, naam, datum, locatie, slug, afbeelding, tickets (id, dag, soort, verkoopprijs_cent, status, afbeelding)'
+				'id, naam, datum, plaats, locatie, slug, afbeelding, tickets (id, dag, soort, verkoopprijs_cent, status, afbeelding)'
 			)
 			.gte('datum', new Date().toISOString())
 			.is('verborgen_op', null) // verborgen events (zie /admin/events) niet tonen
@@ -70,7 +71,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 			id: event.id,
 			naam: event.naam,
 			datum: event.datum,
-			locatie: event.locatie,
+			locatie: formatLocatie(event), // "Zaal, Plaats"
 			slug: event.slug,
 			afbeelding: event.afbeelding,
 			aantalBeschikbaar: beschikbaar.length,

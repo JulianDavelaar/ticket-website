@@ -173,6 +173,7 @@
 			knoptekst="Opslaan"
 			waarden={melding('event')?.waarden ?? data.formWaarden}
 			naamSuggesties={data.naamSuggesties}
+			bestaandeLocaties={data.bestaandeLocaties}
 			fouten={melding('event')?.fouten}
 		/>
 	</details>

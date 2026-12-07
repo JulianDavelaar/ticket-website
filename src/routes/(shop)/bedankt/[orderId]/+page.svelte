@@ -1,5 +1,5 @@
 <script>
-	import { formatEuro, formatDatum } from '#lib/format.js';
+	import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
 
 	let { data } = $props();
@@ -74,7 +74,7 @@
 		<li class="ticketregel">
 			<span class="ticket-type">
 				{ticket.event.naam}
-				<small>{formatDatum(ticket.event.datum)} · {ticket.event.locatie}</small>
+				<small>{formatDatum(ticket.event.datum)} · {formatLocatie(ticket.event)}</small>
 				<small>{ticket.type}</small>
 			</span>
 			<span class="prijs">{formatEuro(ticket.verkoopprijsCent)}</span>

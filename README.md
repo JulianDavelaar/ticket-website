@@ -140,8 +140,12 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
        geleverd-mail.
    11. [`supabase/fase12.sql`](supabase/fase12.sql): de kolom `events.zittend` (events met stoelen).
        De eerste keer worden events met rij/stoel-tickets meteen als zittend gemarkeerd.
+   12. [`supabase/fase13.sql`](supabase/fase13.sql): de kolom `events.plaats` (woonplaats uit de
+       CBS-lijst); `events.locatie` is voortaan alleen de zaal en mag leeg zijn. De eerste keer
+       worden bestaande locaties gesplitst in zaal en plaats; onderaan staat welke events je zelf
+       moet nalopen. Voer dit uit vóórdat de code met de plaatsvelden live gaat.
 
-   Fase 2 tot en met 12 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
+   Fase 2 tot en met 13 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
    die vervangen functies uit eerdere fases.
 2. **Omgevingsvariabelen invullen.** Kopieer `.env.example` naar `.env` en vul alles in (zie hieronder).
@@ -264,6 +268,12 @@ supabase/fase10.sql                 Fase 10: tickets.dag/soort/afbeelding, event
                                     aanvragen.event_id/dag/soort, verkocht_sinds()
 supabase/fase11.sql                 Fase 11: orders.geleverd_mail_op
 supabase/fase12.sql                 Fase 12: events.zittend
+supabase/fase13.sql                 Fase 13: events.plaats, locatie = zaal (optioneel), bestaande events gesplitst
+src/lib/data/woonplaatsen.json      Alle 2.502 woonplaatsen van Nederland (CBS), voor het veld "Plaats"
+src/lib/data/bekende-locaties.js    Bekende zalen, stadions en festivalterreinen met hun plaats (zelf aanvullen)
+scripts/woonplaatsen-ophalen.mjs    Haalt woonplaatsen.json opnieuw op bij het CBS (node scripts/woonplaatsen-ophalen.mjs)
+src/lib/locatie.js                  Zoeken en controleren van plaats en zaal
+src/lib/components/Autocomplete.svelte  Herbruikbaar zoekveld met suggesties (toetsenbord + mobiel)
 src/lib/bekende-events.js           Bekende festivals, evenementen en locaties (alleen namen) voor de suggesties
 static/logo.svg                     Het logo (olifant met ticket); bron voor alle logo-afbeeldingen
 static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-logo.png

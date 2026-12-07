@@ -1,5 +1,5 @@
 <script>
-	import { formatDatum } from '#lib/format.js';
+	import { formatDatum, formatLocatie } from '#lib/format.js';
 	import { datumBlok } from '#lib/eventkleur.js';
 	import EventBeeld from '#lib/EventBeeld.svelte';
 	import Badges from '#lib/Badges.svelte';
@@ -47,7 +47,7 @@
 		<div>
 			<Badges badges={data.badges} />
 			<h1>{data.event.naam}</h1>
-			<p>{formatDatum(data.event.datum)} · {data.event.locatie}</p>
+			<p>{formatDatum(data.event.datum)} · {formatLocatie(data.event)}</p>
 		</div>
 	</div>
 </header>

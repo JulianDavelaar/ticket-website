@@ -19,7 +19,7 @@ export async function load({ params }) {
 		await supabase
 			.from('orders')
 			.select(
-				'id, ordernummer, status, bedrag_cent, order_tickets (ticket:tickets (type, verkoopprijs_cent, status, order_id, event:events (naam, datum, locatie)))'
+				'id, ordernummer, status, bedrag_cent, order_tickets (ticket:tickets (type, verkoopprijs_cent, status, order_id, event:events (naam, datum, plaats, locatie)))'
 			)
 			.eq('id', params.orderId)
 			.maybeSingle()

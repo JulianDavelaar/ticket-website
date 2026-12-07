@@ -22,14 +22,14 @@ import {
 	leesAfbeelding
 } from '#lib/server/admin-events.js';
 import { STANDAARD_DAGEN, soortSuggesties, vergelijkDagen, ticketLabel } from '#lib/ticketgroepen.js';
-import { bekendeEnBestaandeNamen } from '#lib/server/admin-events.js';
+import { bekendeEnBestaandeNamen, bestaandeLocaties } from '#lib/server/admin-events.js';
 
 const STATUS_VOLGORDE = ['beschikbaar', 'gereserveerd', 'verkocht', 'vervallen'];
 
 async function haalEventOp(id) {
 	if (!isUuid(id)) error(404, 'Dit event bestaat niet.');
 	const event = controleer(
-		await supabase.from('events').select('id, naam, datum, locatie, slug, verborgen_op, beschrijving, website, afbeelding, zittend').eq('id', id).maybeSingle()
+		await supabase.from('events').select('id, naam, datum, plaats, locatie, slug, verborgen_op, beschrijving, website, afbeelding, zittend').eq('id', id).maybeSingle()
 	);
 	if (!event) error(404, 'Dit event bestaat niet (meer).');
 	return event;
@@ -115,7 +115,8 @@ export async function load({ params, url }) {
 		formWaarden: {
 			naam: event.naam,
 			datum: isoNaarAmsterdamInvoer(event.datum),
-			locatie: event.locatie,
+			plaats: event.plaats ?? '',
+			locatie: event.locatie ?? '',
 			slug: event.slug,
 			beschrijving: event.beschrijving ?? '',
 			website: event.website ?? '',
@@ -124,6 +125,7 @@ export async function load({ params, url }) {
 		},
 		suggesties,
 		naamSuggesties: await bekendeEnBestaandeNamen(),
+		bestaandeLocaties: await bestaandeLocaties(),
 		fotoGroepen: [...fotoGroepen.values()].sort(
 			(a, b) => vergelijkDagen(a.dag || null, b.dag || null) || a.soort.localeCompare(b.soort, 'nl')
 		),

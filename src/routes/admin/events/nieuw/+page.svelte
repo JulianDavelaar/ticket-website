@@ -22,7 +22,8 @@
 	nieuw
 	minDatum={data.minDatum}
 	naamSuggesties={data.naamSuggesties}
-	waarden={form?.waarden ?? { naam: '', datum: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '', zittend: false }}
+	bestaandeLocaties={data.bestaandeLocaties}
+	waarden={form?.waarden ?? { naam: '', datum: '', plaats: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '', zittend: false }}
 	fouten={form?.fouten}
 />
 

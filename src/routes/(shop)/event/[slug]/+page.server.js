@@ -14,7 +14,7 @@ export async function load({ params, locals }) {
 	const event = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, datum, locatie, slug, afbeelding, beschrijving, website')
+			.select('id, naam, datum, plaats, locatie, slug, afbeelding, beschrijving, website')
 			.eq('slug', params.slug)
 			.is('verborgen_op', null) // verborgen event = 404
 			.maybeSingle()

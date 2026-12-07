@@ -1,0 +1,585 @@
+-- =====================================================================
+-- Ticketmaatje – fase 13: plaats en locatie (zaal) apart
+-- =====================================================================
+-- Voer dit uit NA fase12.sql en VÓÓRDAT de nieuwe code live gaat
+-- (Supabase → SQL Editor → New query → plak dit hele bestand → Run).
+-- Mag vaker uitgevoerd worden: de omzetting gebeurt alleen de eerste keer.
+--
+-- Wat het doet:
+-- 1. Nieuwe kolom events.plaats: de woonplaats, precies zoals in
+--    src/lib/data/woonplaatsen.json (CBS-lijst, bv. "Amsterdam", "Den Haag").
+-- 2. events.locatie betekent voortaan alleen de zaal/het terrein en mag leeg zijn.
+-- 3. Bestaande events worden omgezet. De huidige locatietekst wordt gesplitst:
+--      "Ziggo Dome, Amsterdam"  → locatie "Ziggo Dome", plaats "Amsterdam"
+--      "Amsterdam"              → locatie leeg,         plaats "Amsterdam"
+--      "Rotterdam Ahoy"         → bekende zaal, dus plaats "Rotterdam"
+--    Lukt dat niet zeker (onbekende plaats, of een naam die bij meerdere
+--    plaatsen hoort, zoals "Hoorn"), dan blijft alles in locatie staan en
+--    blijft plaats leeg. Die events moet je zelf even nalopen in de admin.
+-- 4. Onderaan krijg je de lijst met events die je moet nalopen.
+--    (Lege lijst = alles is automatisch goed gegaan.)
+--
+-- Er gaat niets verloren: de oude locatietekst blijft staan zolang hij niet
+-- zeker gesplitst kan worden.
+
+do $$
+declare
+  ev record;
+  tekst text;
+  deel1 text;
+  deel2 text;
+  gevonden text;
+  zaal record;
+  m text[];
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'events' and column_name = 'plaats'
+  ) then
+    raise notice 'fase13: kolom plaats bestaat al, niets omgezet.';
+    return;
+  end if;
+
+  alter table events add column plaats text;
+  alter table events alter column locatie drop not null;
+
+  -- Alle namen van woonplaatsen (kleine letters) → de schrijfwijze die de site gebruikt.
+  -- label null = deze naam hoort bij meerdere plaatsen, dus niet zeker.
+  create temp table fase13_woonplaats (zoek text primary key, label text) on commit drop;
+  insert into fase13_woonplaats (zoek, label) values
+      ('''s gravenmoer','''s Gravenmoer'),('''s-graveland','''s-Graveland'),('''s-gravendeel','''s-Gravendeel'),('''s-gravenhage','Den Haag'),('''s-gravenpolder','''s-Gravenpolder'),('''s-gravenzande','''s-Gravenzande'),
+      ('''s-heer abtskerke','''s-Heer Abtskerke'),('''s-heer arendskerke','''s-Heer Arendskerke'),('''s-heer hendrikskinderen','''s-Heer Hendrikskinderen'),('''s-heerenberg','''s-Heerenberg'),('''s-heerenbroek','''s-Heerenbroek'),('''s-heerenhoek','''s-Heerenhoek'),
+      ('''s-hertogenbosch','''s-Hertogenbosch'),('''t goy','''t Goy'),('''t haantje','''t Haantje'),('''t harde','''t Harde'),('''t loo oldebroek','''t Loo Oldebroek'),('''t veld','''t Veld'),
+      ('''t waar','''t Waar'),('''t zand','''t Zand'),('''t zandt','''t Zandt'),('1e exloërmond','1e Exloërmond'),('2e exloërmond','2e Exloërmond'),('2e valthermond','2e Valthermond'),
+      ('aadorp','Aadorp'),('aagtekerke','Aagtekerke'),('aalden','Aalden'),('aalsmeer','Aalsmeer'),('aalsmeerderbrug','Aalsmeerderbrug'),('aalst','Aalst'),
+      ('aalsum','Aalsum'),('aalten','Aalten'),('aardenburg','Aardenburg'),('aarlanderveen','Aarlanderveen'),('aarle-rixtel','Aarle-Rixtel'),('aartswoud','Aartswoud'),
+      ('abbega','Abbega'),('abbekerk','Abbekerk'),('abbenbroek','Abbenbroek'),('abbenes','Abbenes'),('abcoude','Abcoude'),('achlum','Achlum'),
+      ('achterveld (barneveld)','Achterveld (Barneveld)'),('achterveld (leusden)','Achterveld (Leusden)'),('achterveld',null),('achthuizen','Achthuizen'),('achtmaal','Achtmaal'),('acquoy','Acquoy'),
+      ('adorp','Adorp'),('aduard','Aduard'),('aerdenhout','Aerdenhout'),('aerdt','Aerdt'),('afferden l','Afferden L'),('afferden','Afferden'),
+      ('agelo','Agelo'),('akersloot','Akersloot'),('akkrum','Akkrum'),('akmarijp','Akmarijp'),('albergen','Albergen'),('alblasserdam','Alblasserdam'),
+      ('alde leie','Alde Leie'),('aldeboarn','Aldeboarn'),('aldtsjerk','Aldtsjerk'),('aldwâld','Aldwâld'),('alem','Alem'),('alkmaar','Alkmaar'),
+      ('allingawier','Allingawier'),('almelo','Almelo'),('almen','Almen'),('almere','Almere'),('almkerk','Almkerk'),('alphen (alphen-chaam)','Alphen (Alphen-Chaam)'),
+      ('alphen (west maas en waal)','Alphen (West Maas en Waal)'),('alphen aan den rijn','Alphen aan den Rijn'),('alphen',null),('alteveer (de wolden)','Alteveer (De Wolden)'),('alteveer (noordenveld)','Alteveer (Noordenveld)'),('alteveer (stadskanaal)','Alteveer (Stadskanaal)'),
+      ('alteveer gem hoogeveen','Alteveer gem Hoogeveen'),('alteveer',null),('altforst','Altforst'),('ambt delden','Ambt Delden'),('ameide','Ameide'),('amen','Amen'),
+      ('america','America'),('amerongen','Amerongen'),('amersfoort','Amersfoort'),('ammerstol','Ammerstol'),('ammerzoden','Ammerzoden'),('amstelhoek','Amstelhoek'),
+      ('amstelveen','Amstelveen'),('amstenrade','Amstenrade'),('amsterdam','Amsterdam'),('amsterdam-duivendrecht','Amsterdam-Duivendrecht'),('andel','Andel'),('andelst','Andelst'),
+      ('anderen','Anderen'),('andijk','Andijk'),('ane','Ane'),('anerveen','Anerveen'),('anevelde','Anevelde'),('angeren','Angeren'),
+      ('angerlo','Angerlo'),('ankeveen','Ankeveen'),('anloo','Anloo'),('anna paulowna','Anna Paulowna'),('annen','Annen'),('annerveenschekanaal','Annerveenschekanaal'),
+      ('ansen (de wolden)','Ansen (De Wolden)'),('ansen (westerveld)','Ansen (Westerveld)'),('ansen',null),('apeldoorn','Apeldoorn'),('appelscha','Appelscha'),('appeltern','Appeltern'),
+      ('appingedam','Appingedam'),('arcen','Arcen'),('arkel','Arkel'),('arnemuiden','Arnemuiden'),('arnhem','Arnhem'),('arriën','Arriën'),
+      ('arum','Arum'),('asch','Asch'),('asperen','Asperen'),('assen','Assen'),('assendelft','Assendelft'),('asten','Asten'),
+      ('augsbuert-lytsewâld','Augsbuert-Lytsewâld'),('augustinusga','Augustinusga'),('austerlitz','Austerlitz'),('avenhorn','Avenhorn'),('axel','Axel'),('azewijn','Azewijn'),
+      ('baaiduinen','Baaiduinen'),('baaium','Baaium'),('baak','Baak'),('baambrugge','Baambrugge'),('baard','Baard'),('baarland','Baarland'),
+      ('baarle-nassau','Baarle-Nassau'),('baarlo (peel en maas)','Baarlo (Peel en Maas)'),('baarlo (steenwijkerland)','Baarlo (Steenwijkerland)'),('baarlo',null),('baarn','Baarn'),('baars','Baars'),
+      ('babberich','Babberich'),('babyloniënbroek','Babyloniënbroek'),('bad nieuweschans','Bad Nieuweschans'),('badhoevedorp','Badhoevedorp'),('baexem','Baexem'),('baflo','Baflo'),
+      ('bakel','Bakel'),('bakhuizen','Bakhuizen'),('bakkeveen','Bakkeveen'),('balgoij','Balgoij'),('balinge','Balinge'),('balk','Balk'),
+      ('balkbrug','Balkbrug'),('balloo','Balloo'),('balloërveld','Balloërveld'),('ballum','Ballum'),('baneheide','Baneheide'),('banholt','Banholt'),
+      ('bant','Bant'),('bantega','Bantega'),('barchem','Barchem'),('barendrecht','Barendrecht'),('barger-compascuum','Barger-Compascuum'),('barneveld','Barneveld'),
+      ('barsingerhorn','Barsingerhorn'),('basse','Basse'),('batenburg','Batenburg'),('bathmen','Bathmen'),('bavel ac','Bavel AC'),('bavel','Bavel'),
+      ('bears','Bears'),('bedum','Bedum'),('beegden','Beegden'),('beek (beek (l.))','Beek (Beek (L.))'),('beek (berg en dal)','Beek (Berg en Dal)'),('beek (montferland)','Beek (Montferland)'),
+      ('beek en donk','Beek en Donk'),('beek',null),('beekbergen','Beekbergen'),('beemte broekland','Beemte Broekland'),('beers nb','Beers NB'),('beerta','Beerta'),
+      ('beerze','Beerze'),('beerzerveld','Beerzerveld'),('beesd','Beesd'),('beesel','Beesel'),('beets','Beets'),('beetsterzwaag','Beetsterzwaag'),
+      ('beilen','Beilen'),('beinsdorp','Beinsdorp'),('belfeld','Belfeld'),('bellingwolde','Bellingwolde'),('belt-schutsloot','Belt-Schutsloot'),('beltrum','Beltrum'),
+      ('bemelen','Bemelen'),('bemmel','Bemmel'),('beneden-leeuwen','Beneden-Leeuwen'),('bennebroek','Bennebroek'),('bennekom','Bennekom'),('benneveld','Benneveld'),
+      ('benningbroek','Benningbroek'),('benschop','Benschop'),('bentelo','Bentelo'),('benthuizen','Benthuizen'),('bentveld','Bentveld'),('berg en dal','Berg en Dal'),
+      ('berg en terblijt','Berg en Terblijt'),('bergambacht','Bergambacht'),('bergeijk','Bergeijk'),('bergen (nh)','Bergen (NH)'),('bergen aan zee','Bergen aan Zee'),('bergen l','Bergen L'),
+      ('bergen op zoom','Bergen op Zoom'),('bergentheim','Bergentheim'),('bergharen','Bergharen'),('berghem','Berghem'),('bergschenhoek','Bergschenhoek'),('beringe','Beringe'),
+      ('berkel en rodenrijs','Berkel en Rodenrijs'),('berkel-enschot','Berkel-Enschot'),('berkenwoude','Berkenwoude'),('berkhout','Berkhout'),('berlicum','Berlicum'),('berltsum','Berltsum'),
+      ('bern','Bern'),('best','Best'),('beugen','Beugen'),('beuningen gld','Beuningen Gld'),('beuningen','Beuningen'),('beusichem','Beusichem'),
+      ('beutenaken','Beutenaken'),('beverwijk','Beverwijk'),('biddinghuizen','Biddinghuizen'),('bierum','Bierum'),('biervliet (sluis)','Biervliet (Sluis)'),('biervliet (terneuzen)','Biervliet (Terneuzen)'),
+      ('biervliet',null),('biest-houtakker','Biest-Houtakker'),('biezenmortel','Biezenmortel'),('biggekerke','Biggekerke'),('bilthoven','Bilthoven'),('bingelrade','Bingelrade'),
+      ('bitgum','Bitgum'),('bitgummole','Bitgummole'),('bladel','Bladel'),('blankenham','Blankenham'),('blaricum','Blaricum'),('blauwestad','Blauwestad'),
+      ('blauwhuis','Blauwhuis'),('bleiswijk','Bleiswijk'),('blesdijke','Blesdijke'),('bleskensgraaf ca','Bleskensgraaf ca'),('blessum','Blessum'),('blije','Blije'),
+      ('blijham','Blijham'),('blitterswijck','Blitterswijck'),('bloemendaal','Bloemendaal'),('blokker','Blokker'),('blokzijl','Blokzijl'),('boarnwert','Boarnwert'),
+      ('boazum','Boazum'),('bocholtz','Bocholtz'),('bodegraven','Bodegraven'),('boekel','Boekel'),('boelenslaan','Boelenslaan'),('boer','Boer'),
+      ('boerakker','Boerakker'),('boesingheliede','Boesingheliede'),('boijl','Boijl'),('boksum','Boksum'),('bolsward','Bolsward'),('bontebok','Bontebok'),
+      ('boornbergum','Boornbergum'),('boornzwaag','Boornzwaag'),('borculo','Borculo'),('borger','Borger'),('borgercompagnie (midden-groningen)','Borgercompagnie (Midden-Groningen)'),('borgercompagnie (veendam)','Borgercompagnie (Veendam)'),
+      ('borgercompagnie',null),('borgsweer','Borgsweer'),('born','Born'),('borne','Borne'),('bornerbroek','Bornerbroek'),('borssele','Borssele'),
+      ('bosch en duin','Bosch en Duin'),('boschoord','Boschoord'),('boskoop','Boskoop'),('bosschenhoofd','Bosschenhoofd'),('botlek rotterdam','Botlek Rotterdam'),('bourtange','Bourtange'),
+      ('boven-leeuwen','Boven-Leeuwen'),('bovenkarspel','Bovenkarspel'),('bovensmilde','Bovensmilde'),('boxmeer','Boxmeer'),('boxtel','Boxtel'),('braamt','Braamt'),
+      ('brakel','Brakel'),('brandwijk','Brandwijk'),('brantgum','Brantgum'),('breda','Breda'),('bredevoort','Bredevoort'),('breedenbroek','Breedenbroek'),
+      ('breezand','Breezand'),('breezanddijk','Breezanddijk'),('breskens','Breskens'),('breukelen','Breukelen'),('breukeleveen','Breukeleveen'),('brielle','Brielle'),
+      ('briltil','Briltil'),('britsum','Britsum'),('britswert','Britswert'),('broek in waterland','Broek in Waterland'),('broek op langedijk','Broek op Langedijk'),('broek','Broek'),
+      ('broekhuizen (horst aan de maas)','Broekhuizen (Horst aan de Maas)'),('broekhuizen (meppel)','Broekhuizen (Meppel)'),('broekhuizen',null),('broekhuizenvorst','Broekhuizenvorst'),('broekland','Broekland'),('broeksterwâld','Broeksterwâld'),
+      ('bronkhorst','Bronkhorst'),('bronneger','Bronneger'),('bronnegerveen','Bronnegerveen'),('brouwershaven','Brouwershaven'),('bruchem','Bruchem'),('brucht','Brucht'),
+      ('bruchterveld','Bruchterveld'),('bruinehaar','Bruinehaar'),('bruinisse','Bruinisse'),('brummen','Brummen'),('brunssum','Brunssum'),('bruntinge','Bruntinge'),
+      ('buchten','Buchten'),('budel','Budel'),('budel-dorplein','Budel-Dorplein'),('budel-schoot','Budel-Schoot'),('buggenum','Buggenum'),('buinen','Buinen'),
+      ('buinerveen','Buinerveen'),('buitenkaag','Buitenkaag'),('buitenpost','Buitenpost'),('bunde','Bunde'),('bunne','Bunne'),('bunnik','Bunnik'),
+      ('bunschoten-spakenburg','Bunschoten-Spakenburg'),('burdaard','Burdaard'),('buren (ameland)','Buren (Ameland)'),('buren (buren)','Buren (Buren)'),('buren',null),('burgerbrug','Burgerbrug'),
+      ('burgerveen','Burgerveen'),('burgh-haamstede','Burgh-Haamstede'),('burgum','Burgum'),('burgwerd','Burgwerd'),('burum','Burum'),('bussum','Bussum'),
+      ('buurmalsen (buren)','Buurmalsen (Buren)'),('buurmalsen (west betuwe)','Buurmalsen (West Betuwe)'),('buurmalsen',null),('cadier en keer','Cadier en Keer'),('cadzand','Cadzand'),('callantsoog','Callantsoog'),
+      ('capelle aan den ijssel','Capelle aan den IJssel'),('castelre','Castelre'),('castenray','Castenray'),('casteren','Casteren'),('castricum','Castricum'),('chaam','Chaam'),
+      ('clinge','Clinge'),('coevorden','Coevorden'),('colijnsplaat','Colijnsplaat'),('collendoorn','Collendoorn'),('colmschate','Colmschate'),('cornwerd','Cornwerd'),
+      ('cortelande','Cortelande'),('cothen','Cothen'),('creil','Creil'),('cromvoirt','Cromvoirt'),('cruquius','Cruquius'),('cuijk','Cuijk'),
+      ('culemborg','Culemborg'),('daarle','Daarle'),('daarlerveen','Daarlerveen'),('dalem','Dalem'),('dalen','Dalen'),('dalerpeel','Dalerpeel'),
+      ('dalerveen','Dalerveen'),('dalfsen','Dalfsen'),('dalmsholte','Dalmsholte'),('damwâld','Damwâld'),('darp','Darp'),('de bilt','De Bilt'),
+      ('de blesse','De Blesse'),('de bult','De Bult'),('de cocksdorp','De Cocksdorp'),('de falom','De Falom'),('de glind','De Glind'),('de goorn','De Goorn'),
+      ('de groeve','De Groeve'),('de heen','De Heen'),('de heurne','De Heurne'),('de hoef','de Hoef'),('de hoeve','De Hoeve'),('de kiel','De Kiel'),
+      ('de klomp','De Klomp'),('de knipe','De Knipe'),('de koog','De Koog'),('de krim','De Krim'),('de kwakel','De Kwakel'),('de lier','De Lier'),
+      ('de lutte','de Lutte'),('de meern','De Meern'),('de moer','De Moer'),('de mortel','De Mortel'),('de pol','De Pol'),('de punt','De Punt'),
+      ('de rijp','De Rijp'),('de rips','De Rips'),('de schiphorst','De Schiphorst'),('de steeg','De Steeg'),('de tike','De Tike'),('de trieme','De Trieme'),
+      ('de veenhoop','De Veenhoop'),('de waal','De Waal'),('de weere','De Weere'),('de westereen','De Westereen'),('de wijk','de Wijk'),('de wilgen','De Wilgen'),
+      ('de wilp','De Wilp'),('de woude','de Woude'),('de zilk','De Zilk'),('dearsum','Dearsum'),('dedemsvaart','Dedemsvaart'),('dedgum','Dedgum'),
+      ('deelen','Deelen'),('deest','Deest'),('deil','Deil'),('deinum','Deinum'),('delden','Delden'),('delfgauw','Delfgauw'),
+      ('delfstrahuizen','Delfstrahuizen'),('delft','Delft'),('delfzijl','Delfzijl'),('delwijnen','Delwijnen'),('demen','Demen'),('den andel','Den Andel'),
+      ('den bommel','Den Bommel'),('den bosch','''s-Hertogenbosch'),('den burg','Den Burg'),('den dolder','Den Dolder'),('den dungen','Den Dungen'),('den haag','Den Haag'),
+      ('den ham (twenterand)','Den Ham (Twenterand)'),('den ham (westerkwartier)','Den Ham (Westerkwartier)'),('den ham',null),('den helder','Den Helder'),('den hoorn (midden-delfland)','Den Hoorn (Midden-Delfland)'),('den hoorn (texel)','Den Hoorn (Texel)'),
+      ('den hoorn',null),('den horn','Den Horn'),('den hout','Den Hout'),('den ilp','Den Ilp'),('den oever','Den Oever'),('den velde','Den Velde'),
+      ('denekamp','Denekamp'),('deurne','Deurne'),('deurningen (dinkelland)','Deurningen (Dinkelland)'),('deurningen (oldenzaal)','Deurningen (Oldenzaal)'),('deurningen',null),('deursen-dennenburg','Deursen-Dennenburg'),
+      ('deurze','Deurze'),('deventer','Deventer'),('didam','Didam'),('dieden','Dieden'),('diemen','Diemen'),('diepenheim','Diepenheim'),
+      ('diepenveen','Diepenveen'),('dieren','Dieren'),('diessen','Diessen'),('diever','Diever'),('dieverbrug','Dieverbrug'),('diffelen','Diffelen'),
+      ('dijken','Dijken'),('dinteloord','Dinteloord'),('dinxperlo','Dinxperlo'),('diphoorn','Diphoorn'),('dirkshorn','Dirkshorn'),('dirksland','Dirksland'),
+      ('dodewaard','Dodewaard'),('doenrade','Doenrade'),('doesburg','Doesburg'),('doetinchem','Doetinchem'),('doeveren','Doeveren'),('doezum','Doezum'),
+      ('dokkum','Dokkum'),('doldersum','Doldersum'),('domburg','Domburg'),('donderen','Donderen'),('dongen','Dongen'),('dongjum','Dongjum'),
+      ('doniaga','Doniaga'),('donkerbroek','Donkerbroek'),('doorn','Doorn'),('doornenburg','Doornenburg'),('doornspijk','Doornspijk'),('doorwerth','Doorwerth'),
+      ('dordrecht','Dordrecht'),('dorst','Dorst'),('drachten','Drachten'),('drachten-azeven','Drachten-Azeven'),('drachtstercompagnie','Drachtstercompagnie'),('dreischor','Dreischor'),
+      ('drempt','Drempt'),('dreumel','Dreumel'),('driebergen-rijsenburg','Driebergen-Rijsenburg'),('drieborg','Drieborg'),('driebruggen','Driebruggen'),('driehuis nh','Driehuis NH'),
+      ('driehuizen','Driehuizen'),('driel','Driel'),('driewegen','Driewegen'),('driezum','Driezum'),('drijber','Drijber'),('drimmelen','Drimmelen'),
+      ('drogeham','Drogeham'),('drogteropslagen','Drogteropslagen'),('drongelen','Drongelen'),('dronryp','Dronryp'),('dronten','Dronten'),('drouwen','Drouwen'),
+      ('drouwenermond','Drouwenermond'),('drouwenerveen','Drouwenerveen'),('drunen','Drunen'),('druten','Druten'),('duiven','Duiven'),('duivendrecht','Duivendrecht'),
+      ('duizel','Duizel'),('dussen','Dussen'),('dwingeloo','Dwingeloo'),('eagum','Eagum'),('eanjum','Eanjum'),('earnewâld','Earnewâld'),
+      ('easterein','Easterein'),('easterlittens','Easterlittens'),('eastermar','Eastermar'),('easternijtsjerk','Easternijtsjerk'),('easterwierrum','Easterwierrum'),('eastrum','Eastrum'),
+      ('echt','Echt'),('echteld','Echteld'),('echten (de fryske marren)','Echten (De Fryske Marren)'),('echten (de wolden)','Echten (De Wolden)'),('echten',null),('echtenerbrug','Echtenerbrug'),
+      ('eck en wiel','Eck en Wiel'),('eckelrade','Eckelrade'),('edam','Edam'),('ede','Ede'),('ederveen','Ederveen'),('eede','Eede'),
+      ('eefde','Eefde'),('eelde','Eelde'),('eelderwolde','Eelderwolde'),('eemdijk','Eemdijk'),('eemnes','Eemnes'),('eemshaven','Eemshaven'),
+      ('een','Een'),('een-west','Een-West'),('eenrum','Eenrum'),('eenum','Eenum'),('eerbeek','Eerbeek'),('eersel','Eersel'),
+      ('ees','Ees'),('eesergroen','Eesergroen'),('eeserveen','Eeserveen'),('eesterga','Eesterga'),('eesveen','Eesveen'),('eethen','Eethen'),
+      ('eext','Eext'),('eexterveen','Eexterveen'),('eexterveenschekanaal','Eexterveenschekanaal'),('eexterzandvoort','Eexterzandvoort'),('egchel','Egchel'),('egmond aan den hoef','Egmond aan den Hoef'),
+      ('egmond aan zee','Egmond aan Zee'),('egmond-binnen','Egmond-Binnen'),('eibergen','Eibergen'),('eijsden','Eijsden'),('eindhoven','Eindhoven'),('einighausen','Einighausen'),
+      ('ekehaar','Ekehaar'),('elahuizen','Elahuizen'),('elburg','Elburg'),('eldersloo','Eldersloo'),('eleveld','Eleveld'),('elim','Elim'),
+      ('elkenrade','Elkenrade'),('ell','Ell'),('ellecom','Ellecom'),('ellemeet','Ellemeet'),('ellertshaar','Ellertshaar'),('ellewoutsdijk','Ellewoutsdijk'),
+      ('elp','Elp'),('elsendorp','Elsendorp'),('elshout','Elshout'),('elsloo (ooststellingwerf)','Elsloo (Ooststellingwerf)'),('elsloo (stein (l.))','Elsloo (Stein (L.))'),('elsloo',null),
+      ('elspeet','Elspeet'),('elst ut','Elst Ut'),('elst','Elst'),('emmeloord','Emmeloord'),('emmen','Emmen'),('emmer-compascuum','Emmer-Compascuum'),
+      ('empe','Empe'),('emst','Emst'),('enkhuizen','Enkhuizen'),('ens','Ens'),('enschede','Enschede'),('enspijk','Enspijk'),
+      ('enter','Enter'),('enumatil','Enumatil'),('epe','Epe'),('epen','Epen'),('eppenhuizen','Eppenhuizen'),('epse','Epse'),
+      ('erica','Erica'),('erichem','Erichem'),('erlecom','Erlecom'),('erm','Erm'),('ermelo','Ermelo'),('erp','Erp'),
+      ('esbeek','Esbeek'),('esch','Esch'),('escharen','Escharen'),('espel','Espel'),('est','Est'),('etten','Etten'),
+      ('etten-leur','Etten-Leur'),('europoort rotterdam','Europoort Rotterdam'),('eursinge (de wolden)','Eursinge (De Wolden)'),('eursinge (midden-drenthe)','Eursinge (Midden-Drenthe)'),('eursinge',null),('everdingen','Everdingen'),
+      ('evertsoord','Evertsoord'),('ewijk','Ewijk'),('exloo','Exloo'),('exloërveen','Exloërveen'),('exmorra','Exmorra'),('eygelshoven','Eygelshoven'),
+      ('eys','Eys'),('ezinge','Ezinge'),('farmsum','Farmsum'),('feankleaster','Feankleaster'),('feanwâlden','Feanwâlden'),('feerwerd','Feerwerd'),
+      ('feinsum','Feinsum'),('ferwert','Ferwert'),('ferwoude','Ferwoude'),('fijnaart','Fijnaart'),('finsterwolde','Finsterwolde'),('firdgum','Firdgum'),
+      ('fleringen','Fleringen'),('fluitenberg','Fluitenberg'),('fochteloo','Fochteloo'),('follega','Follega'),('folsgare','Folsgare'),('formerum','Formerum'),
+      ('foudgum','Foudgum'),('foxhol','Foxhol'),('foxwolde','Foxwolde'),('franeker','Franeker'),('frederiksoord','Frederiksoord'),('friens','Friens'),
+      ('frieschepalen','Frieschepalen'),('froombosch','Froombosch'),('gaanderen','Gaanderen'),('gaast','Gaast'),('gaastmeer','Gaastmeer'),('galder','Galder'),
+      ('gameren','Gameren'),('gapinge','Gapinge'),('garderen','Garderen'),('garmerwolde','Garmerwolde'),('garminge','Garminge'),('garnwerd','Garnwerd'),
+      ('garrelsweer','Garrelsweer'),('garsthuizen','Garsthuizen'),('garyp','Garyp'),('gassel','Gassel'),('gasselte','Gasselte'),('gasselternijveen','Gasselternijveen'),
+      ('gasselternijveenschemond','Gasselternijveenschemond'),('gastel','Gastel'),('gasteren','Gasteren'),('gauw','Gauw'),('geelbroek','Geelbroek'),('geerdijk','Geerdijk'),
+      ('geersdijk','Geersdijk'),('geertruidenberg','Geertruidenberg'),('geervliet','Geervliet'),('gees','Gees'),('geesbrug','Geesbrug'),('geesteren (berkelland)','Geesteren (Berkelland)'),
+      ('geesteren (tubbergen)','Geesteren (Tubbergen)'),('geesteren',null),('geeuwenbrug','Geeuwenbrug'),('geffen','Geffen'),('geijsteren','Geijsteren'),('geldermalsen','Geldermalsen'),
+      ('gelderswoude','Gelderswoude'),('geldrop','Geldrop'),('geleen','Geleen'),('gellicum','Gellicum'),('gelselaar','Gelselaar'),('gemert','Gemert'),
+      ('gemonde','Gemonde'),('genderen','Genderen'),('gendringen','Gendringen'),('gendt','Gendt'),('genemuiden','Genemuiden'),('gennep','Gennep'),
+      ('gerkesklooster','Gerkesklooster'),('gersloot','Gersloot'),('geulle','Geulle'),('giesbeek','Giesbeek'),('giessen','Giessen'),('giessenburg','Giessenburg'),
+      ('gieten','Gieten'),('gieterveen','Gieterveen'),('giethmen','Giethmen'),('giethoorn','Giethoorn'),('gilze','Gilze'),('ginnum','Ginnum'),
+      ('glane','Glane'),('glimmen','Glimmen'),('godlinze','Godlinze'),('goedereede','Goedereede'),('goes','Goes'),('goingarijp','Goingarijp'),
+      ('goirle','Goirle'),('goor','Goor'),('gorinchem','Gorinchem'),('gorredijk','Gorredijk'),('gorssel','Gorssel'),('gouda','Gouda'),
+      ('gouderak','Gouderak'),('goudriaan','Goudriaan'),('goudswaard','Goudswaard'),('goutum','Goutum'),('goënga','Goënga'),('goëngahuizen','Goëngahuizen'),
+      ('graauw','Graauw'),('grafhorst','Grafhorst'),('graft','Graft'),('gramsbergen','Gramsbergen'),('grashoek','Grashoek'),('grathem','Grathem'),
+      ('grave','Grave'),('greonterp','Greonterp'),('grevenbicht','Grevenbicht'),('griendtsveen','Griendtsveen'),('grijpskerk','Grijpskerk'),('grijpskerke','Grijpskerke'),
+      ('groede','Groede'),('groenekan','Groenekan'),('groeningen','Groeningen'),('groenlo','Groenlo'),('groesbeek','Groesbeek'),('groessen','Groessen'),
+      ('groet','Groet'),('grolloo','Grolloo'),('groningen','Groningen'),('gronsveld','Gronsveld'),('groot-ammers','Groot-Ammers'),('grootebroek','Grootebroek'),
+      ('grootegast','Grootegast'),('grootschermer','Grootschermer'),('grou','Grou'),('grubbenvorst','Grubbenvorst'),('gulpen','Gulpen'),('guttecoven','Guttecoven'),
+      ('gytsjerk','Gytsjerk'),('haaften','Haaften'),('haaksbergen','Haaksbergen'),('haalderen','Haalderen'),('haaren','Haaren'),('haarle (hellendoorn)','Haarle (Hellendoorn)'),
+      ('haarle (tubbergen)','Haarle (Tubbergen)'),('haarle',null),('haarlem','Haarlem'),('haarlemmerliede','Haarlemmerliede'),('haarlo','Haarlo'),('haarsteeg','Haarsteeg'),
+      ('haarzuilens','Haarzuilens'),('haastrecht','Haastrecht'),('haelen','Haelen'),('hagestein','Hagestein'),('haghorst','Haghorst'),('haler','Haler'),
+      ('halfweg','Halfweg'),('hall','Hall'),('halle','Halle'),('hallum','Hallum'),('halsteren','Halsteren'),('handel','Handel'),
+      ('hank','Hank'),('hansweert','Hansweert'),('hantum','Hantum'),('hantumerútbuorren','Hantumerútbuorren'),('hantumhuzen','Hantumhuzen'),('hapert','Hapert'),
+      ('haps','Haps'),('harbrinkhoek','Harbrinkhoek'),('hardenberg','Hardenberg'),('harderwijk','Harderwijk'),('hardinxveld-giessendam','Hardinxveld-Giessendam'),('haren gn','Haren Gn'),
+      ('haren','Haren'),('harfsen','Harfsen'),('harich','Harich'),('haringhuizen','Haringhuizen'),('harkema','Harkema'),('harkstede gn','Harkstede GN'),
+      ('harkstede','Harkstede'),('harlingen','Harlingen'),('harmelen','Harmelen'),('harreveld','Harreveld'),('harskamp','Harskamp'),('hartwerd','Hartwerd'),
+      ('haskerdijken','Haskerdijken'),('haskerhorne','Haskerhorne'),('hasselt','Hasselt'),('hattem','Hattem'),('hattemerbroek','Hattemerbroek'),('haule','Haule'),
+      ('haulerwijk','Haulerwijk'),('hauwert','Hauwert'),('havelte','Havelte'),('havelterberg','Havelterberg'),('hazerswoude-dorp','Hazerswoude-Dorp'),('hazerswoude-rijndijk','Hazerswoude-Rijndijk'),
+      ('hedel','Hedel'),('hedikhuizen','Hedikhuizen'),('hee','Hee'),('heeg','Heeg'),('heel','Heel'),('heelsum','Heelsum'),
+      ('heelweg','Heelweg'),('heemserveen','Heemserveen'),('heemskerk','Heemskerk'),('heemstede','Heemstede'),('heenvliet','Heenvliet'),('heerde','Heerde'),
+      ('heerenveen','Heerenveen'),('heerewaarden','Heerewaarden'),('heerhugowaard','Heerhugowaard'),('heerjansdam','Heerjansdam'),('heerle','Heerle'),('heerlen','Heerlen'),
+      ('heesbeen','Heesbeen'),('heesch','Heesch'),('heesselt','Heesselt'),('heeswijk-dinther','Heeswijk-Dinther'),('heeten','Heeten'),('heeze','Heeze'),
+      ('hegebeintum','Hegebeintum'),('hegelsom','Hegelsom'),('hei- en boeicop','Hei- en Boeicop'),('heibloem','Heibloem'),('heide','Heide'),('heijen','Heijen'),
+      ('heijenrath','Heijenrath'),('heijningen','Heijningen'),('heikant','Heikant'),('heilig landstichting','Heilig Landstichting'),('heiligerlee','Heiligerlee'),('heiloo','Heiloo'),
+      ('heinenoord','Heinenoord'),('heinkenszand','Heinkenszand'),('heino','Heino'),('hekelingen','Hekelingen'),('hekendorp','Hekendorp'),('helden','Helden'),
+      ('helenaveen','Helenaveen'),('hellendoorn','Hellendoorn'),('hellevoetsluis','Hellevoetsluis'),('hellouw','Hellouw'),('hellum','Hellum'),('helmond','Helmond'),
+      ('helvoirt','Helvoirt'),('hem','Hem'),('hemelum','Hemelum'),('hemmen','Hemmen'),('hempens','Hempens'),('hemrik','Hemrik'),
+      ('hendrik-ido-ambacht','Hendrik-Ido-Ambacht'),('hengelo (gld)','Hengelo (Gld)'),('hengelo','Hengelo'),('hengevelde','Hengevelde'),('hengstdijk','Hengstdijk'),('hensbroek','Hensbroek'),
+      ('herbaijum','Herbaijum'),('herkenbosch','Herkenbosch'),('herkingen','Herkingen'),('hernen','Hernen'),('herpen','Herpen'),('herpt','Herpt'),
+      ('herten','Herten'),('hertme','Hertme'),('herveld','Herveld'),('herwen','Herwen'),('herwijnen','Herwijnen'),('heteren','Heteren'),
+      ('heukelom','Heukelom'),('heukelum','Heukelum'),('heumen','Heumen'),('heusden (asten)','Heusden (Asten)'),('heusden (heusden)','Heusden (Heusden)'),('heusden',null),
+      ('heveadorp','Heveadorp'),('heythuysen','Heythuysen'),('hezingen','Hezingen'),('hiaure','Hiaure'),('hichtum','Hichtum'),('hidaard','Hidaard'),
+      ('hierden','Hierden'),('hieslum','Hieslum'),('hijken','Hijken'),('hijum','Hijum'),('hilaard','Hilaard'),('hillegom','Hillegom'),
+      ('hilvarenbeek','Hilvarenbeek'),('hilversum','Hilversum'),('hindeloopen','Hindeloopen'),('hinnaard','Hinnaard'),('hippolytushoef','Hippolytushoef'),('hitzum','Hitzum'),
+      ('hobrede','Hobrede'),('hoedekenskerke','Hoedekenskerke'),('hoef en haag','Hoef en Haag'),('hoek van holland','Hoek van Holland'),('hoek','Hoek'),('hoenderloo (apeldoorn)','Hoenderloo (Apeldoorn)'),
+      ('hoenderloo (ede)','Hoenderloo (Ede)'),('hoenderloo',null),('hoensbroek','Hoensbroek'),('hoenzadriel','Hoenzadriel'),('hoevelaken','Hoevelaken'),('hoeven','Hoeven'),
+      ('hoge hexel','Hoge Hexel'),('hollandsche rading','Hollandsche Rading'),('hollandscheveld','Hollandscheveld'),('hollum','Hollum'),('holsloot','Holsloot'),('holten','Holten'),
+      ('holthees','Holthees'),('holtheme','Holtheme'),('holthone','Holthone'),('holtum','Holtum'),('holwert','Holwert'),('holwierde','Holwierde'),
+      ('hommerts','Hommerts'),('homoet','Homoet'),('honselersdijk','Honselersdijk'),('hoofddorp','Hoofddorp'),('hoofdplaat','Hoofdplaat'),('hoog soeren','Hoog Soeren'),
+      ('hoog-keppel','Hoog-Keppel'),('hoogblokland','Hoogblokland'),('hooge mierde','Hooge Mierde'),('hooge zwaluwe','Hooge Zwaluwe'),('hoogeloon','Hoogeloon'),('hoogenweg','Hoogenweg'),
+      ('hoogerheide','Hoogerheide'),('hoogersmilde (midden-drenthe)','Hoogersmilde (Midden-Drenthe)'),('hoogersmilde (westerveld)','Hoogersmilde (Westerveld)'),('hoogersmilde',null),('hoogeveen','Hoogeveen'),('hoogezand','Hoogezand'),
+      ('hooghalen','Hooghalen'),('hoogkarspel','Hoogkarspel'),('hoogland','Hoogland'),('hooglanderveen','Hooglanderveen'),('hoogmade','Hoogmade'),('hoogvliet rotterdam','Hoogvliet Rotterdam'),
+      ('hoogwoud','Hoogwoud'),('hoorn (hoorn)','Hoorn (Hoorn)'),('hoorn (terschelling)','Hoorn (Terschelling)'),('hoorn',null),('hoornaar','Hoornaar'),('hoornsterzwaag','Hoornsterzwaag'),
+      ('horn','Horn'),('hornhuizen','Hornhuizen'),('horssen','Horssen'),('horst','Horst'),('houten','Houten'),('houtigehage','Houtigehage'),
+      ('houwerzijl','Houwerzijl'),('huijbergen','Huijbergen'),('huis ter heide (noordenveld)','Huis ter Heide (Noordenveld)'),('huis ter heide (zeist)','Huis ter Heide (Zeist)'),('huis ter heide',null),('huisduinen','Huisduinen'),
+      ('huisseling','Huisseling'),('huissen','Huissen'),('huizen','Huizen'),('huizinge','Huizinge'),('hulsberg','Hulsberg'),('hulsel','Hulsel'),
+      ('hulshorst','Hulshorst'),('hulst','Hulst'),('hulten','Hulten'),('hummelo','Hummelo'),('hunsel','Hunsel'),('hurdegaryp','Hurdegaryp'),
+      ('hurwenen','Hurwenen'),('húns','Húns'),('idaerd','Idaerd'),('idsegahuizum','Idsegahuizum'),('idskenhuizen','Idskenhuizen'),('idzega','Idzega'),
+      ('ie','Ie'),('iens','Iens'),('ijhorst','IJhorst'),('ijlst','IJlst'),('ijmuiden','IJmuiden'),('ijsselham','IJsselham'),
+      ('ijsselmuiden','IJsselmuiden'),('ijsselstein','IJsselstein'),('ijzendijke','IJzendijke'),('ijzendoorn','IJzendoorn'),('ilpendam','Ilpendam'),('indijk','Indijk'),
+      ('ingber','Ingber'),('ingelum','Ingelum'),('ingen','Ingen'),('ingwierrum','Ingwierrum'),('it heidenskip','It Heidenskip'),('itens','Itens'),
+      ('ittervoort','Ittervoort'),('jaarsveld','Jaarsveld'),('jabeek','Jabeek'),('jannum','Jannum'),('jellum','Jellum'),('jelsum','Jelsum'),
+      ('jirnsum','Jirnsum'),('jislum','Jislum'),('jisp','Jisp'),('jistrum','Jistrum'),('jonkerslân','Jonkerslân'),('jonkersvaart','Jonkersvaart'),
+      ('joppe','Joppe'),('jorwert','Jorwert'),('joure','Joure'),('jouswier','Jouswier'),('jubbega','Jubbega'),('julianadorp','Julianadorp'),
+      ('jutrijp','Jutrijp'),('kaag','Kaag'),('kaard','Kaard'),('kaatsheuvel','Kaatsheuvel'),('kalenberg','Kalenberg'),('kallenkote','Kallenkote'),
+      ('kamerik','Kamerik'),('kampen','Kampen'),('kamperland','Kamperland'),('kamperveen','Kamperveen'),('kantens','Kantens'),('kapel avezaath','Kapel Avezaath'),
+      ('kapel-avezaath','Kapel-Avezaath'),('kapelle','Kapelle'),('kapellebrug','Kapellebrug'),('katlijk','Katlijk'),('kats','Kats'),('kattendijke','Kattendijke'),
+      ('katwijk nb','Katwijk NB'),('katwijk','Katwijk'),('katwoude','Katwoude'),('kedichem','Kedichem'),('keent','Keent'),('keijenborg','Keijenborg'),
+      ('kekerdom','Kekerdom'),('kelpen-oler','Kelpen-Oler'),('kerk avezaath','Kerk Avezaath'),('kerk-avezaath','Kerk-Avezaath'),('kerkdriel','Kerkdriel'),('kerkenveld','Kerkenveld'),
+      ('kerkrade','Kerkrade'),('kerkwerve','Kerkwerve'),('kerkwijk','Kerkwijk'),('kessel','Kessel'),('kesteren','Kesteren'),('kiel-windeweer','Kiel-Windeweer'),
+      ('kilder','Kilder'),('kimswerd','Kimswerd'),('kinderdijk','Kinderdijk'),('kinnum','Kinnum'),('klaaswaal','Klaaswaal'),('klarenbeek (apeldoorn)','Klarenbeek (Apeldoorn)'),
+      ('klarenbeek (voorst)','Klarenbeek (Voorst)'),('klarenbeek',null),('klazienaveen','Klazienaveen'),('klazienaveen-noord','Klazienaveen-Noord'),('klein zundert','Klein Zundert'),('klijndijk','Klijndijk'),
+      ('klimmen','Klimmen'),('kloetinge (goes)','Kloetinge (Goes)'),('kloetinge (kapelle)','Kloetinge (Kapelle)'),('kloetinge',null),('klooster lidlum','Klooster Lidlum'),('kloosterburen','Kloosterburen'),
+      ('kloosterhaar (hardenberg)','Kloosterhaar (Hardenberg)'),('kloosterhaar (twenterand)','Kloosterhaar (Twenterand)'),('kloosterhaar',null),('kloosterzande','Kloosterzande'),('klundert','Klundert'),('knegsel','Knegsel'),
+      ('koarnjum','Koarnjum'),('kockengen','Kockengen'),('koedijk (alkmaar)','Koedijk (Alkmaar)'),('koedijk (dijk en waard)','Koedijk (Dijk en Waard)'),('koedijk',null),('koekange','Koekange'),
+      ('koewacht','Koewacht'),('kolderwolde','Kolderwolde'),('kolham','Kolham'),('kolhorn','Kolhorn'),('kollum','Kollum'),('kollumerpomp','Kollumerpomp'),
+      ('kollumersweach','Kollumersweach'),('kommerzijl','Kommerzijl'),('koningsbosch','Koningsbosch'),('koningslust','Koningslust'),('koog aan de zaan','Koog aan de Zaan'),('kootstertille','Kootstertille'),
+      ('kootwijk','Kootwijk'),('kootwijkerbroek','Kootwijkerbroek'),('kornhorn','Kornhorn'),('kornwerderzand','Kornwerderzand'),('kortehemmen','Kortehemmen'),('kortenhoef','Kortenhoef'),
+      ('kortgene','Kortgene'),('koudekerk aan den rijn','Koudekerk aan den Rijn'),('koudekerke','Koudekerke'),('koudum','Koudum'),('koufurderrige','Koufurderrige'),('krabbendijke','Krabbendijke'),
+      ('kraggenburg','Kraggenburg'),('kreileroord','Kreileroord'),('krewerd','Krewerd'),('krimpen aan de lek','Krimpen aan de Lek'),('krimpen aan den ijssel','Krimpen aan den IJssel'),('kring van dorth','Kring van Dorth'),
+      ('krommenie','Krommenie'),('kronenberg','Kronenberg'),('kropswolde','Kropswolde'),('kruiningen','Kruiningen'),('kruisland','Kruisland'),('kudelstaart','Kudelstaart'),
+      ('kuinre','Kuinre'),('kuitaart','Kuitaart'),('kwadendamme','Kwadendamme'),('kwadijk','Kwadijk'),('kwintsheul','Kwintsheul'),('kûbaard','Kûbaard'),
+      ('laag zuthem','Laag Zuthem'),('laag-keppel','Laag-Keppel'),('laag-soeren','Laag-Soeren'),('lage mierde','Lage Mierde'),('lage vuursche','Lage Vuursche'),('lage zwaluwe','Lage Zwaluwe'),
+      ('lageland gn','Lageland GN'),('lageland','Lageland'),('lambertschaag','Lambertschaag'),('lamswaarde','Lamswaarde'),('landerum','Landerum'),('landgraaf','Landgraaf'),
+      ('landhorst','Landhorst'),('landsmeer','Landsmeer'),('langbroek','Langbroek'),('langedijke','Langedijke'),('langelille','Langelille'),('langelo','Langelo'),
+      ('langenboom','Langenboom'),('langerak','Langerak'),('langeveen','Langeveen'),('langeweg','Langeweg'),('langezwaag','Langezwaag'),('langweer','Langweer'),
+      ('laren (laren (nh.))','Laren (Laren (NH.))'),('laren (lochem)','Laren (Lochem)'),('laren',null),('lathum','Lathum'),('lattrop-breklenkamp','Lattrop-Breklenkamp'),('lauwersoog','Lauwersoog'),
+      ('lauwerzijl','Lauwerzijl'),('ledeacker','Ledeacker'),('leek','Leek'),('leende','Leende'),('leens','Leens'),('leerbroek','Leerbroek'),
+      ('leerdam','Leerdam'),('leermens','Leermens'),('leersum','Leersum'),('leeuwarden','Leeuwarden'),('legemeer','Legemeer'),('leiden','Leiden'),
+      ('leiderdorp','Leiderdorp'),('leidschendam','Leidschendam'),('leimuiden','Leimuiden'),('leimuiderbrug','Leimuiderbrug'),('lekkerkerk','Lekkerkerk'),('lekkum','Lekkum'),
+      ('lellens','Lellens'),('lelystad','Lelystad'),('lemele','Lemele'),('lemelerveld','Lemelerveld'),('lemiers','Lemiers'),('lemmer','Lemmer'),
+      ('lengel','Lengel'),('lent','Lent'),('leons','Leons'),('lepelstraat','Lepelstraat'),('lettelbert','Lettelbert'),('lettele','Lettele'),
+      ('leunen','Leunen'),('leur','Leur'),('leusden','Leusden'),('leuth','Leuth'),('leutingewolde','Leutingewolde'),('leuvenheim','Leuvenheim'),
+      ('leveroy','Leveroy'),('lewedorp','Lewedorp'),('lexmond','Lexmond'),('lichtaard','Lichtaard'),('lichtenvoorde','Lichtenvoorde'),('liempde','Liempde'),
+      ('lienden','Lienden'),('lierderholthuis','Lierderholthuis'),('lieren','Lieren'),('lierop','Lierop'),('lies','Lies'),('lieshout','Lieshout'),
+      ('liessel','Liessel'),('lievelde','Lievelde'),('lieveren','Lieveren'),('lijnden','Lijnden'),('limbricht','Limbricht'),('limmen','Limmen'),
+      ('linde','Linde'),('linden','Linden'),('linne','Linne'),('linschoten','Linschoten'),('lippenhuizen','Lippenhuizen'),('lisse','Lisse'),
+      ('lisserbroek','Lisserbroek'),('lith','Lith'),('lithoijen','Lithoijen'),('ljussens','Ljussens'),('lobith','Lobith'),('lochem','Lochem'),
+      ('loenen aan de vecht','Loenen aan de Vecht'),('loenen','Loenen'),('loenersloot','Loenersloot'),('loerbeek','Loerbeek'),('lollum','Lollum'),('lomm','Lomm'),
+      ('longerhouw','Longerhouw'),('loo gld (duiven)','Loo Gld (Duiven)'),('loo gld (lingewaard)','Loo Gld (Lingewaard)'),('loo gld',null),('loon op zand','Loon op Zand'),('loon','Loon'),
+      ('loosbroek','Loosbroek'),('loosdrecht','Loosdrecht'),('loozen','Loozen'),('lopik','Lopik'),('lopikerkapel','Lopikerkapel'),('loppersum','Loppersum'),
+      ('losdorp','Losdorp'),('losser','Losser'),('lottum','Lottum'),('loënga','Loënga'),('lucaswolde','Lucaswolde'),('luddeweer','Luddeweer'),
+      ('luinjeberd','Luinjeberd'),('lunteren','Lunteren'),('lutjebroek','Lutjebroek'),('lutjegast','Lutjegast'),('lutjewinkel','Lutjewinkel'),('luttelgeest','Luttelgeest'),
+      ('lutten','Lutten'),('luttenberg','Luttenberg'),('luxwoude','Luxwoude'),('luyksgestel','Luyksgestel'),('lytsewierrum','Lytsewierrum'),('maarheeze','Maarheeze'),
+      ('maarn','Maarn'),('maarsbergen','Maarsbergen'),('maarssen','Maarssen'),('maartensdijk','Maartensdijk'),('maasbommel','Maasbommel'),('maasbracht','Maasbracht'),
+      ('maasbree','Maasbree'),('maasdam','Maasdam'),('maasdijk','Maasdijk'),('maashees','Maashees'),('maasland','Maasland'),('maassluis','Maassluis'),
+      ('maastricht','Maastricht'),('maastricht-airport','Maastricht-Airport'),('maasvlakte rotterdam','Maasvlakte Rotterdam'),('macharen','Macharen'),('made','Made'),('makkinga','Makkinga'),
+      ('makkum','Makkum'),('malden','Malden'),('mander','Mander'),('manderveen','Manderveen'),('mantgum','Mantgum'),('mantinge','Mantinge'),
+      ('maren-kessel','Maren-Kessel'),('margraten','Margraten'),('maria hoop','Maria Hoop'),('mariahout','Mariahout'),('mariaparochie','Mariaparochie'),('marijenkampen','Marijenkampen'),
+      ('mariënberg','Mariënberg'),('mariënheem','Mariënheem'),('mariënvelde','Mariënvelde'),('markelo','Markelo'),('marken','Marken'),('markenbinnen','Markenbinnen'),
+      ('marknesse','Marknesse'),('marle','Marle'),('marrum','Marrum'),('marsum','Marsum'),('marum','Marum'),('marwijksoord','Marwijksoord'),
+      ('mastenbroek (kampen)','Mastenbroek (Kampen)'),('mastenbroek (zwartewaterland)','Mastenbroek (Zwartewaterland)'),('mastenbroek',null),('matsloot','Matsloot'),('maurik','Maurik'),('mechelen','Mechelen'),
+      ('medemblik','Medemblik'),('meeden','Meeden'),('meedhuizen','Meedhuizen'),('meerkerk','Meerkerk'),('meerlo','Meerlo'),('meerssen','Meerssen'),
+      ('meerstad','Meerstad'),('meeuwen','Meeuwen'),('megchelen','Megchelen'),('megen','Megen'),('meijel','Meijel'),('melderslo','Melderslo'),
+      ('melick','Melick'),('meliskerke','Meliskerke'),('melissant','Melissant'),('menaam','Menaam'),('mensingeweer','Mensingeweer'),('meppel','Meppel'),
+      ('meppen','Meppen'),('merkelbeek','Merkelbeek'),('merselo','Merselo'),('meteren','Meteren'),('meterik','Meterik'),('mheer','Mheer'),
+      ('middelaar','Middelaar'),('middelburg','Middelburg'),('middelharnis','Middelharnis'),('middelie','Middelie'),('middelstum','Middelstum'),('middenbeemster','Middenbeemster'),
+      ('middenmeer','Middenmeer'),('midlaren','Midlaren'),('midlum','Midlum'),('midsland','Midsland'),('midwolda','Midwolda'),('midwolde','Midwolde'),
+      ('midwoud','Midwoud'),('miedum','Miedum'),('mierlo','Mierlo'),('mijdrecht','Mijdrecht'),('mijnsheerenland','Mijnsheerenland'),('mildam','Mildam'),
+      ('milheeze','Milheeze'),('mill','Mill'),('millingen aan de rijn','Millingen aan de Rijn'),('milsbeek','Milsbeek'),('minnertsga','Minnertsga'),('mirns','Mirns'),
+      ('mitselwier','Mitselwier'),('moarre','Moarre'),('moddergat','Moddergat'),('moerdijk','Moerdijk'),('moergestel','Moergestel'),('moerkapelle','Moerkapelle'),
+      ('moerstraten','Moerstraten'),('molenaarsgraaf','Molenaarsgraaf'),('molenhoek','Molenhoek'),('molenschot','Molenschot'),('molkwerum','Molkwerum'),('monnickendam','Monnickendam'),
+      ('monster','Monster'),('montfoort','Montfoort'),('montfort','Montfort'),('mook','Mook'),('mookhoek','Mookhoek'),('moordrecht','Moordrecht'),
+      ('moorveld','Moorveld'),('muiden','Muiden'),('muiderberg','Muiderberg'),('munnekeburen','Munnekeburen'),('munnekezijl','Munnekezijl'),('munstergeleen','Munstergeleen'),
+      ('muntendam','Muntendam'),('mussel','Mussel'),('musselkanaal','Musselkanaal'),('mûnein','Mûnein'),('naaldwijk','Naaldwijk'),('naarden','Naarden'),
+      ('nagele','Nagele'),('nederasselt','Nederasselt'),('nederhemert','Nederhemert'),('nederhorst den berg','Nederhorst den Berg'),('nederland','Nederland'),('nederweert','Nederweert'),
+      ('nederweert-eind','Nederweert-Eind'),('neede','Neede'),('neer','Neer'),('neerijnen','Neerijnen'),('neeritter','Neeritter'),('neerkant','Neerkant'),
+      ('neerlangel','Neerlangel'),('neerloon','Neerloon'),('nes (ameland)','Nes (Ameland)'),('nes (heerenveen)','Nes (Heerenveen)'),('nes (noardeast-fryslân)','Nes (Noardeast-Fryslân)'),('nes',null),
+      ('netersel','Netersel'),('netterden','Netterden'),('nibbixwoud','Nibbixwoud'),('niebert','Niebert'),('niehove','Niehove'),('niekerk (het hogeland)','Niekerk (Het Hogeland)'),
+      ('niekerk (westerkwartier)','Niekerk (Westerkwartier)'),('niekerk',null),('nietap','Nietap'),('nieuw annerveen','Nieuw Annerveen'),('nieuw beerta','Nieuw Beerta'),('nieuw heeten','Nieuw Heeten'),
+      ('nieuw namen','Nieuw Namen'),('nieuw scheemda','Nieuw Scheemda'),('nieuw- en sint joosland','Nieuw- en Sint Joosland'),('nieuw-amsterdam','Nieuw-Amsterdam'),('nieuw-balinge','Nieuw-Balinge'),('nieuw-beijerland','Nieuw-Beijerland'),
+      ('nieuw-buinen','Nieuw-Buinen'),('nieuw-dordrecht','Nieuw-Dordrecht'),('nieuw-lekkerland','Nieuw-Lekkerland'),('nieuw-roden','Nieuw-Roden'),('nieuw-schoonebeek','Nieuw-Schoonebeek'),('nieuw-vennep','Nieuw-Vennep'),
+      ('nieuw-vossemeer','Nieuw-Vossemeer'),('nieuw-weerdinge','Nieuw-Weerdinge'),('nieuwaal','Nieuwaal'),('nieuwdorp','Nieuwdorp'),('nieuwe niedorp','Nieuwe Niedorp'),('nieuwe pekela','Nieuwe Pekela'),
+      ('nieuwe wetering','Nieuwe Wetering'),('nieuwe-tonge','Nieuwe-Tonge'),('nieuwebrug','Nieuwebrug'),('nieuwediep','Nieuwediep'),('nieuwegein','Nieuwegein'),('nieuwehorne','Nieuwehorne'),
+      ('nieuwendijk','Nieuwendijk'),('nieuwer ter aa','Nieuwer Ter Aa'),('nieuwerbrug aan den rijn','Nieuwerbrug aan den Rijn'),('nieuwerkerk aan den ijssel','Nieuwerkerk aan den IJssel'),('nieuwerkerk','Nieuwerkerk'),('nieuweroord (hoogeveen)','Nieuweroord (Hoogeveen)'),
+      ('nieuweroord (midden-drenthe)','Nieuweroord (Midden-Drenthe)'),('nieuweroord',null),('nieuwersluis','Nieuwersluis'),('nieuweschoot','Nieuweschoot'),('nieuwkoop','Nieuwkoop'),('nieuwkuijk','Nieuwkuijk'),
+      ('nieuwland','Nieuwland'),('nieuwlande coevorden','Nieuwlande Coevorden'),('nieuwlande','Nieuwlande'),('nieuwleusen','Nieuwleusen'),('nieuwolda','Nieuwolda'),('nieuwpoort','Nieuwpoort'),
+      ('nieuwstadt','Nieuwstadt'),('nieuwveen','Nieuwveen'),('nieuwvliet','Nieuwvliet'),('niezijl','Niezijl'),('niftrik','Niftrik'),('nigtevecht','Nigtevecht'),
+      ('nij altoenae','Nij Altoenae'),('nij beets','Nij Beets'),('nijbroek','Nijbroek'),('nijeberkoop','Nijeberkoop'),('nijega','Nijega'),('nijehaske','Nijehaske'),
+      ('nijeholtpade','Nijeholtpade'),('nijeholtwolde','Nijeholtwolde'),('nijelamer','Nijelamer'),('nijemirdum','Nijemirdum'),('nijensleek','Nijensleek'),('nijetrijne','Nijetrijne'),
+      ('nijeveen','Nijeveen'),('nijewier','Nijewier'),('nijhuizum','Nijhuizum'),('nijkerk','Nijkerk'),('nijkerkerveen','Nijkerkerveen'),('nijland','Nijland'),
+      ('nijlande','Nijlande'),('nijmegen','Nijmegen'),('nijverdal','Nijverdal'),('nispen','Nispen'),('nisse','Nisse'),('nistelrode','Nistelrode'),
+      ('noardburgum','Noardburgum'),('nooitgedacht','Nooitgedacht'),('noorbeek','Noorbeek'),('noord-scharwoude','Noord-Scharwoude'),('noord-sleen','Noord-Sleen'),('noordbeemster','Noordbeemster'),
+      ('noordbroek','Noordbroek'),('noordeinde gld','Noordeinde Gld'),('noordeinde','Noordeinde'),('noordeloos','Noordeloos'),('noorden','Noorden'),('noordgouwe','Noordgouwe'),
+      ('noordhoek','Noordhoek'),('noordhorn','Noordhorn'),('noordlaren','Noordlaren'),('noordscheschut','Noordscheschut'),('noordwelle','Noordwelle'),('noordwijk (noordwijk)','Noordwijk (Noordwijk)'),
+      ('noordwijk (westerkwartier)','Noordwijk (Westerkwartier)'),('noordwijk',null),('noordwijkerhout','Noordwijkerhout'),('noordwolde (het hogeland)','Noordwolde (Het Hogeland)'),('noordwolde (weststellingwerf)','Noordwolde (Weststellingwerf)'),('noordwolde',null),
+      ('nootdorp','Nootdorp'),('norg','Norg'),('notter','Notter'),('nuenen','Nuenen'),('nuis','Nuis'),('nuland','Nuland'),
+      ('numansdorp','Numansdorp'),('nunhem','Nunhem'),('nunspeet','Nunspeet'),('nuth','Nuth'),('nutter','Nutter'),('obbicht','Obbicht'),
+      ('obdam','Obdam'),('ochten','Ochten'),('odijk','Odijk'),('odiliapeel','Odiliapeel'),('odoorn','Odoorn'),('odoornerveen','Odoornerveen'),
+      ('oeffelt','Oeffelt'),('oegstgeest','Oegstgeest'),('oene','Oene'),('oentsjerk','Oentsjerk'),('offingawier','Offingawier'),('ohé en laak','Ohé en Laak'),
+      ('oijen','Oijen'),('oirlo','Oirlo'),('oirsbeek','Oirsbeek'),('oirschot','Oirschot'),('oisterwijk','Oisterwijk'),('okkenbroek','Okkenbroek'),
+      ('olburgen','Olburgen'),('oldeberkoop','Oldeberkoop'),('oldebroek','Oldebroek'),('oldeholtpade','Oldeholtpade'),('oldeholtwolde','Oldeholtwolde'),('oldehove','Oldehove'),
+      ('oldekerk','Oldekerk'),('oldelamer','Oldelamer'),('oldemarkt','Oldemarkt'),('oldenzaal','Oldenzaal'),('oldenzijl','Oldenzijl'),('oldeouwer','Oldeouwer'),
+      ('oldetrijne','Oldetrijne'),('olst','Olst'),('olterterp','Olterterp'),('ommel','Ommel'),('ommen','Ommen'),('ommeren','Ommeren'),
+      ('onderdendam','Onderdendam'),('onna','Onna'),('onnen','Onnen'),('onstwedde','Onstwedde'),('ooij','Ooij'),('ooltgensplaat','Ooltgensplaat'),
+      ('oost west en middelbeers','Oost West en Middelbeers'),('oost-graftdijk','Oost-Graftdijk'),('oost-souburg','Oost-Souburg'),('oostburg','Oostburg'),('oostdijk','Oostdijk'),('oosteind','Oosteind'),
+      ('oosterbeek','Oosterbeek'),('oosterbierum','Oosterbierum'),('oosterblokker','Oosterblokker'),('oosterend (terschelling)','Oosterend (Terschelling)'),('oosterend (texel)','Oosterend (Texel)'),('oosterend',null),
+      ('oosterhesselen','Oosterhesselen'),('oosterhout (oosterhout)','Oosterhout (Oosterhout)'),('oosterhout (overbetuwe)','Oosterhout (Overbetuwe)'),('oosterhout',null),('oosterland','Oosterland'),('oosterleek','Oosterleek'),
+      ('oosternieland','Oosternieland'),('oosterstreek','Oosterstreek'),('oosterwijk','Oosterwijk'),('oosterwijtwerd','Oosterwijtwerd'),('oosterwolde gld','Oosterwolde Gld'),('oosterwolde','Oosterwolde'),
+      ('oosterzee','Oosterzee'),('oosthem','Oosthem'),('oosthuizen','Oosthuizen'),('oostkapelle','Oostkapelle'),('oostknollendam','Oostknollendam'),('oostrum','Oostrum'),
+      ('oostvoorne','Oostvoorne'),('oostwold (oldambt)','Oostwold (Oldambt)'),('oostwold (westerkwartier)','Oostwold (Westerkwartier)'),('oostwold',null),('oostwoud','Oostwoud'),('oostzaan','Oostzaan'),
+      ('ootmarsum','Ootmarsum'),('opeinde','Opeinde'),('opende','Opende'),('ophemert','Ophemert'),('opheusden','Opheusden'),('opijnen','Opijnen'),
+      ('oploo','Oploo'),('opmeer','Opmeer'),('oppenhuizen','Oppenhuizen'),('opperdoes','Opperdoes'),('oranje','Oranje'),('oranjewoud','Oranjewoud'),
+      ('orvelte','Orvelte'),('ospel','Ospel'),('oss','Oss'),('ossendrecht','Ossendrecht'),('ossenisse','Ossenisse'),('ossenwaard','Ossenwaard'),
+      ('ossenzijl','Ossenzijl'),('oterleek','Oterleek'),('otterlo','Otterlo'),('ottersum','Ottersum'),('ottoland','Ottoland'),('oud ade','Oud Ade'),
+      ('oud annerveen','Oud Annerveen'),('oud gastel','Oud Gastel'),('oud ootmarsum','Oud Ootmarsum'),('oud zuilen','Oud Zuilen'),('oud-alblas','Oud-Alblas'),('oud-beijerland','Oud-Beijerland'),
+      ('oud-vossemeer','Oud-Vossemeer'),('ouddorp','Ouddorp'),('oude meer','Oude Meer'),('oude niedorp','Oude Niedorp'),('oude pekela','Oude Pekela'),('oude wetering','Oude Wetering'),
+      ('oude willem','Oude Willem'),('oude-tonge','Oude-Tonge'),('oudebildtzijl','Oudebildtzijl'),('oudega (de fryske marren)','Oudega (De Fryske Marren)'),('oudega (smallingerland)','Oudega (Smallingerland)'),('oudega (súdwest-fryslân)','Oudega (Súdwest-Fryslân)'),
+      ('oudega',null),('oudehaske','Oudehaske'),('oudehorne','Oudehorne'),('oudelande','Oudelande'),('oudemirdum','Oudemirdum'),('oudemolen (moerdijk)','Oudemolen (Moerdijk)'),
+      ('oudemolen (tynaarlo)','Oudemolen (Tynaarlo)'),('oudemolen',null),('oudenbosch','Oudenbosch'),('oudendijk','Oudendijk'),('oudenhoorn','Oudenhoorn'),('ouderkerk aan de amstel','Ouderkerk aan de Amstel'),
+      ('ouderkerk aan den ijssel','Ouderkerk aan den IJssel'),('oudeschans','Oudeschans'),('oudeschild','Oudeschild'),('oudeschip','Oudeschip'),('oudeschoot','Oudeschoot'),('oudesluis','Oudesluis'),
+      ('oudewater','Oudewater'),('oudezijl','Oudezijl'),('oudheusden','Oudheusden'),('oudkarspel (dijk en waard)','Oudkarspel (Dijk en Waard)'),('oudkarspel (schagen)','Oudkarspel (Schagen)'),('oudkarspel',null),
+      ('oudorp','Oudorp'),('ouwerkerk','Ouwerkerk'),('ouwster-nijega','Ouwster-Nijega'),('ouwsterhaule','Ouwsterhaule'),('overasselt','Overasselt'),('overberg','Overberg'),
+      ('overdinkel','Overdinkel'),('overlangel','Overlangel'),('overloon','Overloon'),('overschild','Overschild'),('overslag','Overslag'),('overveen','Overveen'),
+      ('ovezande','Ovezande'),('paasloo','Paasloo'),('pannerden','Pannerden'),('panningen','Panningen'),('papekop','Papekop'),('papendrecht','Papendrecht'),
+      ('papenhoven','Papenhoven'),('papenvoort','Papenvoort'),('parrega','Parrega'),('paterswolde','Paterswolde'),('peazens','Peazens'),('peest','Peest'),
+      ('peins','Peins'),('peize','Peize'),('peperga','Peperga'),('pernis rotterdam','Pernis Rotterdam'),('persingen','Persingen'),('pesse (hoogeveen)','Pesse (Hoogeveen)'),
+      ('pesse (westerveld)','Pesse (Westerveld)'),('pesse',null),('petten','Petten'),('philippine','Philippine'),('piaam','Piaam'),('piershil','Piershil'),
+      ('pieterburen','Pieterburen'),('pietersbierum','Pietersbierum'),('pieterzijl','Pieterzijl'),('pijnacker','Pijnacker'),('pingjum','Pingjum'),('plasmolen','Plasmolen'),
+      ('poederoijen','Poederoijen'),('poeldijk','Poeldijk'),('polsbroek','Polsbroek'),('poortugaal','Poortugaal'),('poortvliet','Poortvliet'),('poppenwier','Poppenwier'),
+      ('posterholt','Posterholt'),('prinsenbeek','Prinsenbeek'),('puiflijk','Puiflijk'),('punthorst','Punthorst'),('purmer (edam-volendam)','Purmer (Edam-Volendam)'),('purmer (waterland)','Purmer (Waterland)'),
+      ('purmer',null),('purmerend','Purmerend'),('purmerland','Purmerland'),('puth','Puth'),('putte','Putte'),('putten','Putten'),
+      ('puttershoek','Puttershoek'),('raalte','Raalte'),('raamsdonk','Raamsdonk'),('raamsdonksveer','Raamsdonksveer'),('raard','Raard'),('radewijk','Radewijk'),
+      ('radio kootwijk','Radio Kootwijk'),('raerd','Raerd'),('randwijk','Randwijk'),('ransdaal','Ransdaal'),('rasquert','Rasquert'),('ravenstein','Ravenstein'),
+      ('ravenswaaij','Ravenswaaij'),('ravenswoud','Ravenswoud'),('readtsjerk','Readtsjerk'),('reahûs','Reahûs'),('reduzum','Reduzum'),('reek','Reek'),
+      ('reeuwijk','Reeuwijk'),('reeve','Reeve'),('reijmerstok','Reijmerstok'),('reitsum','Reitsum'),('rekken','Rekken'),('renesse','Renesse'),
+      ('renkum','Renkum'),('renswoude','Renswoude'),('ressen','Ressen'),('retranchement','Retranchement'),('reusel','Reusel'),('reutum','Reutum'),
+      ('reuver','Reuver'),('rha','Rha'),('rheden','Rheden'),('rhee','Rhee'),('rheeze','Rheeze'),('rheezerveen','Rheezerveen'),
+      ('rhenen','Rhenen'),('rhenoy','Rhenoy'),('rhoon','Rhoon'),('ridderkerk','Ridderkerk'),('ried','Ried'),('riel','Riel'),
+      ('rien','Rien'),('riethoven','Riethoven'),('rietmolen','Rietmolen'),('rijen','Rijen'),('rijkevoort','Rijkevoort'),('rijkevoort-de walsert','Rijkevoort-De Walsert'),
+      ('rijnsaterwoude','Rijnsaterwoude'),('rijnsburg','Rijnsburg'),('rijpwetering','Rijpwetering'),('rijs','Rijs'),('rijsbergen','Rijsbergen'),('rijsenhout','Rijsenhout'),
+      ('rijssen','Rijssen'),('rijswijk (gld)','Rijswijk (GLD)'),('rijswijk (nb)','Rijswijk (NB)'),('rijswijk','Rijswijk'),('rilland','Rilland'),('rinsumageast','Rinsumageast'),
+      ('ritthem','Ritthem'),('rockanje','Rockanje'),('roden','Roden'),('roderesch','Roderesch'),('roderwolde','Roderwolde'),('roelofarendsveen','Roelofarendsveen'),
+      ('roermond','Roermond'),('rogat','Rogat'),('roggel','Roggel'),('rohel','Rohel'),('rolde','Rolde'),('roodeschool','Roodeschool'),
+      ('roosendaal','Roosendaal'),('roosteren','Roosteren'),('rosmalen','Rosmalen'),('rossum (dinkelland)','Rossum (Dinkelland)'),('rossum (maasdriel)','Rossum (Maasdriel)'),('rossum',null),
+      ('roswinkel','Roswinkel'),('rotstergaast','Rotstergaast'),('rotsterhaule','Rotsterhaule'),('rotterdam','Rotterdam'),('rotterdam-albrandswaard','Rotterdam-Albrandswaard'),('rottevalle','Rottevalle'),
+      ('rottum (de fryske marren)','Rottum (De Fryske Marren)'),('rottum (het hogeland)','Rottum (Het Hogeland)'),('rottum',null),('rouveen','Rouveen'),('rozenburg (haarlemmermeer)','Rozenburg (Haarlemmermeer)'),('rozenburg (rotterdam)','Rozenburg (Rotterdam)'),
+      ('rozenburg',null),('rozendaal','Rozendaal'),('rucphen','Rucphen'),('ruigahuizen','Ruigahuizen'),('ruinen (de wolden)','Ruinen (De Wolden)'),('ruinen (westerveld)','Ruinen (Westerveld)'),
+      ('ruinen',null),('ruinerwold','Ruinerwold'),('rumpt','Rumpt'),('rutten','Rutten'),('ruurlo','Ruurlo'),('ryptsjerk','Ryptsjerk'),
+      ('saaksum','Saaksum'),('saasveld','Saasveld'),('saaxumhuizen','Saaxumhuizen'),('sambeek','Sambeek'),('sandfirden','Sandfirden'),('santpoort-noord','Santpoort-Noord'),
+      ('santpoort-zuid','Santpoort-Zuid'),('sappemeer','Sappemeer'),('sas van gent','Sas van Gent'),('sassenheim','Sassenheim'),('sauwerd','Sauwerd'),('schagen','Schagen'),
+      ('schagerbrug','Schagerbrug'),('schaijk','Schaijk'),('schalkhaar','Schalkhaar'),('schalkwijk','Schalkwijk'),('schalsum','Schalsum'),('schardam','Schardam'),
+      ('scharendijke','Scharendijke'),('scharmer','Scharmer'),('scharnegoutum','Scharnegoutum'),('scharsterbrug','Scharsterbrug'),('scharwoude','Scharwoude'),('scheemda','Scheemda'),
+      ('scheerwolde','Scheerwolde'),('schellinkhout','Schellinkhout'),('schelluinen','Schelluinen'),('schermerhorn','Schermerhorn'),('scherpenisse','Scherpenisse'),('scherpenzeel (scherpenzeel)','Scherpenzeel (Scherpenzeel)'),
+      ('scherpenzeel (weststellingwerf)','Scherpenzeel (Weststellingwerf)'),('scherpenzeel',null),('schettens','Schettens'),('scheulder','Scheulder'),('scheveningen','Den Haag'),('schiedam','Schiedam'),
+      ('schiermonnikoog','Schiermonnikoog'),('schijf','Schijf'),('schijndel','Schijndel'),('schildwolde','Schildwolde'),('schimmert','Schimmert'),('schin op geul','Schin op Geul'),
+      ('schinnen','Schinnen'),('schinveld','Schinveld'),('schipborg','Schipborg'),('schiphol','Schiphol'),('schiphol-rijk','Schiphol-Rijk'),('schipluiden','Schipluiden'),
+      ('schokland','Schokland'),('schoondijke','Schoondijke'),('schoonebeek','Schoonebeek'),('schoonhoven','Schoonhoven'),('schoonloo','Schoonloo'),('schoonoord','Schoonoord'),
+      ('schoonrewoerd','Schoonrewoerd'),('schoorl','Schoorl'),('schore','Schore'),('schouwerzijl','Schouwerzijl'),('schraard','Schraard'),('schuinesloot','Schuinesloot'),
+      ('sebaldeburen','Sebaldeburen'),('sellingen','Sellingen'),('serooskerke (schouwen-duiveland)','Serooskerke (Schouwen-Duiveland)'),('serooskerke (veere)','Serooskerke (Veere)'),('serooskerke',null),('sevenum','Sevenum'),
+      ('sexbierum','Sexbierum'),('sibculo (hardenberg)','Sibculo (Hardenberg)'),('sibculo (twenterand)','Sibculo (Twenterand)'),('sibculo',null),('sibrandabuorren','Sibrandabuorren'),('sibrandahûs','Sibrandahûs'),
+      ('siddeburen','Siddeburen'),('siebengewald','Siebengewald'),('siegerswoude','Siegerswoude'),('sijbekarspel','Sijbekarspel'),('silvolde','Silvolde'),('simonshaven','Simonshaven'),
+      ('simpelveld','Simpelveld'),('sinderen','Sinderen'),('sint agatha','Sint Agatha'),('sint annen','Sint Annen'),('sint anthonis','Sint Anthonis'),('sint geertruid','Sint Geertruid'),
+      ('sint hubert','Sint Hubert'),('sint jansklooster','Sint Jansklooster'),('sint jansteen','Sint Jansteen'),('sint joost','Sint Joost'),('sint kruis','Sint Kruis'),('sint maarten','Sint Maarten'),
+      ('sint maartensbrug','Sint Maartensbrug'),('sint maartensvlotbrug','Sint Maartensvlotbrug'),('sint nicolaasga','Sint Nicolaasga'),('sint odiliënberg','Sint Odiliënberg'),('sint pancras','Sint Pancras'),('sint philipsland','Sint Philipsland'),
+      ('sint-annaland','Sint-Annaland'),('sint-maartensdijk','Sint-Maartensdijk'),('sint-michielsgestel','Sint-Michielsgestel'),('sint-oedenrode','Sint-Oedenrode'),('sintjohannesga','Sintjohannesga'),('sirjansland','Sirjansland'),
+      ('sittard','Sittard'),('skingen','Skingen'),('slagharen','Slagharen'),('slappeterp','Slappeterp'),('sleen','Sleen'),('sleeuwijk','Sleeuwijk'),
+      ('slenaken','Slenaken'),('sliedrecht','Sliedrecht'),('slijk-ewijk','Slijk-Ewijk'),('slijkenburg','Slijkenburg'),('slochteren','Slochteren'),('slootdorp','Slootdorp'),
+      ('sloten','Sloten'),('sluis','Sluis'),('sluiskil','Sluiskil'),('smakt','Smakt'),('smalle ee','Smalle Ee'),('smallebrugge','Smallebrugge'),
+      ('smilde','Smilde'),('snakkerburen','Snakkerburen'),('sneek','Sneek'),('snelrewaard','Snelrewaard'),('snikzwaag','Snikzwaag'),('soerendonk','Soerendonk'),
+      ('soest','Soest'),('soesterberg','Soesterberg'),('someren','Someren'),('sommelsdijk','Sommelsdijk'),('son en breugel','Son en Breugel'),('sondel','Sondel'),
+      ('sonnega','Sonnega'),('spaarndam gem. haarlem','Spaarndam gem. Haarlem'),('spaarndam','Spaarndam'),('spaarnwoude','Velsen-Zuid'),('spanbroek','Spanbroek'),('spanga','Spanga'),
+      ('spankeren','Spankeren'),('spannum','Spannum'),('spaubeek','Spaubeek'),('spier (midden-drenthe)','Spier (Midden-Drenthe)'),('spier (westerveld)','Spier (Westerveld)'),('spier',null),
+      ('spierdijk','Spierdijk'),('spijk (eemsdelta)','Spijk (Eemsdelta)'),('spijk (west betuwe)','Spijk (West Betuwe)'),('spijk (zevenaar)','Spijk (Zevenaar)'),('spijk',null),('spijkenisse','Spijkenisse'),
+      ('spijkerboor (aa en hunze)','Spijkerboor (Aa en Hunze)'),('spijkerboor (wormerland)','Spijkerboor (Wormerland)'),('spijkerboor',null),('sprang-capelle','Sprang-Capelle'),('sprundel','Sprundel'),('spui','Spui'),
+      ('st. willebrord','St. Willebrord'),('st.-annaparochie','St.-Annaparochie'),('st.-jacobiparochie','St.-Jacobiparochie'),('stad aan ''t haringvliet','Stad aan ''t Haringvliet'),('stadskanaal','Stadskanaal'),('stampersgat','Stampersgat'),
+      ('standdaarbuiten','Standdaarbuiten'),('staphorst','Staphorst'),('starnmeer','Starnmeer'),('startenhuizen (eemsdelta)','Startenhuizen (Eemsdelta)'),('startenhuizen (het hogeland)','Startenhuizen (Het Hogeland)'),('startenhuizen',null),
+      ('stavenisse','Stavenisse'),('stavoren','Stavoren'),('stedum','Stedum'),('steenbergen (noordenveld)','Steenbergen (Noordenveld)'),('steenbergen (steenbergen)','Steenbergen (Steenbergen)'),('steenbergen',null),
+      ('steendam','Steendam'),('steenderen','Steenderen'),('steenenkamer','Steenenkamer'),('steensel','Steensel'),('steenwijk','Steenwijk'),('steenwijkerwold','Steenwijkerwold'),
+      ('stegeren','Stegeren'),('steggerda','Steggerda'),('stein','Stein'),('stellendam','Stellendam'),('sterksel','Sterksel'),('stevensbeek','Stevensbeek'),
+      ('stevensweert','Stevensweert'),('steyl','Steyl'),('stieltjeskanaal','Stieltjeskanaal'),('stiens','Stiens'),('stitswerd','Stitswerd'),('stokkum','Stokkum'),
+      ('stolwijk','Stolwijk'),('stompetoren','Stompetoren'),('stoutenburg noord','Stoutenburg Noord'),('stoutenburg','Stoutenburg'),('stramproy','Stramproy'),('streefkerk','Streefkerk'),
+      ('striep','Striep'),('strijbeek','Strijbeek'),('strijen','Strijen'),('strijensas','Strijensas'),('stroe','Stroe'),('stroobos','Stroobos'),
+      ('stuifzand (hoogeveen)','Stuifzand (Hoogeveen)'),('stuifzand (midden-drenthe)','Stuifzand (Midden-Drenthe)'),('stuifzand',null),('sumar','Sumar'),('surhuisterveen','Surhuisterveen'),('surhuizum','Surhuizum'),
+      ('susteren','Susteren'),('suwâld','Suwâld'),('swalmen','Swalmen'),('sweagerbosk','Sweagerbosk'),('sweikhuizen','Sweikhuizen'),('swichum','Swichum'),
+      ('swifterbant','Swifterbant'),('swolgen','Swolgen'),('taarlo','Taarlo'),('teeffelen','Teeffelen'),('teerns','Teerns'),('tegelen','Tegelen'),
+      ('ten boer','Ten Boer'),('ten post','Ten Post'),('ter aar','Ter Aar'),('ter aard','Ter Aard'),('ter apel','Ter Apel'),('ter apelkanaal','Ter Apelkanaal'),
+      ('ter heijde','Ter Heijde'),('ter idzard','Ter Idzard'),('terband','Terband'),('terborg','Terborg'),('terheijden','Terheijden'),('terherne','Terherne'),
+      ('terhole','Terhole'),('terkaple','Terkaple'),('termunten','Termunten'),('termunterzijl','Termunterzijl'),('ternaard','Ternaard'),('terneuzen','Terneuzen'),
+      ('teroele','Teroele'),('terschuur','Terschuur'),('tersoal','Tersoal'),('terwispel','Terwispel'),('terwolde','Terwolde'),('teteringen','Teteringen'),
+      ('teuge','Teuge'),('thesinge','Thesinge'),('tholen','Tholen'),('thorn','Thorn'),('tiel','Tiel'),('tiendeveen (hoogeveen)','Tiendeveen (Hoogeveen)'),
+      ('tiendeveen (midden-drenthe)','Tiendeveen (Midden-Drenthe)'),('tiendeveen',null),('tienhoven aan de lek','Tienhoven aan de Lek'),('tienhoven','Tienhoven'),('tienray','Tienray'),('tijnje','Tijnje'),
+      ('tilburg','Tilburg'),('tilligte','Tilligte'),('tinallinge','Tinallinge'),('tinte','Tinte'),('tirns','Tirns'),('tjalhuizum','Tjalhuizum'),
+      ('tjalleberd','Tjalleberd'),('tjerkgaast','Tjerkgaast'),('tjerkwerd','Tjerkwerd'),('tjuchem','Tjuchem'),('tolbert','Tolbert'),('toldijk','Toldijk'),
+      ('tolkamer','Tolkamer'),('tollebeek','Tollebeek'),('tonden','Tonden'),('toornwerd','Toornwerd'),('tricht','Tricht'),('tripscompagnie','Tripscompagnie'),
+      ('tubbergen','Tubbergen'),('tuil','Tuil'),('tuitjenhorn','Tuitjenhorn'),('tuk','Tuk'),('tull en ''t waal','Tull en ''t Waal'),('twello','Twello'),
+      ('twijzel','Twijzel'),('twijzelerheide','Twijzelerheide'),('twisk','Twisk'),('tynaarlo','Tynaarlo'),('tytsjerk','Tytsjerk'),('tzum','Tzum'),
+      ('tzummarum','Tzummarum'),('ubbena','Ubbena'),('ubbergen','Ubbergen'),('uddel','Uddel'),('uden','Uden'),('udenhout','Udenhout'),
+      ('uffelte','Uffelte'),('ugchelen','Ugchelen'),('uitdam','Uitdam'),('uitgeest','Uitgeest'),('uithoorn','Uithoorn'),('uithuizen','Uithuizen'),
+      ('uithuizermeeden','Uithuizermeeden'),('uitwellingerga','Uitwellingerga'),('uitwijk','Uitwijk'),('ulestraten','Ulestraten'),('ulft','Ulft'),('ulicoten','Ulicoten'),
+      ('ulrum','Ulrum'),('ulvenhout ac','Ulvenhout AC'),('ulvenhout','Ulvenhout'),('ureterp','Ureterp'),('urk','Urk'),('urmond','Urmond'),
+      ('ursem (alkmaar)','Ursem (Alkmaar)'),('ursem (koggenland)','Ursem (Koggenland)'),('ursem',null),('usquert','Usquert'),('utrecht','Utrecht'),('vaals','Vaals'),
+      ('vaassen','Vaassen'),('valburg','Valburg'),('valkenburg (katwijk)','Valkenburg (Katwijk)'),('valkenburg (valkenburg aan de geul)','Valkenburg (Valkenburg aan de Geul)'),('valkenburg',null),('valkenswaard','Valkenswaard'),
+      ('valthe','Valthe'),('valthermond','Valthermond'),('varik','Varik'),('varsselder','Varsselder'),('varsseveld','Varsseveld'),('vasse','Vasse'),
+      ('veelerveen','Veelerveen'),('veen','Veen'),('veendam','Veendam'),('veenendaal','Veenendaal'),('veenhuizen','Veenhuizen'),('veeningen','Veeningen'),
+      ('veenoord','Veenoord'),('veere','Veere'),('veessen','Veessen'),('vegelinsoord','Vegelinsoord'),('veghel','Veghel'),('velddriel','Velddriel'),
+      ('velden','Velden'),('veldhoven','Veldhoven'),('velp (land van cuijk)','Velp (Land van Cuijk)'),('velp (rheden)','Velp (Rheden)'),('velp',null),('velsen-noord','Velsen-Noord'),
+      ('velsen-zuid','Velsen-Zuid'),('velserbroek','Velserbroek'),('ven-zelderheide','Ven-Zelderheide'),('venebrugge','Venebrugge'),('venhorst','Venhorst'),('venhuizen','Venhuizen'),
+      ('venlo','Venlo'),('venray','Venray'),('vessem','Vessem'),('vethuizen','Vethuizen'),('veulen','Veulen'),('vianen nb','Vianen NB'),
+      ('vianen','Vianen'),('vierakker','Vierakker'),('vierhouten','Vierhouten'),('vierhuizen','Vierhuizen'),('vierlingsbeek','Vierlingsbeek'),('vierpolders','Vierpolders'),
+      ('vijfhuizen','Vijfhuizen'),('vijlen','Vijlen'),('vilsteren','Vilsteren'),('vinkega','Vinkega'),('vinkel (''s-hertogenbosch)','Vinkel (''s-Hertogenbosch)'),('vinkel (bernheze)','Vinkel (Bernheze)'),
+      ('vinkel',null),('vinkenbuurt','Vinkenbuurt'),('vinkeveen','Vinkeveen'),('visvliet','Visvliet'),('vlaardingen','Vlaardingen'),('vlagtwedde','Vlagtwedde'),
+      ('vledder','Vledder'),('vledderveen (stadskanaal)','Vledderveen (Stadskanaal)'),('vledderveen (westerveld)','Vledderveen (Westerveld)'),('vledderveen',null),('vleuten','Vleuten'),('vlieland','Vlieland'),
+      ('vlierden','Vlierden'),('vlijmen','Vlijmen'),('vlissingen','Vlissingen'),('vlist','Vlist'),('vlodrop','Vlodrop'),('voerendaal','Voerendaal'),
+      ('vogelenzang','Vogelenzang'),('vogelwaarde','Vogelwaarde'),('volendam','Volendam'),('volkel','Volkel'),('vollenhove','Vollenhove'),('vondelingenplaat rotterdam','Vondelingenplaat Rotterdam'),
+      ('voorburg','Voorburg'),('voorhout','Voorhout'),('voorschoten','Voorschoten'),('voorst (oude ijsselstreek)','Voorst (Oude IJsselstreek)'),('voorst (voorst)','Voorst (Voorst)'),('voorst',null),
+      ('voorthuizen','Voorthuizen'),('vorchten','Vorchten'),('vorden','Vorden'),('vorstenbosch','Vorstenbosch'),('vortum-mullem','Vortum-Mullem'),('vragender','Vragender'),
+      ('vredenheim','Vredenheim'),('vredepeel','Vredepeel'),('vreeland','Vreeland'),('vries','Vries'),('vriescheloo','Vriescheloo'),('vriezenveen','Vriezenveen'),
+      ('vroomshoop','Vroomshoop'),('vrouwenakker','Vrouwenakker'),('vrouwenparochie','Vrouwenparochie'),('vrouwenpolder','Vrouwenpolder'),('vught','Vught'),('vuren','Vuren'),
+      ('waaksens','Waaksens'),('waal','Waal'),('waalre','Waalre'),('waalwijk','Waalwijk'),('waarde','Waarde'),('waardenburg','Waardenburg'),
+      ('waarder','Waarder'),('waardhuizen','Waardhuizen'),('waarland','Waarland'),('waaxens','Waaxens'),('wachtum','Wachtum'),('waddinxveen','Waddinxveen'),
+      ('wadenoijen','Wadenoijen'),('wagenberg','Wagenberg'),('wagenborgen','Wagenborgen'),('wageningen','Wageningen'),('walem','Walem'),('walsoorden','Walsoorden'),
+      ('wamel','Wamel'),('wanneperveen','Wanneperveen'),('wanroij','Wanroij'),('wanssum','Wanssum'),('wapenveld','Wapenveld'),('wapse','Wapse'),
+      ('wapserveen','Wapserveen'),('warder','Warder'),('warffum','Warffum'),('warfhuizen','Warfhuizen'),('warfstermolen','Warfstermolen'),('warmenhuizen','Warmenhuizen'),
+      ('warmond','Warmond'),('warns','Warns'),('warnsveld','Warnsveld'),('warstiens','Warstiens'),('warten','Warten'),('waskemeer','Waskemeer'),
+      ('waspik','Waspik'),('wassenaar','Wassenaar'),('wateren','Wateren'),('watergang','Watergang'),('waterhuizen','Waterhuizen'),('wateringen','Wateringen'),
+      ('waterlandkerkje','Waterlandkerkje'),('waverveen','Waverveen'),('wedde','Wedde'),('weerselo','Weerselo'),('weert','Weert'),('weesp','Weesp'),
+      ('wehe-den hoorn','Wehe-den Hoorn'),('wehl','Wehl'),('weidum','Weidum'),('weiteveen','Weiteveen'),('wekerom','Wekerom'),('well l','Well L'),
+      ('well','Well'),('wellerlooi','Wellerlooi'),('welsum','Welsum'),('wemeldinge','Wemeldinge'),('wenum wiesel','Wenum Wiesel'),('wergea','Wergea'),
+      ('werkendam','Werkendam'),('werkhoven','Werkhoven'),('wernhout','Wernhout'),('wervershoof','Wervershoof'),('wesepe','Wesepe'),('wessem','Wessem'),
+      ('west-graftdijk','West-Graftdijk'),('west-terschelling','West-Terschelling'),('westbeemster','Westbeemster'),('westbroek','Westbroek'),('westdorp','Westdorp'),('westdorpe','Westdorpe'),
+      ('westendorp','Westendorp'),('westerbeek','Westerbeek'),('westerbork','Westerbork'),('westerbroek','Westerbroek'),('westeremden','Westeremden'),('westergeast','Westergeast'),
+      ('westerhaar-vriezenveensewijk','Westerhaar-Vriezenveensewijk'),('westerhoven','Westerhoven'),('westerland','Westerland'),('westerlee','Westerlee'),('westernieland','Westernieland'),('westervelde','Westervelde'),
+      ('westervoort','Westervoort'),('westerwijtwerd','Westerwijtwerd'),('westhem','Westhem'),('westhoek','Westhoek'),('westkapelle','Westkapelle'),('westknollendam','Westknollendam'),
+      ('westmaas','Westmaas'),('westwoud','Westwoud'),('westzaan','Westzaan'),('wetering','Wetering'),('weteringbrug','Weteringbrug'),('wetsens','Wetsens'),
+      ('wetsinge','Wetsinge'),('weurt','Weurt'),('wezep','Wezep'),('wezup','Wezup'),('wezuperbrug','Wezuperbrug'),('wichmond','Wichmond'),
+      ('wier','Wier'),('wierden','Wierden'),('wieringerwaard','Wieringerwaard'),('wieringerwerf','Wieringerwerf'),('wierum','Wierum'),('wijchen','Wijchen'),
+      ('wijckel','Wijckel'),('wijdenes','Wijdenes'),('wijdewormer','Wijdewormer'),('wijhe','Wijhe'),('wijk aan zee','Wijk aan Zee'),('wijk bij duurstede','Wijk bij Duurstede'),
+      ('wijk en aalburg','Wijk en Aalburg'),('wijlre','Wijlre'),('wijnaldum','Wijnaldum'),('wijnandsrade','Wijnandsrade'),('wijnbergen','Wijnbergen'),('wijngaarden','Wijngaarden'),
+      ('wijnjewoude','Wijnjewoude'),('wijster','Wijster'),('wilbertoord','Wilbertoord'),('wildervank','Wildervank'),('wilhelminadorp','Wilhelminadorp'),('wilhelminaoord','Wilhelminaoord'),
+      ('willemsoord','Willemsoord'),('willemstad','Willemstad'),('wilnis','Wilnis'),('wilp','Wilp'),('wilsum','Wilsum'),('winde','Winde'),
+      ('windraak','Windraak'),('winkel','Winkel'),('winneweer','Winneweer'),('winschoten','Winschoten'),('winssen','Winssen'),('winsum (het hogeland)','Winsum (Het Hogeland)'),
+      ('winsum (waadhoeke)','Winsum (Waadhoeke)'),('winsum',null),('wintelre','Wintelre'),('winterswijk brinkheurne','Winterswijk Brinkheurne'),('winterswijk corle','Winterswijk Corle'),('winterswijk henxel','Winterswijk Henxel'),
+      ('winterswijk huppel','Winterswijk Huppel'),('winterswijk kotten','Winterswijk Kotten'),('winterswijk meddo','Winterswijk Meddo'),('winterswijk miste','Winterswijk Miste'),('winterswijk ratum','Winterswijk Ratum'),('winterswijk woold','Winterswijk Woold'),
+      ('winterswijk','Winterswijk'),('wirdum (eemsdelta)','Wirdum (Eemsdelta)'),('wirdum (leeuwarden)','Wirdum (Leeuwarden)'),('wirdum',null),('wissenkerke','Wissenkerke'),('witharen','Witharen'),
+      ('witmarsum','Witmarsum'),('witte paarden','Witte Paarden'),('wittelte','Wittelte'),('wittem','Wittem'),('witteveen','Witteveen'),('wiuwert','Wiuwert'),
+      ('wjelsryp','Wjelsryp'),('woensdrecht','Woensdrecht'),('woerden','Woerden'),('woerdense verlaat','Woerdense Verlaat'),('wognum','Wognum'),('woldendorp','Woldendorp'),
+      ('wolfheze','Wolfheze'),('wolphaartsdijk','Wolphaartsdijk'),('wolsum','Wolsum'),('woltersum','Woltersum'),('wolvega','Wolvega'),('wommels','Wommels'),
+      ('wons','Wons'),('workum','Workum'),('wormer','Wormer'),('wormerveer','Wormerveer'),('woubrugge','Woubrugge'),('woudbloem','Woudbloem'),
+      ('woudenberg','Woudenberg'),('woudrichem','Woudrichem'),('woudsend','Woudsend'),('wouw','Wouw'),('wouwse plantage','Wouwse Plantage'),('wyns','Wyns'),
+      ('wytgaard','Wytgaard'),('wâlterswâld','Wâlterswâld'),('wânswert','Wânswert'),('yde','Yde'),('yerseke','Yerseke'),('ypecolsga','Ypecolsga'),
+      ('ysbrechtum','Ysbrechtum'),('ysselsteyn','Ysselsteyn'),('zaamslag','Zaamslag'),('zaandam','Zaandam'),('zaandijk','Zaandijk'),('zalk','Zalk'),
+      ('zaltbommel','Zaltbommel'),('zandberg','Zandberg'),('zandeweer','Zandeweer'),('zandhuizen','Zandhuizen'),('zandpol','Zandpol'),('zandvoort','Zandvoort'),
+      ('zeddam','Zeddam'),('zeegse','Zeegse'),('zeeland','Zeeland'),('zeerijp','Zeerijp'),('zeewolde','Zeewolde'),('zegge','Zegge'),
+      ('zegveld','Zegveld'),('zeijen','Zeijen'),('zeijerveen','Zeijerveen'),('zeijerveld','Zeijerveld'),('zeist','Zeist'),('zelhem','Zelhem'),
+      ('zenderen','Zenderen'),('zennewijnen (tiel)','Zennewijnen (Tiel)'),('zennewijnen (west betuwe)','Zennewijnen (West Betuwe)'),('zennewijnen',null),('zetten','Zetten'),('zevenaar','Zevenaar'),
+      ('zevenbergen','Zevenbergen'),('zevenbergschen hoek (drimmelen)','Zevenbergschen Hoek (Drimmelen)'),('zevenbergschen hoek (moerdijk)','Zevenbergschen Hoek (Moerdijk)'),('zevenbergschen hoek',null),('zevenhoven','Zevenhoven'),('zevenhuizen (westerkwartier)','Zevenhuizen (Westerkwartier)'),
+      ('zevenhuizen (zuidplas)','Zevenhuizen (Zuidplas)'),('zevenhuizen',null),('zierikzee','Zierikzee'),('zieuwent','Zieuwent'),('zijderveld','Zijderveld'),('zijdewind','Zijdewind'),
+      ('zijldijk','Zijldijk'),('zoelen','Zoelen'),('zoelmond','Zoelmond'),('zoetermeer','Zoetermeer'),('zoeterwoude','Zoeterwoude'),('zonnemaire','Zonnemaire'),
+      ('zorgvlied','Zorgvlied'),('zoutelande','Zoutelande'),('zoutkamp','Zoutkamp'),('zuid-beijerland','Zuid-Beijerland'),('zuid-scharwoude','Zuid-Scharwoude'),('zuidbroek','Zuidbroek'),
+      ('zuiddorpe','Zuiddorpe'),('zuidermeer','Zuidermeer'),('zuiderwoude','Zuiderwoude'),('zuidhorn','Zuidhorn'),('zuidlaarderveen','Zuidlaarderveen'),('zuidland','Zuidland'),
+      ('zuidlaren','Zuidlaren'),('zuidoostbeemster','Zuidoostbeemster'),('zuidschermer','Zuidschermer'),('zuidveen','Zuidveen'),('zuidveld','Zuidveld'),('zuidvelde','Zuidvelde'),
+      ('zuidwolde (de wolden)','Zuidwolde (De Wolden)'),('zuidwolde (het hogeland)','Zuidwolde (Het Hogeland)'),('zuidwolde',null),('zuidzande','Zuidzande'),('zuilichem','Zuilichem'),('zuna','Zuna'),
+      ('zundert','Zundert'),('zurich','Zurich'),('zutphen','Zutphen'),('zuurdijk','Zuurdijk'),('zwaag','Zwaag'),('zwaagdijk-oost','Zwaagdijk-Oost'),
+      ('zwaagdijk-west','Zwaagdijk-West'),('zwaanshoek','Zwaanshoek'),('zwammerdam','Zwammerdam'),('zwanenburg','Zwanenburg'),('zwartebroek','Zwartebroek'),('zwartemeer','Zwartemeer'),
+      ('zwartewaal','Zwartewaal'),('zwartsluis','Zwartsluis'),('zweeloo','Zweeloo'),('zweins','Zweins'),('zwiggelte','Zwiggelte'),('zwijndrecht','Zwijndrecht'),
+      ('zwinderen','Zwinderen'),('zwolle','Zwolle');
+
+  -- Bekende zalen (src/lib/data/bekende-locaties.js)
+  create temp table fase13_zaal (zoek text, naam text, plaats text) on commit drop;
+  insert into fase13_zaal (zoek, naam, plaats) values
+      ('johan cruijff arena','Johan Cruijff ArenA','Amsterdam'),('ziggo dome','Ziggo Dome','Amsterdam'),
+      ('afas live','AFAS Live','Amsterdam'),('paradiso','Paradiso','Amsterdam'),
+      ('melkweg','Melkweg','Amsterdam'),('koninklijk theater carré','Koninklijk Theater Carré','Amsterdam'),
+      ('het concertgebouw','Het Concertgebouw','Amsterdam'),('muziekgebouw aan ''t ij','Muziekgebouw aan ''t IJ','Amsterdam'),
+      ('rai amsterdam','RAI Amsterdam','Amsterdam'),('olympisch stadion','Olympisch Stadion','Amsterdam'),
+      ('westergas','Westergas','Amsterdam'),('gashouder','Gashouder','Amsterdam'),
+      ('ndsm-werf','NDSM-werf','Amsterdam'),('q-factory','Q-Factory','Amsterdam'),
+      ('shelter','Shelter','Amsterdam'),('gaasperpark','Gaasperpark','Amsterdam'),
+      ('amsterdamse bos','Amsterdamse Bos','Amstelveen'),('rotterdam ahoy','Rotterdam Ahoy','Rotterdam'),
+      ('de kuip (stadion feijenoord)','De Kuip (Stadion Feijenoord)','Rotterdam'),('de doelen','De Doelen','Rotterdam'),
+      ('maassilo','Maassilo','Rotterdam'),('annabel','Annabel','Rotterdam'),
+      ('rotown','Rotown','Rotterdam'),('het park','Het Park','Rotterdam'),
+      ('malieveld','Malieveld','Den Haag'),('zuiderpark','Zuiderpark','Den Haag'),
+      ('paard','Paard','Den Haag'),('world forum','World Forum','Den Haag'),
+      ('zuiderstrandtheater','Zuiderstrandtheater','Den Haag'),('tivolivredenburg','TivoliVredenburg','Utrecht'),
+      ('jaarbeurs','Jaarbeurs','Utrecht'),('stadion galgenwaard','Stadion Galgenwaard','Utrecht'),
+      ('ekko','EKKO','Utrecht'),('maarsseveense plassen','Maarsseveense Plassen','Maarssen'),
+      ('landgoed pijnenburg','Landgoed Pijnenburg','Lage Vuursche'),('philips stadion','Philips Stadion','Eindhoven'),
+      ('klokgebouw','Klokgebouw','Eindhoven'),('effenaar','Effenaar','Eindhoven'),
+      ('muziekgebouw eindhoven','Muziekgebouw Eindhoven','Eindhoven'),('013 poppodium','013 Poppodium','Tilburg'),
+      ('mezz','Mezz','Breda'),('chassé theater','Chassé Theater','Breda'),
+      ('brabanthallen','Brabanthallen','''s-Hertogenbosch'),('mainstage den bosch','Mainstage Den Bosch','''s-Hertogenbosch'),
+      ('w2 poppodium','W2 Poppodium','''s-Hertogenbosch'),('paaspop-terrein','Paaspop-terrein','Schijndel'),
+      ('beekse bergen','Beekse Bergen','Hilvarenbeek'),('rebirth-terrein','Rebirth-terrein','Haaren'),
+      ('e3 strand (dominator)','E3 Strand (Dominator)','Eersel'),('efteling','Efteling','Kaatsheuvel'),
+      ('gelredome','GelreDome','Arnhem'),('luxor live','Luxor Live','Arnhem'),
+      ('musis & stadstheater','Musis & Stadstheater','Arnhem'),('doornroosje','Doornroosje','Nijmegen'),
+      ('de vereeniging','De Vereeniging','Nijmegen'),('goffertpark','Goffertpark','Nijmegen'),
+      ('de groene heuvels (down the rabbit hole)','De Groene Heuvels (Down The Rabbit Hole)','Ewijk'),('de berendonck','De Berendonck','Wijchen'),
+      ('zwarte cross-terrein','Zwarte Cross-terrein','Lichtenvoorde'),('appelpop (waalkade)','Appelpop (Waalkade)','Tiel'),
+      ('gigant','Gigant','Apeldoorn'),('evenemententerrein walibi holland (defqon.1, lowlands)','Evenemententerrein Walibi Holland (Defqon.1, Lowlands)','Biddinghuizen'),
+      ('walibi holland','Walibi Holland','Biddinghuizen'),('floriadeterrein haarlemmermeer (mysteryland)','Floriadeterrein Haarlemmermeer (Mysteryland)','Hoofddorp'),
+      ('recreatiegebied spaarnwoude','Recreatiegebied Spaarnwoude','Velsen-Zuid'),('patronaat','Patronaat','Haarlem'),
+      ('philharmonie haarlem','Philharmonie Haarlem','Haarlem'),('circuit zandvoort','Circuit Zandvoort','Zandvoort'),
+      ('gebr. de nobel','Gebr. De Nobel','Leiden'),('de oosterpoort','De Oosterpoort','Groningen'),
+      ('vera','Vera','Groningen'),('martiniplaza','Martiniplaza','Groningen'),
+      ('euroborg','Euroborg','Groningen'),('wtc expo','WTC Expo','Leeuwarden'),
+      ('hedon','Hedon','Zwolle'),('metropool','Metropool','Enschede'),
+      ('atak','Atak','Enschede'),('de grolsch veste','De Grolsch Veste','Enschede'),
+      ('megaland (pinkpop)','Megaland (Pinkpop)','Landgraaf'),('mecc maastricht','MECC Maastricht','Maastricht'),
+      ('vrijthof','Vrijthof','Maastricht'),('bospop-terrein','Bospop-terrein','Weert');
+
+  for ev in select id, locatie from events where locatie is not null loop
+    tekst := btrim(regexp_replace(ev.locatie, '\s+', ' ', 'g'));
+    deel1 := null;
+    deel2 := null;
+    gevonden := null;
+
+    -- a) De hele tekst is een plaats: "Amsterdam"
+    select label into gevonden from fase13_woonplaats where zoek = lower(tekst);
+    if gevonden is not null then
+      update events set plaats = gevonden, locatie = null where id = ev.id;
+      continue;
+    end if;
+
+    -- b) De hele tekst is een bekende zaal, eventueel met de plaats erachter:
+    --    "Rotterdam Ahoy" of "Ziggo Dome Amsterdam"
+    select * into zaal from fase13_zaal
+    where zoek = lower(tekst) or zoek || ' ' || lower(plaats) = lower(tekst)
+    limit 1;
+    if found then
+      update events set plaats = zaal.plaats, locatie = zaal.naam where id = ev.id;
+      continue;
+    end if;
+
+    -- c) "Zaal, Plaats" / "Zaal - Plaats" / "Zaal (Plaats)" (laatste scheidingsteken telt)
+    m := regexp_match(tekst, '^(.*\S)\s*\((.+)\)$');
+    if m is null then
+      m := regexp_match(tekst, '^(.*\S)\s*(?:,|\s[-–|]\s)\s*(.+)$');
+    end if;
+    if m is not null then
+      deel1 := btrim(m[1]);
+      deel2 := btrim(m[2]);
+
+      -- Plaats achteraan: "Ziggo Dome, Amsterdam"
+      select label into gevonden from fase13_woonplaats where zoek = lower(deel2);
+      if gevonden is not null then
+        update events set plaats = gevonden, locatie = deel1 where id = ev.id;
+        continue;
+      end if;
+
+      -- Plaats vooraan: "Amsterdam, Ziggo Dome"
+      select label into gevonden from fase13_woonplaats where zoek = lower(deel1);
+      if gevonden is not null then
+        update events set plaats = gevonden, locatie = deel2 where id = ev.id;
+        continue;
+      end if;
+    end if;
+
+    -- d) Niet zeker: alles blijft in locatie, plaats blijft leeg (zelf nalopen).
+  end loop;
+end;
+$$;
+
+notify pgrst, 'reload schema';
+
+-- Events die je zelf moet nalopen: open ze in de admin (Events → het event →
+-- "Event bewerken"), kies de plaats en laat bij "Locatie / zaal" alleen de zaal staan.
+select naam, to_char(datum at time zone 'Europe/Amsterdam', 'DD-MM-YYYY HH24:MI') as datum, locatie as huidige_locatie
+from events
+where plaats is null
+order by datum;

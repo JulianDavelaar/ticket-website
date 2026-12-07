@@ -1137,3 +1137,56 @@
 	flex: none;
 	accent-color: var(--kleur-accent);
 }
+
+/* ── Eventformulier in blokken (Event, Locatie, Op de site) ───────────── */
+
+.admin-formulier .formulier-blok {
+	display: grid;
+	gap: 14px;
+	margin: 0;
+	padding: 12px 14px 16px;
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--radius);
+	min-width: 0;
+}
+
+.admin-formulier .formulier-blok legend {
+	font-weight: 700;
+	font-size: 1.05rem;
+	padding: 0 6px;
+}
+
+.admin-formulier .formulier-uitleg {
+	margin: 0;
+}
+
+.admin-formulier .verplicht {
+	color: var(--kleur-urgent);
+	font-weight: 700;
+}
+
+/* Veld met een los <label for> (bv. de zoekvelden met suggesties) */
+.admin-formulier .veld {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.admin-formulier .veld > label {
+	display: block; /* niet het grid van .admin-formulier label: sterretje op dezelfde regel */
+	font-weight: 600;
+}
+
+.admin-formulier .veld small {
+	font-weight: 400;
+}
+
+.admin-formulier .formulier-let-op {
+	margin: 0;
+}
+
+/* Oud event zonder plaats (zie supabase/fase13.sql): opvallen in de lijst */
+.admin .plaats-ontbreekt {
+	color: var(--kleur-urgent);
+	font-weight: 600;
+}

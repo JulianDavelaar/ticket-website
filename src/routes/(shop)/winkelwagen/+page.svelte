@@ -1,6 +1,6 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { formatEuro, formatDatum } from '#lib/format.js';
+	import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
 	import WinkelwagenTimer from '#lib/WinkelwagenTimer.svelte';
 
@@ -45,7 +45,7 @@
 				<li class="ticketregel">
 					<span class="ticket-type">
 						<a href="/event/{ticket.event.slug}" class="ticket-eventnaam">{ticket.event.naam}</a>
-						<small>{formatDatum(ticket.event.datum)} · {ticket.event.locatie}</small>
+						<small>{formatDatum(ticket.event.datum)} · {formatLocatie(ticket.event)}</small>
 						<small>{ticket.type}</small>
 					</span>
 					<span class="prijs">{formatEuro(ticket.verkoopprijs_cent)}</span>
