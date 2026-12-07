@@ -2124,9 +2124,9 @@ main.container {
 	border-radius: 50%;
 }
 
-/* Op /winkelwagen op een telefoon: geen zwevende knop (die zou over "Afrekenen"
+/* Op /winkelwagen en eventpagina's op een telefoon/tablet: geen zwevende knop (die zou over "Afrekenen"
    kunnen vallen); daar staat een gewone link onder de afrekenknop. */
-@media (max-width: 719px) {
+@media (max-width: 899px) {
 	.shop .whatsapp-knop.verberg-op-mobiel {
 		display: none;
 	}
@@ -2301,5 +2301,470 @@ main.container {
 @media (prefers-reduced-motion: reduce) {
 	.nieuwsbriefpopup[open] {
 		animation: none;
+	}
+}
+
+/* =====================================================================
+   VERKOOPPAGINA (eventpagina): foto + titel links, koopbox rechts (desktop).
+   Mobiel: foto, titel, koopbox, daarna de rest; vaste "Koop nu"-balk onderaan
+   zolang de koopbox niet in beeld is.
+   ===================================================================== */
+
+.verkooppagina {
+	display: grid;
+	gap: calc(var(--ruimte) * 1.25);
+	grid-template-areas:
+		'kop'
+		'koop'
+		'inhoud';
+}
+
+.vp-kop {
+	grid-area: kop;
+	display: grid;
+	gap: var(--ruimte);
+}
+
+.vp-koop {
+	grid-area: koop;
+	scroll-margin-top: 90px;
+}
+
+.vp-inhoud {
+	grid-area: inhoud;
+	display: grid;
+	gap: calc(var(--ruimte) * 1.5);
+	min-width: 0;
+}
+
+@media (min-width: 900px) {
+	.verkooppagina {
+		grid-template-columns: minmax(0, 1fr) 380px;
+		grid-template-areas:
+			'kop koop'
+			'inhoud koop';
+		align-items: start;
+		column-gap: calc(var(--ruimte) * 2);
+	}
+
+	.vp-koop {
+		position: sticky;
+		top: 88px;
+	}
+}
+
+.vp-foto {
+	position: relative;
+	aspect-ratio: 2 / 1;
+	border-radius: calc(var(--afronding) * 1.4);
+	overflow: hidden;
+	background: var(--kleur-merk);
+	box-shadow: var(--schaduw);
+}
+
+.vp-foto > .eventbeeld {
+	position: absolute;
+	inset: 0;
+}
+
+.vp-foto-badges {
+	position: absolute;
+	left: 12px;
+	top: 12px;
+}
+
+.vp-titel {
+	display: flex;
+	gap: var(--ruimte);
+	align-items: flex-start;
+}
+
+.shop .vp-titel h1 {
+	margin: 0 0 8px;
+	line-height: 1.1;
+	font-size: clamp(1.7rem, 4.2vw, 2.5rem);
+}
+
+.vp-h1-tickets {
+	color: var(--kleur-koopknop);
+}
+
+.vp-feiten {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	font-weight: 600;
+	color: var(--kleur-tekst-zacht);
+}
+
+.vp-aftellen {
+	color: var(--kleur-koopknop);
+}
+
+/* ── Koopbox ── */
+
+.koopbox {
+	background: var(--kleur-vlak);
+	border: 2px solid var(--kleur-merk);
+	border-radius: calc(var(--afronding) * 1.4);
+	padding: calc(var(--ruimte) * 1.25);
+	box-shadow: 0 10px 30px rgb(16 24 64 / 0.12);
+	display: grid;
+	gap: 14px;
+}
+
+.koopbox form {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+}
+
+.koopbox p {
+	margin: 0;
+}
+
+.koopbox-vanaf {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.koopbox-vanaf strong {
+	font-size: 2rem;
+	line-height: 1;
+	color: var(--kleur-tekst);
+}
+
+.vraag {
+	list-style: none;
+	margin: 0;
+	padding: 10px 12px;
+	display: grid;
+	gap: 6px;
+	background: var(--kleur-let-op);
+	border-radius: 10px;
+	font-size: 0.95rem;
+}
+
+.vraag-regel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.live-stip {
+	width: 10px;
+	height: 10px;
+	flex: none;
+	border-radius: 50%;
+	background: #16a34a;
+	box-shadow: 0 0 0 0 rgb(22 163 74 / 0.6);
+	animation: live-puls 1.8s infinite;
+}
+
+@keyframes live-puls {
+	70% {
+		box-shadow: 0 0 0 8px rgb(22 163 74 / 0);
+	}
+	100% {
+		box-shadow: 0 0 0 0 rgb(22 163 74 / 0);
+	}
+}
+
+.ticketkeuze {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 8px;
+}
+
+.ticketkeuze legend {
+	font-weight: 700;
+	margin-bottom: 8px;
+	padding: 0;
+}
+
+.ticketoptie {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px;
+	padding: 12px;
+	border: 2px solid var(--kleur-rand);
+	border-radius: 12px;
+	cursor: pointer;
+	transition: border-color var(--beweging), background-color var(--beweging);
+}
+
+.ticketoptie input {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--kleur-koopknop);
+}
+
+.ticketoptie.gekozen,
+.ticketoptie:has(input:checked) {
+	border-color: var(--kleur-koopknop);
+	background: color-mix(in srgb, var(--kleur-koopknop) 6%, white);
+}
+
+.ticketoptie-naam {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.ticketoptie-naam .klein {
+	color: var(--kleur-tekst-zacht);
+}
+
+.ticketoptie-naam .schaars {
+	color: var(--kleur-koopknop);
+	font-weight: 700;
+}
+
+.ticketoptie-prijs {
+	font-weight: 800;
+	font-size: 1.1rem;
+}
+
+.aantal-regel,
+.totaal-regel {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.aantal-regel label {
+	font-weight: 700;
+}
+
+.stapper {
+	display: flex;
+	align-items: center;
+	border: 2px solid var(--kleur-rand);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.stapper button {
+	width: 44px;
+	height: 44px;
+	border: 0;
+	background: var(--kleur-merk-tint);
+	color: var(--kleur-merk);
+	font-size: 1.3rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.stapper button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.shop .stapper input {
+	width: 52px;
+	border: 0;
+	text-align: center;
+	font-weight: 700;
+	font-size: 1.05rem;
+	min-height: 44px;
+	padding: 0;
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+
+.stapper input::-webkit-outer-spin-button,
+.stapper input::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+.totaal-regel {
+	padding-top: 10px;
+	border-top: 1px solid var(--kleur-rand);
+	font-size: 1.05rem;
+}
+
+.totaal-regel strong {
+	font-size: 1.4rem;
+}
+
+.shop .koop-nu {
+	min-height: 58px;
+	font-size: 1.15rem;
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--kleur-koopknop) 35%, transparent);
+}
+
+.koopbox-zekerheden {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 4px;
+	font-size: 0.92rem;
+	color: var(--kleur-tekst-zacht);
+}
+
+.koopbox-zekerheden span {
+	color: var(--kleur-goed);
+	font-weight: 800;
+	margin-right: 4px;
+}
+
+.koopbox-vraag {
+	text-align: center;
+}
+
+/* ── Inhoud onder de foto ── */
+
+.vp-blok h2 {
+	margin-top: 0;
+}
+
+.eventbeschrijving.ingeklapt {
+	max-height: 9.5em;
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
+	mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+
+.vp-stappen {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+	counter-reset: stap;
+}
+
+@media (min-width: 600px) {
+	.vp-stappen {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+.vp-stappen li {
+	counter-increment: stap;
+	display: grid;
+	gap: 2px;
+	padding: 14px;
+	background: var(--kleur-vlak);
+	border: 1px solid var(--kleur-rand);
+	border-radius: var(--afronding);
+}
+
+.vp-stappen li::before {
+	content: counter(stap);
+	width: 30px;
+	height: 30px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--kleur-koopknop);
+	color: white;
+	font-weight: 800;
+	margin-bottom: 6px;
+}
+
+.vp-stappen span {
+	color: var(--kleur-tekst-zacht);
+	font-size: 0.95rem;
+}
+
+/* ── Vaste koopbalk onderaan (alleen mobiel) ── */
+
+.vp-balk {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px var(--ruimte) max(10px, env(safe-area-inset-bottom));
+	background: var(--kleur-vlak);
+	border-top: 1px solid var(--kleur-rand);
+	box-shadow: 0 -6px 20px rgb(16 24 64 / 0.12);
+	transform: translateY(110%);
+	transition: transform var(--beweging);
+}
+
+.vp-balk.zichtbaar {
+	transform: none;
+}
+
+.vp-balk > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 6px;
+}
+
+.vp-balk strong {
+	font-size: 1.3rem;
+}
+
+.vp-balk-live {
+	flex-basis: 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--kleur-tekst-zacht);
+}
+
+.vp-balk .knop {
+	min-width: 140px;
+}
+
+@media (min-width: 900px) {
+	.vp-balk {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.live-stip {
+		animation: none;
+	}
+}
+
+@media (min-width: 900px) {
+	.vp-foto {
+		aspect-ratio: 16 / 9;
+	}
+}
+
+/* Mobiel: ruimte onderaan, zodat de vaste balk niets afdekt */
+@media (max-width: 899px) {
+	.verkooppagina {
+		padding-bottom: 76px;
+	}
+
+	.vp-titel .eventkop-datum {
+		display: none;
+	}
+}
+
+/* Mobiel: stappen compact, nummer links */
+@media (max-width: 599px) {
+	.vp-stappen li {
+		grid-template-columns: 30px 1fr;
+		column-gap: 12px;
+		padding: 12px 14px;
+	}
+
+	.vp-stappen li::before {
+		grid-row: span 2;
+		margin-bottom: 0;
 	}
 }

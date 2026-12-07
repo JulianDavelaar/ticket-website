@@ -12,6 +12,11 @@
 
 	// Wordt true als de timer afloopt, zodat de lege winkelwagen uitlegt waarom.
 	let verlopen = $state(false);
+
+	/** Na "Koop nu" op een eventpagina (…/winkelwagen#afrekenen): meteen in het e-mailveld. */
+	function focusBijKoopNu(veld) {
+		if (location.hash === '#afrekenen' && !veld.value) veld.focus({ preventScroll: false });
+	}
 </script>
 
 <svelte:head>
@@ -66,6 +71,7 @@
 		</div>
 
 		<form
+			id="afrekenen"
 			method="POST"
 			action="?/afrekenen"
 			class="formulier afrekenen-formulier"
@@ -80,7 +86,7 @@
 		>
 			<div class="veld">
 				<label for="email">E-mailadres <span class="optioneel">(hier sturen we je tickets naartoe)</span></label>
-				<input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
+				<input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} use:focusBijKoopNu />
 			</div>
 			<!-- Wettelijk verplicht vóór betalen; kort en vriendelijk. Volledige uitleg in /faq en /voorwaarden. -->
 			<p class="klein zacht afreken-disclaimer">

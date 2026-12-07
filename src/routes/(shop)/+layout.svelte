@@ -188,9 +188,12 @@
 		</div>
 	</footer>
 
-	<!-- Op /winkelwagen niet zwevend op mobiel: daar staat een gewone link onder "Afrekenen". -->
-	<WhatsAppKnop verbergOpMobiel={isHuidig('/winkelwagen')} />
+	<!-- Op /winkelwagen en eventpagina's niet zwevend op mobiel: daar staat een gewone link bij de koopknop. -->
+	<WhatsAppKnop verbergOpMobiel={isHuidig('/winkelwagen') || page.url.pathname.startsWith('/event/')} />
 
-	<!-- Na 8 seconden of halverwege scrollen; max. één keer per 30 dagen (zie NieuwsbriefPopup.svelte) -->
-	<NieuwsbriefPopup />
+	<!-- Na 8 seconden of halverwege scrollen; max. één keer per 30 dagen (zie NieuwsbriefPopup.svelte).
+	     Niet op eventpagina's en de winkelwagen: daar wil de bezoeker kopen, dan zit een popup in de weg. -->
+	{#if !page.url.pathname.startsWith('/event/') && !isHuidig('/winkelwagen')}
+		<NieuwsbriefPopup />
+	{/if}
 </div>
