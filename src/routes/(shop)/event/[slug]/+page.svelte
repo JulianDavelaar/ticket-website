@@ -7,6 +7,8 @@
 	import TicketGroepen from '#lib/TicketGroepen.svelte';
 	import Disclaimer from '#lib/Disclaimer.svelte';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
+	import { page } from '$app/state';
+	import { bibliotheekFoto, imgBron } from '#lib/afbeeldingen.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { melding: '...' }.
 	let { data, form } = $props();
@@ -19,12 +21,56 @@
 			.map((a) => a.trim())
 			.filter(Boolean)
 	);
+
+	// SEO: eigen titel/omschrijving uit de admin (of van de AI), anders automatisch.
+	const titel = $derived(data.event.seo_titel || `${data.event.naam} · ${w.handelsnaam}`);
+	const omschrijving = $derived(data.event.seo_beschrijving || alineas[0]?.slice(0, 160) || '');
+	const eventUrl = $derived(`${page.url.origin}/event/${data.event.slug}`);
+
+	const googleGegevens = $derived.by(() => {
+		const foto = bibliotheekFoto(data.event.afbeelding);
+		const gegevens = {
+			'@context': 'https://schema.org',
+			'@type': 'Event',
+			name: data.event.naam,
+			startDate: data.event.datum,
+			eventStatus: 'https://schema.org/EventScheduled',
+			eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+			url: eventUrl,
+			...(omschrijving ? { description: omschrijving } : {}),
+			...(foto ? { image: [new URL(imgBron(foto).src, page.url.origin).href] } : {}),
+			location: {
+				'@type': 'Place',
+				name: data.event.locatie || data.event.plaats || '',
+				address: { '@type': 'PostalAddress', addressLocality: data.event.plaats || '', addressCountry: 'NL' }
+			},
+			...(data.vanafCent !== null && !data.voorbij
+				? {
+						offers: {
+							'@type': 'Offer',
+							url: eventUrl,
+							price: (data.vanafCent / 100).toFixed(2),
+							priceCurrency: 'EUR',
+							availability: 'https://schema.org/InStock'
+						}
+					}
+				: {})
+		};
+		// "<" escapen, zodat tekst uit de database het script-blok nooit kan afsluiten
+		return JSON.stringify(gegevens).replace(/</g, '\\u003c');
+	});
 </script>
 
 <svelte:head>
-	<title>{data.event.naam} · {w.handelsnaam}</title>
-	<meta property="og:title" content="{data.event.naam} · {w.handelsnaam}" />
-	{#if alineas[0]}<meta name="description" content={alineas[0].slice(0, 160)} />{/if}
+	<title>{titel}</title>
+	<meta property="og:title" content={titel} />
+	{#if omschrijving}
+		<meta name="description" content={omschrijving} />
+		<meta property="og:description" content={omschrijving} />
+	{/if}
+	<link rel="canonical" href={eventUrl} />
+	<!-- Gegevens voor Google (schema.org/Event): datum, plaats, prijs en foto in de zoekresultaten -->
+	{@html `<script type="application/ld+json">${googleGegevens}</script>`}
 </svelte:head>
 
 <p class="terug"><a href="/tickets">← Alle tickets</a></p>
