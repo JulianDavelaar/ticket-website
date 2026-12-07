@@ -10,7 +10,7 @@ import { RESEND_API_KEY, MAIL_VAN } from '$app/env/private';
 import { supabase, controleer } from './supabase.js';
 import { BASE_URL } from './base-url.js';
 import { BEDRIJFSGEGEVENS, postcodeEnPlaats, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
-import { formatEuro, formatDatum } from '#lib/format.js';
+import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
 
 const RESEND_URL = 'https://api.resend.com/emails';
 
@@ -113,7 +113,7 @@ export async function stuurBevestiging(orderId, { idempotencyKey } = {}) {
 		await supabase
 			.from('orders')
 			.select(
-				'id, ordernummer, email, status, bedrag_cent, email_verzonden_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
+				'id, ordernummer, email, status, bedrag_cent, email_verzonden_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, plaats, locatie)))'
 			)
 			.eq('id', orderId)
 			.maybeSingle()
@@ -193,7 +193,7 @@ export async function stuurGeleverdMail(orderId, { idempotencyKey } = {}) {
 		await supabase
 			.from('orders')
 			.select(
-				'id, ordernummer, email, status, geleverd_mail_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, locatie)))'
+				'id, ordernummer, email, status, geleverd_mail_op, order_tickets (ticket:tickets (type, order_id, event:events (naam, datum, plaats, locatie)))'
 			)
 			.eq('id', orderId)
 			.maybeSingle()
@@ -250,7 +250,7 @@ export function bouwBevestigingsmail(order) {
 	const regels = order.order_tickets.map(({ ticket }) => ({
 		event: ticket.event.naam,
 		type: ticket.type,
-		wanneerWaar: `${formatDatum(ticket.event.datum)}, ${ticket.event.locatie}`,
+		wanneerWaar: `${formatDatum(ticket.event.datum)}, ${formatLocatie(ticket.event)}`,
 		// Na een late betaling kan een ticket al aan iemand anders gegeven zijn (zie fase2.sql)
 		leverbaar: ticket.order_id === order.id
 	}));
@@ -340,7 +340,7 @@ export function bouwGeleverdMail(order) {
 		.map(({ ticket }) => ({
 			event: ticket.event.naam,
 			type: ticket.type,
-			wanneerWaar: `${formatDatum(ticket.event.datum)}, ${ticket.event.locatie}`
+			wanneerWaar: `${formatDatum(ticket.event.datum)}, ${formatLocatie(ticket.event)}`
 		}));
 
 	const onderwerp = `Je tickets zijn verstuurd – bestelling ${nummer}`;

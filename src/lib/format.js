@@ -46,3 +46,16 @@ const kortDatumTijd = new Intl.DateTimeFormat('nl-NL', {
 export function formatKortDatum(iso) {
 	return kortDatumTijd.format(new Date(iso));
 }
+
+/**
+ * Locatie van een event zoals bezoekers hem zien: "Ziggo Dome, Amsterdam", of
+ * alleen "Amsterdam" als er geen zaal is. (Een oud event zonder plaats toont
+ * gewoon zijn oude locatietekst.) Zie supabase/fase13.sql.
+ * Komt een plaatsnaam vaker voor, dan staat in de database de gemeente erachter
+ * ("Hoorn (Hoorn)", "Alteveer (Noordenveld)"); bezoekers zien alleen "Hoorn".
+ * @param {{ locatie?: string | null, plaats?: string | null } | null | undefined} event
+ */
+export function formatLocatie(event) {
+	const plaats = event?.plaats ? event.plaats.replace(/\s*\([^)]*\)$/, '') : null;
+	return [event?.locatie, plaats].filter(Boolean).join(', ');
+}

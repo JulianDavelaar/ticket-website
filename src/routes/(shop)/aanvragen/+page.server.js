@@ -6,7 +6,7 @@ import { supabase, controleer } from '#lib/server/supabase.js';
 import { schoonEmail, schoonTelefoon, isSpam } from '#lib/server/formulieren.js';
 import { verstuurMail, eenvoudigeMailHtml, foutTekst } from '#lib/server/mail.js';
 import { isUuid } from '#lib/server/winkelwagen.js';
-import { formatDatum } from '#lib/format.js';
+import { formatDatum, formatLocatie } from '#lib/format.js';
 import { vergelijkDagen } from '#lib/ticketgroepen.js';
 
 const amsterdamDatum = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }); // → 2027-06-12
@@ -20,7 +20,7 @@ async function haalEventsVoorAanvraag() {
 	const events = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, locatie, datum, tickets (dag, soort)')
+			.select('id, naam, plaats, locatie, datum, tickets (dag, soort)')
 			.gte('datum', new Date().toISOString())
 			.is('verborgen_op', null)
 			.order('datum')
@@ -34,7 +34,7 @@ async function haalEventsVoorAanvraag() {
 		return {
 			id: event.id,
 			naam: event.naam,
-			locatie: event.locatie,
+			locatie: formatLocatie(event), // "Zaal, Plaats"
 			datum: amsterdamDatum.format(new Date(event.datum)),
 			datumTekst: formatDatum(event.datum),
 			opties: [...perDag.entries()]

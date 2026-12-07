@@ -6,14 +6,17 @@ import {
 	vrijeSlug,
 	isDubbeleSlug,
 	isoNaarAmsterdamInvoer,
-	bekendeEnBestaandeNamen
+	bekendeEnBestaandeNamen,
+	bestaandeLocaties
 } from '#lib/server/admin-events.js';
 
 export async function load() {
 	return {
 		minDatum: isoNaarAmsterdamInvoer(new Date().toISOString()),
 		// Suggesties bij "Naam": bekende festivals/locaties + bestaande events
-		naamSuggesties: await bekendeEnBestaandeNamen()
+		naamSuggesties: await bekendeEnBestaandeNamen(),
+		// Suggesties bij "Locatie / zaal": zalen die al bij events zijn ingevuld
+		bestaandeLocaties: await bestaandeLocaties()
 	};
 }
 

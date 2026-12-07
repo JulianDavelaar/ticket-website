@@ -2,6 +2,7 @@
 // Komende events bovenaan; voorbije en verborgen events in een blok eronder.
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { releaseExpiredReservations } from '#lib/server/reserveringen.js';
+import { formatLocatie } from '#lib/format.js';
 
 export async function load({ url }) {
 	// Eerst verlopen reserveringen vrijgeven, zodat de tellingen kloppen.
@@ -10,7 +11,7 @@ export async function load({ url }) {
 	const rijen = controleer(
 		await supabase
 			.from('events')
-			.select('id, naam, datum, locatie, slug, verborgen_op, tickets (status)')
+			.select('id, naam, datum, plaats, locatie, slug, verborgen_op, tickets (status)')
 			.order('datum')
 	);
 
@@ -21,7 +22,9 @@ export async function load({ url }) {
 			id: event.id,
 			naam: event.naam,
 			datum: event.datum,
-			locatie: event.locatie,
+			locatie: formatLocatie(event),
+			// Oud event van vóór fase13.sql waarvan de plaats nog niet bekend is: even nalopen
+			plaatsOntbreekt: !event.plaats,
 			slug: event.slug,
 			verborgen: event.verborgen_op !== null,
 			voorbij: Date.parse(event.datum) < nu,
