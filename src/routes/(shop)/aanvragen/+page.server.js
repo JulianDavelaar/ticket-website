@@ -136,15 +136,17 @@ export const actions = {
 
 		// ── Mail naar jezelf. Mislukt die, dan staat de aanvraag wel in /admin.
 		try {
-			const regels = [
-				`Event: ${waarden.event_naam}${gekozen ? ' (staat op de site)' : ''}`,
-				...(waarden.dag ? [`Dag: ${waarden.dag}`] : []),
-				...(waarden.soort ? [`Soort: ${waarden.soort}`] : []),
-				`Datum: ${waarden.datum}`,
-				`Aantal tickets: ${aantal}`,
-				`E-mail: ${email}`,
-				`Telefoon: ${telefoon || '–'}`
+			// Elk veld op een eigen regel: in de platte tekst én als tabel in de HTML.
+			const velden = [
+				{ label: 'Event', waarde: `${waarden.event_naam}${gekozen ? ' (staat op de site)' : ''}` },
+				...(waarden.dag ? [{ label: 'Dag', waarde: waarden.dag }] : []),
+				...(waarden.soort ? [{ label: 'Soort', waarde: waarden.soort }] : []),
+				{ label: 'Datum', waarde: waarden.datum },
+				{ label: 'Aantal tickets', waarde: String(aantal) },
+				{ label: 'E-mail', waarde: email, link: `mailto:${email}` },
+				{ label: 'Telefoon', waarde: telefoon || '–', ...(telefoon ? { link: `tel:${telefoon}` } : {}) }
 			];
+			const regels = velden.map((v) => `${v.label}: ${v.waarde}`);
 			await verstuurMail({
 				aan: BEDRIJFSGEGEVENS.email,
 				antwoordNaar: email, // "Beantwoorden" gaat dan direct naar de aanvrager
@@ -154,7 +156,8 @@ export const actions = {
 				),
 				html: eenvoudigeMailHtml({
 					titel: 'Nieuwe ticketaanvraag',
-					alineas: [regels.join('\n'), 'Je kunt deze mail direct beantwoorden; het antwoord gaat naar de aanvrager.']
+					velden,
+					alineas: ['Je kunt deze mail direct beantwoorden; het antwoord gaat naar de aanvrager.']
 				})
 			});
 		} catch (fout) {
