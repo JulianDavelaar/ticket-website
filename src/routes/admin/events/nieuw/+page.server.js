@@ -24,6 +24,7 @@ import {
 } from '#lib/server/admin-events.js';
 import { maakListing, AI_BESCHIKBAAR } from '#lib/server/ai-listing.js';
 import { maakSlug } from '#lib/slug.js';
+import { eventsMetTekst, dubbeleTeksten } from '#lib/server/unieke-teksten.js';
 
 // De AI zoekt op internet; dat kan een minuut duren. Vercel mag er tot 5 minuten over doen.
 export const config = { maxDuration: 300 };
@@ -112,6 +113,15 @@ export const actions = {
 			});
 		if (!event.gegevens || !ticket.gegevens) {
 			return terug(400, { melding: 'Niet alles is goed ingevuld. Kijk de rode meldingen hieronder na.' });
+		}
+
+		// Geen (bijna) dezelfde teksten als een ander event (zie src/lib/server/unieke-teksten.js)
+		const dubbel = dubbeleTeksten(event.waarden, await eventsMetTekst());
+		if (Object.keys(dubbel).length > 0) {
+			return terug(400, {
+				fouten: { ...event.fouten, ...dubbel },
+				melding: 'Een tekst lijkt te veel op die van een ander event. Kijk de rode meldingen na.'
+			});
 		}
 
 		event.gegevens.slug = await vrijeSlug(event.gegevens.slug);

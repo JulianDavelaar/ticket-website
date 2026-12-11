@@ -9,6 +9,8 @@
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 	import { page } from '$app/state';
 	import { bibliotheekFoto, imgBron } from '#lib/afbeeldingen.js';
+	import Seo from '#lib/Seo.svelte';
+	import { seoTitelVoor, seoOmschrijvingVoor } from '#lib/seo.js';
 
 	// `form` bevat wat een action teruggeeft met fail(), bv. { melding: '...' }.
 	let { data, form } = $props();
@@ -22,10 +24,17 @@
 			.filter(Boolean)
 	);
 
-	// SEO: eigen titel/omschrijving uit de admin (of van de AI), anders automatisch.
-	const titel = $derived(data.event.seo_titel || `${data.event.naam} · ${w.handelsnaam}`);
-	const omschrijving = $derived(data.event.seo_beschrijving || alineas[0]?.slice(0, 160) || '');
-	const eventUrl = $derived(`${page.url.origin}/event/${data.event.slug}`);
+	// SEO: eigen titel/omschrijving uit de admin (of van de AI), anders automatisch
+	// en per event uniek (naam, datum en plaats, zie src/lib/seo.js).
+	const titel = $derived(data.event.seo_titel || seoTitelVoor(data.event));
+	const omschrijving = $derived(data.event.seo_beschrijving || seoOmschrijvingVoor(data.event, alineas[0]));
+	const site = $derived(page.data.siteUrl || page.url.origin);
+	const eventUrl = $derived(`${site}/event/${data.event.slug}`);
+	const fotoAlt = $derived(`${data.event.naam}${data.event.plaats ? ` in ${data.event.plaats}` : ''}`);
+	const deelFoto = $derived.by(() => {
+		const foto = bibliotheekFoto(data.event.afbeelding);
+		return foto ? imgBron(foto).src : null;
+	});
 
 	const googleGegevens = $derived.by(() => {
 		const foto = bibliotheekFoto(data.event.afbeelding);
@@ -38,12 +47,13 @@
 			eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
 			url: eventUrl,
 			...(omschrijving ? { description: omschrijving } : {}),
-			...(foto ? { image: [new URL(imgBron(foto).src, page.url.origin).href] } : {}),
+			...(foto ? { image: [new URL(imgBron(foto).src, site).href] } : {}),
 			location: {
 				'@type': 'Place',
 				name: data.event.locatie || data.event.plaats || '',
 				address: { '@type': 'PostalAddress', addressLocality: data.event.plaats || '', addressCountry: 'NL' }
 			},
+			...(data.event.website ? { sameAs: data.event.website } : {}),
 			...(data.vanafCent !== null && !data.voorbij
 				? {
 						offers: {
@@ -56,19 +66,24 @@
 					}
 				: {})
 		};
+		// Kruimelpad voor Google: Home › Tickets › Event
+		const kruimelpad = {
+			'@context': 'https://schema.org',
+			'@type': 'BreadcrumbList',
+			itemListElement: [
+				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+				{ '@type': 'ListItem', position: 2, name: 'Tickets', item: `${site}/tickets` },
+				{ '@type': 'ListItem', position: 3, name: data.event.naam, item: eventUrl }
+			]
+		};
 		// "<" escapen, zodat tekst uit de database het script-blok nooit kan afsluiten
-		return JSON.stringify(gegevens).replace(/</g, '\\u003c');
+		return JSON.stringify([gegevens, kruimelpad]).replace(/</g, '\\u003c');
 	});
 </script>
 
+<Seo {titel} {omschrijving} pad="/event/{data.event.slug}" afbeelding={deelFoto} afbeeldingAlt={fotoAlt} type="article" />
+
 <svelte:head>
-	<title>{titel}</title>
-	<meta property="og:title" content={titel} />
-	{#if omschrijving}
-		<meta name="description" content={omschrijving} />
-		<meta property="og:description" content={omschrijving} />
-	{/if}
-	<link rel="canonical" href={eventUrl} />
 	<!-- Gegevens voor Google (schema.org/Event): datum, plaats, prijs en foto in de zoekresultaten -->
 	{@html `<script type="application/ld+json">${googleGegevens}</script>`}
 </svelte:head>
@@ -81,6 +96,7 @@
 		naam={data.event.naam}
 		slug={data.event.slug}
 		toonNaam={false}
+		alt={fotoAlt}
 		sizes="(min-width: 1120px) 1120px, 100vw"
 		voorrang
 	/>

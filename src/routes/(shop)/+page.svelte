@@ -1,21 +1,65 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import EventKaart from '#lib/EventKaart.svelte';
 	import Vertrouwensbalk from '#lib/Vertrouwensbalk.svelte';
 	import Strepen from '#lib/Strepen.svelte';
 	import TrustBox from '#lib/TrustBox.svelte';
 	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
-	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
+	import { BEDRIJFSGEGEVENS as w, ingevuld } from '#lib/bedrijfsgegevens.js';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 
 	// Sfeerfoto's in de hero: zie PLEKKEN in src/lib/afbeeldingen.js
 	const groot = PLEKKEN.heroGroot;
 	const klein = PLEKKEN.heroKlein;
+
+	// Gegevens voor Google: wie we zijn (Organization) en de zoekfunctie van de site
+	// (WebSite), zodat Google de naam, het logo en de contactgegevens goed toont.
+	const googleGegevens = $derived.by(() => {
+		const site = page.data.siteUrl || page.url.origin;
+		const organisatie = {
+			'@type': 'Organization',
+			'@id': `${site}/#organisatie`,
+			name: w.handelsnaam,
+			legalName: w.bedrijfsnaam,
+			url: `${site}/`,
+			logo: `${site}/apple-touch-icon.png`,
+			...(ingevuld(w.email) ? { email: w.email } : {}),
+			...(ingevuld(w.telefoon) ? { telephone: w.telefoon } : {}),
+			address: {
+				'@type': 'PostalAddress',
+				streetAddress: w.adres,
+				postalCode: w.postcode,
+				addressLocality: w.plaats,
+				addressCountry: 'NL'
+			}
+		};
+		const website = {
+			'@type': 'WebSite',
+			'@id': `${site}/#website`,
+			name: w.handelsnaam,
+			url: `${site}/`,
+			inLanguage: 'nl-NL',
+			publisher: { '@id': organisatie['@id'] },
+			potentialAction: {
+				'@type': 'SearchAction',
+				target: { '@type': 'EntryPoint', urlTemplate: `${site}/tickets?q={search_term_string}` },
+				'query-input': 'required name=search_term_string'
+			}
+		};
+		// "<" escapen, zodat tekst nooit het script-blok kan afsluiten
+		return JSON.stringify({ '@context': 'https://schema.org', '@graph': [organisatie, website] }).replace(/</g, '\\u003c');
+	});
 </script>
 
+<Seo
+	titel="Tickets voor uitverkochte events kopen | {w.handelsnaam}"
+	omschrijving="Uitverkocht? Bij {w.handelsnaam} koop je tickets voor uitverkochte festivals, concerten, theater en sport. Veilig betalen met {w.betaalmethode}, tickets per mail."
+/>
+
 <svelte:head>
-	<title>{w.handelsnaam} – {w.heroTitel}</title>
-	<meta name="description" content="{w.heroTitel}. {w.heroTekst}" />
+	{@html `<script type="application/ld+json">${googleGegevens}</script>`}
 </svelte:head>
 
 <section class="hero">

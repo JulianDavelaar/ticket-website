@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import {
 		BEDRIJFSGEGEVENS as w,
 		postcodeEnPlaats,
@@ -7,9 +8,10 @@
 	} from '#lib/bedrijfsgegevens.js';
 </script>
 
-<svelte:head>
-	<title>Privacyverklaring · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Privacyverklaring | {w.handelsnaam}"
+	omschrijving="Welke gegevens {w.handelsnaam} verwerkt als je tickets bestelt of je aanmeldt voor de nieuwsbrief, waarom, en wat je rechten zijn."
+/>
 
 <article class="infopagina">
 	<h1>Privacyverklaring</h1>

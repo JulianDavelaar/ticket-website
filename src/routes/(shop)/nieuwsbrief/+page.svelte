@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { onMount } from 'svelte';
 	import NieuwsbriefFormulier from '#lib/NieuwsbriefFormulier.svelte';
 	import { nieuwsbriefAangemeld } from '#lib/nieuwsbriefPopup.js';
@@ -12,9 +13,10 @@
 	});
 </script>
 
-<svelte:head>
-	<title>Nieuwsbrief · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Nieuwsbrief: als eerste uitverkochte tickets | {w.handelsnaam}"
+	omschrijving="Meld je aan voor de nieuwsbrief van {w.handelsnaam} en hoor als eerste wanneer er tickets voor uitverkochte festivals, concerten en shows binnenkomen."
+/>
 
 <article class="smalle-pagina">
 	<h1>Nieuwsbrief</h1>
