@@ -45,6 +45,11 @@
 			het aantal tickets, je e-mailadres en, als je dat invult, je telefoonnummer.
 		</li>
 		<li>
+			Als je <strong>tickets aanbiedt</strong> (<a href="/tickets-verkopen">/tickets-verkopen</a>): het
+			event, de datum, het aantal en soort tickets, je vraagprijs, je naam, je e-mailadres en, als je
+			dat invult, je telefoonnummer en opmerking.
+		</li>
+		<li>
 			Bij een <strong>aanmelding voor de nieuwsbrief</strong>: je e-mailadres, je telefoonnummer
 			(als je dat invult), per kanaal (e-mail, WhatsApp/sms) het moment waarop je toestemming gaf,
 			en wanneer je je aanmelding bevestigde of je uitschreef.
@@ -58,6 +63,7 @@
 		<li>Om je een bevestiging van je betaling te sturen.</li>
 		<li>Om een terugbetaling uit te voeren als dat nodig is.</li>
 		<li>Om op je aanvraag te reageren.</li>
+		<li>Om op je aanbod van tickets te reageren.</li>
 		<li>
 			Om je de nieuwsbrief te sturen, alleen via de kanalen waarvoor je toestemming gaf. Je kunt je
 			altijd uitschrijven via de link in elke mail.
@@ -146,7 +152,8 @@
 	- [[STATISTIEKEN: omschrijving Vercel Web Analytics + verwijzing naar Vercel]]
 	- [[CONCEPT]]-blok bovenaan weghalen
 	Feitelijk (klopt met de code): e-mailadres, bestelgegevens en Mollie-kenmerk worden bewaard;
-	bij aanvragen: event, datum, aantal, e-mail, telefoon; bij de nieuwsbrief: e-mail, telefoon,
+	bij aanvragen: event, datum, aantal, e-mail, telefoon;
+	bij aanbiedingen (/tickets-verkopen): event, datum, aantal, soort, vraagprijs, naam, e-mail, telefoon, opmerking; bij de nieuwsbrief: e-mail, telefoon,
 	toestemming per kanaal met tijdstip, bevestigd/uitgeschreven;
 	cookies alleen winkelwagen (30 min) en admin_sessie; verwerkers Supabase, Mollie, Resend, Vercel.
 -->
