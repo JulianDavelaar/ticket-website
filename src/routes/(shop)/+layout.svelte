@@ -19,6 +19,7 @@
 		{ href: '/tickets', tekst: 'Tickets' },
 		{ href: '/hoe-het-werkt', tekst: 'Hoe het werkt' },
 		{ href: '/aanvragen', tekst: 'Aanvragen' },
+		{ href: '/tickets-verkopen', tekst: 'Verkopen' },
 		{ href: '/faq', tekst: 'FAQ' },
 		{ href: '/contact', tekst: 'Contact' }
 	];
@@ -166,6 +167,7 @@
 					<li><a href="/hoe-het-werkt">Hoe het werkt</a></li>
 					<li><a href="/faq">Veelgestelde vragen</a></li>
 					<li><a href="/aanvragen">Tickets aanvragen</a></li>
+					<li><a href="/tickets-verkopen">Tickets verkopen</a></li>
 					<li><a href="/nieuwsbrief">Nieuwsbrief</a></li>
 				</ul>
 			</section>

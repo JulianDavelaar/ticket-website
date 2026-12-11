@@ -1656,7 +1656,8 @@ main.container {
 .shop input[type='date'],
 .shop input[type='number'],
 .shop input:not([type]),
-.shop select {
+.shop select,
+.shop textarea {
 	font: inherit;
 	width: 100%;
 	padding: 11px 14px;
@@ -1667,7 +1668,13 @@ main.container {
 	color: var(--kleur-tekst);
 }
 
-.shop input[aria-invalid='true'] {
+.shop textarea {
+	resize: vertical;
+	min-height: 96px;
+}
+
+.shop input[aria-invalid='true'],
+.shop textarea[aria-invalid='true'] {
 	border: 2px solid var(--kleur-fout);
 }
 
@@ -2017,6 +2024,11 @@ main.container {
 	max-width: 640px;
 	margin: 0 auto;
 	text-align: center;
+}
+
+/* /tickets-verkopen: op smalle schermen elk veld op een eigen regel */
+.verkopen .veld-rij {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .aanvragen-foto {

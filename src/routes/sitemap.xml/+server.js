@@ -9,6 +9,7 @@ const VASTE_PAGINAS = [
 	{ pad: '/', prioriteit: '1.0', frequentie: 'daily' },
 	{ pad: '/tickets', prioriteit: '0.9', frequentie: 'daily' },
 	{ pad: '/aanvragen', prioriteit: '0.6', frequentie: 'monthly' },
+	{ pad: '/tickets-verkopen', prioriteit: '0.6', frequentie: 'monthly' },
 	{ pad: '/hoe-het-werkt', prioriteit: '0.5', frequentie: 'monthly' },
 	{ pad: '/faq', prioriteit: '0.5', frequentie: 'monthly' },
 	{ pad: '/contact', prioriteit: '0.4', frequentie: 'yearly' },
