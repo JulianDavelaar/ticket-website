@@ -52,6 +52,16 @@ export const PLEKKEN = {
 		hoogte: 1066
 	},
 
+	// /tickets-verkopen: de brede foto boven het formulier (net als /aanvragen).
+	// Wordt bijgesneden tot 16:7 (breed en laag). Advies: 1600×700 px.
+	verkopen: {
+		bestand: 'festival-handen.webp',
+		klein: 'klein/festival-handen.webp',
+		alt: 'Festivalgangers steken hun handen in de lucht bij zonsondergang',
+		breedte: 1600,
+		hoogte: 1066
+	},
+
 	// Reserve voor een event zonder eigen foto (homepage, /tickets, eventpagina).
 	// null = een kleurverloop met de eventnaam (standaard).
 	// Of bv. { bestand: 'mijn-foto.webp', alt: '' } (alt leeg: de naam staat er al naast).
