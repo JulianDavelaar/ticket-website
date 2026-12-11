@@ -51,11 +51,8 @@
 <svelte:head>
 	<!-- Deelplaatje voor WhatsApp, Facebook, LinkedIn enz. (zie scripts/maak-afbeeldingen.mjs) -->
 	<meta property="og:site_name" content={w.handelsnaam} />
-	<meta property="og:type" content="website" />
-	<meta property="og:image" content="{page.url.origin}/og-image.png" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="{w.handelsnaam}: {w.heroTitel}" />
+	<!-- Titel, omschrijving, canonical en deelplaatje zet elke pagina zelf met <Seo> (src/lib/Seo.svelte) -->
+	<meta property="og:locale" content="nl_NL" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 

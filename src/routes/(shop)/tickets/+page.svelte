@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import EventKaart from '#lib/EventKaart.svelte';
 	import EventBeeld from '#lib/EventBeeld.svelte';
 	import Badges from '#lib/Badges.svelte';
@@ -9,9 +10,11 @@
 	let { data, form } = $props();
 </script>
 
-<svelte:head>
-	<title>Alle tickets · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel={data.zoekterm ? `Tickets voor “${data.zoekterm}” | ${w.handelsnaam}` : `Alle tickets voor uitverkochte events | ${w.handelsnaam}`}
+	omschrijving="Bekijk alle beschikbare tickets voor uitverkochte festivals, concerten en shows. Zoek op event of plaats en bestel direct, veilig met {w.betaalmethode}."
+	noindex={!!data.zoekterm}
+/>
 
 <h1>Alle tickets</h1>
 
