@@ -5,6 +5,7 @@
 	import Strepen from '#lib/Strepen.svelte';
 	import { BEKENDE_NAMEN } from '#lib/bekende-events.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
+	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
 
 	let { data, form } = $props();
 
@@ -13,6 +14,10 @@
 	// aria-attributen voor een veld met (mogelijk) een foutmelding
 	const foutAttr = (veld) =>
 		fout(veld) ? { 'aria-invalid': 'true', 'aria-describedby': `fout-${veld}` } : {};
+
+	// Sfeerfoto: zie PLEKKEN.verkopen in src/lib/afbeeldingen.js
+	const foto = PLEKKEN.verkopen;
+	const fotoBron = foto ? imgBron(foto) : null;
 
 	// Suggesties in het eventveld: eerst de events op de site, dan bekende festivals en locaties.
 	const suggesties = $derived([...new Set([...data.eventNamen, ...BEKENDE_NAMEN])]);
@@ -33,6 +38,18 @@
 		</p>
 	</div>
 
+	{#if foto && fotoBron}
+		<img
+			class="aanvragen-foto"
+			src={fotoBron.src}
+			srcset={fotoBron.srcset}
+			sizes={fotoBron.srcset ? '(min-width: 700px) 640px, 100vw' : undefined}
+			width={fotoBron.width}
+			height={fotoBron.height}
+			alt={foto.alt}
+		/>
+	{/if}
+
 	{#if data.verzonden}
 		<div class="melding goed" role="status">
 			<strong>Bedankt, we hebben je aanbod ontvangen.</strong>
@@ -51,6 +68,7 @@
 					name="event_naam"
 					type="text"
 					list="event-suggesties"
+					placeholder="Bijv. Lowlands of Pinkpop"
 					autocomplete="off"
 					required
 					maxlength="200"
@@ -117,7 +135,7 @@
 						name="vraagprijs"
 						type="text"
 						inputmode="decimal"
-						placeholder="€"
+						placeholder="Bijv. € 75"
 						value={waarde('vraagprijs')}
 						{...foutAttr('vraagprijs')}
 					/>
@@ -131,6 +149,7 @@
 					id="naam"
 					name="naam"
 					type="text"
+					placeholder="Bijv. Sanne de Vries"
 					autocomplete="name"
 					required
 					maxlength="100"
@@ -147,6 +166,7 @@
 						id="email"
 						name="email"
 						type="email"
+						placeholder="naam@voorbeeld.nl"
 						autocomplete="email"
 						required
 						value={waarde('email')}
@@ -161,6 +181,7 @@
 						id="telefoon"
 						name="telefoon"
 						type="tel"
+						placeholder="06 12345678"
 						autocomplete="tel"
 						value={waarde('telefoon')}
 						{...foutAttr('telefoon')}
