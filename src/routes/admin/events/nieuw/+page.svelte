@@ -18,7 +18,7 @@
 	const invoer = $derived(form?.stap === 'invoer' ? form.invoer : { naam: '', afbeelding: '', prijs: '', aantal: '1', extra: '' });
 	const fouten = $derived(form?.stap === 'invoer' ? form.fouten : {});
 
-	const leegEvent = { naam: '', datum: '', plaats: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '', zittend: false, seoTitel: '', seoBeschrijving: '' };
+	const leegEvent = { naam: '', datum: '', plaats: '', locatie: '', slug: '', beschrijving: '', website: '', afbeelding: '', zittend: false, uitgelicht: false, seoTitel: '', seoBeschrijving: '' };
 	const leegTicket = { dag: '', soort: 'Regular', inkoop: '', verkoop: '', aantal: '1' };
 
 	const zekerheidTekst = {

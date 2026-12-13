@@ -15,6 +15,7 @@ import { UPLOAD_PATROON } from '#lib/afbeeldingen.js';
 import { geldigePlaats } from '#lib/locatie.js';
 import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 import { STANDAARD_SOORTEN } from '#lib/ticketgroepen.js';
+import { eventsMetTekst, vergelijkbareEvents, dubbeleTeksten } from './unieke-teksten.js';
 
 const MODEL = 'claude-opus-5-5';
 
@@ -67,10 +68,18 @@ const LISTING_TOOL = {
 			beschrijving: {
 				type: 'string',
 				description:
-					'Eigen, enthousiaste beschrijving in het Nederlands, 2 tot 4 korte alinea\'s gescheiden door een lege regel, samen 80 tot 200 woorden. Niet letterlijk overnemen van andere sites.'
+					'Unieke beschrijving in het Nederlands, 3 tot 4 korte alinea\'s gescheiden door een lege regel, samen 150 tot 250 woorden. Eventnaam in de eerste zin. Volledig eigen tekst: niets overnemen van andere sites en niet lijken op de bestaande listings die je krijgt.'
 			},
-			seo_titel: { type: 'string', description: 'Paginatitel voor Google, max. 60 tekens, bv. "Lowlands 2027 tickets kopen | Biddinghuizen".' },
-			seo_beschrijving: { type: 'string', description: 'Meta-omschrijving voor Google, 120 tot 155 tekens, wervend, met de eventnaam en "tickets".' },
+			seo_titel: {
+				type: 'string',
+				description:
+					'Paginatitel voor Google, 40 tot 60 tekens, begint met de eventnaam, met "tickets" en het jaar of de plaats, bv. "Lowlands 2027 tickets kopen | Biddinghuizen". Anders dan de titels van de bestaande listings (zet er bv. de dag of ticketsoort in).'
+			},
+			seo_beschrijving: {
+				type: 'string',
+				description:
+					'Meta-omschrijving voor Google, 120 tot 155 tekens: eventnaam, "tickets", wanneer en waar, en een reden om te klikken (bv. veilig betalen met iDEAL, tickets per mail). Een volledige zin, uniek, niet dezelfde opbouw als de bestaande listings.'
+			},
 			ticket_dag: {
 				type: 'string',
 				description: 'Dag van het ticket als de beheerder dat noemde (bv. "Zaterdag"), anders lege string.'
@@ -96,9 +105,21 @@ const SYSTEEM = `Je maakt event-listings voor ${BEDRIJFSGEGEVENS.handelsnaam}, e
 
 De beheerder geeft je alleen een eventnaam, soms een foto en een prijs. Jij:
 1. Zoekt op internet op wat het event is: de officiële naam, de eerstvolgende editie (datum en begintijd), de plaats, de zaal of het terrein, en de officiële website. Gebruik de officiële site van de organisator als bron waar dat kan. Staat er een poster op de foto, gebruik dan ook wat daarop staat.
-2. Schrijft een eigen beschrijving in het Nederlands: enthousiast maar eerlijk, in de je-vorm, zonder overdreven beloftes. Noem wat voor event het is, wat je kunt verwachten en waar en wanneer het is. Neem geen tekst letterlijk over. Zeg niets over prijzen, beschikbaarheid of "laatste tickets". Geen emoji.
+2. Schrijft een eigen beschrijving in het Nederlands: enthousiast maar eerlijk, in de je-vorm, zonder overdreven beloftes. Zeg niets over prijzen, beschikbaarheid of "laatste tickets". Geen emoji.
 3. Maakt een SEO-titel en meta-omschrijving waarop mensen in Google zoeken (eventnaam + "tickets" + plaats of jaar).
-4. Levert alles in met het hulpmiddel listing_inleveren. Weet je iets niet zeker, vul dan je beste schatting in en zet in "opmerkingen" wat de beheerder moet nakijken. Vind je het event helemaal niet, laat datum, plaats en zaal dan leeg en leg dat uit in "opmerkingen".
+4. Levert alles in met het hulpmiddel listing_inleveren.
+
+Uniek schrijven (belangrijk):
+- Elke listing op de site moet een eigen tekst hebben. Google ziet (bijna) dezelfde teksten als dubbele inhoud en laat dan maar één pagina zien.
+- Je krijgt de teksten van bestaande listings die op dit event lijken (andere dag, ander jaar, ander event in dezelfde plaats). Kies een andere invalshoek, een andere openingszin en een andere opbouw. Hergebruik geen zinnen of vaste formuleringen daaruit.
+- Gebruik wat dit event uniek maakt: het genre, de artiesten of het programma, de sfeer, de geschiedenis van het event, de zaal of het terrein, de plaats, bereikbaarheid. Zoek die details op; algemene zinnen die bij elk event passen zijn niet goed.
+- Geen standaardzinnen zoals "Ben jij er klaar voor?", "Mis het niet!", "Dit wil je niet missen", "een onvergetelijke ervaring" of "Zet de datum alvast in je agenda".
+- Neem nooit tekst over van de organisator, ticketshops of andere doorverkoopsites, ook niet in andere woorden zin voor zin.
+
+SEO:
+- Zet de eventnaam in de eerste zin van de beschrijving en verwerk het jaar, de plaats, de zaal en een zoekterm als "tickets kopen" of "tickets voor [event]" op een natuurlijke manier, zonder op te sommen of steeds te herhalen.
+- Schrijf voor mensen: korte alinea's, concrete informatie (wat, wie, wanneer, waar), en eindig met een zin over tickets bij ${BEDRIJFSGEGEVENS.handelsnaam} (zonder beloftes over beschikbaarheid).
+- SEO-titel en meta-omschrijving moeten verschillen van die van de bestaande listings. Heeft hetzelfde event al een listing, zet dan de dag, het weekend of de ticketsoort erin. Weet je iets niet zeker, vul dan je beste schatting in en zet in "opmerkingen" wat de beheerder moet nakijken. Vind je het event helemaal niet, laat datum, plaats en zaal dan leeg en leg dat uit in "opmerkingen".
 
 Zoek gericht en niet langer dan nodig: meestal zijn een paar zoekopdrachten genoeg.`;
 
@@ -126,13 +147,15 @@ function vandaag() {
 export async function maakListing({ naam, afbeelding, prijs, extra }) {
 	if (!client) return { melding: 'De AI staat nog niet aan: zet ANTHROPIC_API_KEY in Vercel (zie de uitleg in de pull request).' };
 
-	const foto = await fotoVoorClaude(afbeelding);
+	const [foto, alleEvents] = await Promise.all([fotoVoorClaude(afbeelding), eventsMetTekst().catch(() => [])]);
+	const lijkendOp = vergelijkbareEvents({ naam }, alleEvents);
 	const tekst = [
 		`Vandaag is het ${vandaag()}.`,
 		`Eventnaam (zoals de beheerder hem typte): ${naam}`,
 		`Verkoopprijs per ticket: € ${prijs}`,
 		extra ? `Extra info van de beheerder: ${extra}` : null,
 		foto ? 'Hierboven staat de foto die bij het event hoort.' : 'Er is geen eigen foto meegegeven.',
+		bestaandeListings(lijkendOp),
 		'Zoek het event op en lever de listing in.'
 	]
 		.filter(Boolean)
@@ -147,10 +170,11 @@ export async function maakListing({ naam, afbeelding, prijs, extra }) {
 	];
 
 	let container;
+	let herkansingen = 0;
 	try {
 		// Web search draait bij Anthropic in een lus; die kan "pauzeren" (pause_turn).
 		// Dan sturen we het antwoord ongewijzigd terug en gaat Claude verder.
-		for (let ronde = 0; ronde < 6; ronde++) {
+		for (let ronde = 0; ronde < 8; ronde++) {
 			const antwoord = await client.beta.messages.create({
 				model: MODEL,
 				max_tokens: 16000,
@@ -166,7 +190,32 @@ export async function maakListing({ naam, afbeelding, prijs, extra }) {
 			if (antwoord.container?.id) container = antwoord.container.id;
 
 			const ingeleverd = antwoord.content.find((blok) => blok.type === 'tool_use' && blok.name === LISTING_TOOL.name);
-			if (ingeleverd) return { listing: netjes(ingeleverd.input) };
+			if (ingeleverd) {
+				const listing = netjes(ingeleverd.input);
+				const dubbel = dubbeleTeksten(listing, alleEvents);
+				const problemen = Object.values(dubbel);
+				if (problemen.length === 0) return { listing };
+				if (herkansingen < 2) {
+					// Te veel als een bestaande listing: laten herschrijven.
+					herkansingen++;
+					berichten.push({ role: 'assistant', content: antwoord.content });
+					berichten.push({
+						role: 'user',
+						content: [
+							{
+								type: 'tool_result',
+								tool_use_id: ingeleverd.id,
+								is_error: true,
+								content: `Niet uniek genoeg, herschrijf en lever opnieuw in:\n- ${problemen.join('\n- ')}\nHoud de feiten (datum, plaats, zaal, website) gelijk; schrijf alleen de teksten opnieuw, met een andere opening en opbouw.`
+							}
+						]
+					});
+					continue;
+				}
+				// Na twee herkansingen nog steeds dubbel: inleveren met een waarschuwing.
+				listing.opmerkingen = [listing.opmerkingen, `Let op, nog niet uniek: ${problemen.join(' ')}`].filter(Boolean).join(' ').slice(0, 900);
+				return { listing };
+			}
 
 			if (antwoord.stop_reason === 'refusal') {
 				return { melding: 'De AI wilde dit event niet verwerken. Probeer een andere omschrijving.' };
@@ -187,6 +236,22 @@ export async function maakListing({ naam, afbeelding, prijs, extra }) {
 		}
 		return { melding: 'De AI is niet bereikbaar. Probeer het opnieuw.' };
 	}
+}
+
+/** De teksten van vergelijkbare listings, zodat Claude iets anders schrijft. */
+function bestaandeListings(events) {
+	if (events.length === 0) return null;
+	const blokken = events.map((e) =>
+		[
+			`### ${e.naam}${e.plaats ? ` (${e.plaats})` : ''}`,
+			e.seo_titel ? `SEO-titel: ${e.seo_titel}` : null,
+			e.seo_beschrijving ? `Meta-omschrijving: ${e.seo_beschrijving}` : null,
+			e.beschrijving ? `Beschrijving: ${String(e.beschrijving).slice(0, 1200)}` : null
+		]
+			.filter(Boolean)
+			.join('\n')
+	);
+	return `\nDeze listings staan al op de site en lijken op dit event. Jouw teksten moeten hier duidelijk van verschillen (andere opening, andere opbouw, andere zinnen, andere SEO-titel):\n\n${blokken.join('\n\n')}\n`;
 }
 
 const DATUM_PATROON = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;

@@ -5,16 +5,17 @@
 	Placeholders ([[…]]) uit bedrijfsgegevens.js verschijnen hier tot je ze invult.
 -->
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { BEDRIJFSGEGEVENS as w, ingevuld, whatsappLink } from '#lib/bedrijfsgegevens.js';
 	import Strepen from '#lib/Strepen.svelte';
 
 	const whatsapp = whatsappLink('Hoi, ik heb een vraag over ');
 </script>
 
-<svelte:head>
-	<title>Veelgestelde vragen · {w.handelsnaam}</title>
-	<meta name="description" content="Antwoorden over levering, betalen, terugbetalen en de geldigheid van tickets." />
-</svelte:head>
+<Seo
+	titel="Veelgestelde vragen over tickets kopen | {w.handelsnaam}"
+	omschrijving="Hoe krijg ik mijn tickets, hoe betaal ik en wanneer krijg ik mijn geld terug? Lees de antwoorden op de meestgestelde vragen over bestellen bij {w.handelsnaam}."
+/>
 
 <div class="paginakop">
 	<Strepen hoek="rechtsboven" class="strepen-klein" />

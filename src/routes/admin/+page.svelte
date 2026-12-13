@@ -173,6 +173,70 @@
 	{/if}
 </section>
 
+<!-- Aangeboden tickets via /tickets-verkopen (wij kopen in) -->
+<section id="aanbiedingen">
+	<h2>
+		Aangeboden tickets
+		<span class="teller">{data.aanbiedingen.filter((a) => a.status === 'nieuw').length}</span>
+		<span class="zacht">nieuw</span>
+	</h2>
+
+	{#if data.aanbiedingen.length === 0}
+		<p class="leeg">Nog geen aangeboden tickets.</p>
+	{:else}
+		<div class="tabel-kader">
+			<table>
+				<thead>
+					<tr>
+						<th>Binnen</th>
+						<th>Event</th>
+						<th>Datum</th>
+						<th class="getal">Aantal</th>
+						<th class="getal">Vraagprijs</th>
+						<th>Verkoper</th>
+						<th>Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.aanbiedingen as aanbieding (aanbieding.id)}
+						<tr class:afgehandeld={aanbieding.status === 'afgehandeld'}>
+							<td class="nowrap">{formatKortDatum(aanbieding.aangemaakt_op)}</td>
+							<td>
+								{aanbieding.event_naam}
+								{#if aanbieding.soort}<br /><span class="zacht">{aanbieding.soort}</span>{/if}
+								{#if aanbieding.opmerking}<div class="zacht klein" style="white-space:pre-line;max-width:32ch;">{aanbieding.opmerking}</div>{/if}
+							</td>
+							<td class="nowrap">{aanbieding.datum}</td>
+							<td class="getal">{aanbieding.aantal}</td>
+							<td class="getal nowrap">
+								{aanbieding.vraagprijs_cent === null ? '–' : formatEuro(aanbieding.vraagprijs_cent)}
+							</td>
+							<td>
+								{aanbieding.naam}<br />
+								<a
+									href="mailto:{aanbieding.email}?subject={encodeURIComponent(`Je tickets voor ${aanbieding.event_naam}`)}"
+									>{aanbieding.email}</a
+								>
+								{#if aanbieding.telefoon}<div class="zacht klein">{aanbieding.telefoon}</div>{/if}
+							</td>
+							<td class="nowrap">
+								{#if aanbieding.status === 'nieuw'}
+									<form method="POST" action="?/aanbiedingAfgehandeld" use:enhance>
+										<input type="hidden" name="aanbieding_id" value={aanbieding.id} />
+										<button type="submit" class="secundair klein-knop">Afgehandeld</button>
+									</form>
+								{:else}
+									<span class="zacht">afgehandeld</span>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
+
 <!-- Nieuwsbrief: alleen tellingen (versturen komt later) -->
 <section>
 	<h2>Nieuwsbrief</h2>

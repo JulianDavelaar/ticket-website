@@ -1,7 +1,7 @@
 // POST /api/kijkers  { event_id }  →  { nu: <aantal> }
 // De eventpagina meldt zich hiermee elke 30 seconden. Het antwoord is het echte
 // aantal verschillende bezoekers dat het event de afgelopen 2 minuten bekeek
-// (zie supabase/fase15.sql). Geen persoonsgegevens: alleen een willekeurige
+// (zie supabase/fase17.sql). Geen persoonsgegevens: alleen een willekeurige
 // code per browser in een cookie.
 import { json } from '@sveltejs/kit';
 import { supabase } from '#lib/server/supabase.js';

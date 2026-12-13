@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
 
@@ -9,8 +10,9 @@
 	const reviewLink = trustpilotReviewLink();
 </script>
 
+<Seo titel="Je bestelling · {BEDRIJFSGEGEVENS.handelsnaam}" noindex />
+
 <svelte:head>
-	<title>Je bestelling · {BEDRIJFSGEGEVENS.handelsnaam}</title>
 	{#if data.fase === 'verwerken'}
 		<!-- Zolang de betaling nog niet verwerkt is: elke 3 seconden opnieuw laden. -->
 		<meta http-equiv="refresh" content="3" />

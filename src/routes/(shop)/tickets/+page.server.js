@@ -22,16 +22,25 @@ export async function load({ url, locals }) {
 			)
 		: alleEvents;
 
-	// Uitgelicht: meeste beschikbare tickets eerst (bij gelijkspel: eerstvolgende datum).
+	// Uitgelicht: eerst de events die in de admin zijn aangevinkt (op datum), daarna
+	// aangevuld met de meeste beschikbare tickets (bij gelijkspel: eerstvolgende datum).
 	// Alleen zonder zoekterm, en pas vanaf 2 events (met één event valt er niets uit te lichten).
 	const uitgelicht =
 		!zoek && alleEvents.length >= 2
 			? [...alleEvents]
-					.sort((a, b) => b.aantalBeschikbaar - a.aantalBeschikbaar || a.datum.localeCompare(b.datum))
+					.sort(
+						(a, b) =>
+							Number(b.uitgelicht) - Number(a.uitgelicht) ||
+							(a.uitgelicht && b.uitgelicht ? 0 : b.aantalBeschikbaar - a.aantalBeschikbaar) ||
+							a.datum.localeCompare(b.datum)
+					)
 					.slice(0, AANTAL_UITGELICHT)
 			: [];
 
-	return { zoekterm, uitgelicht, events };
+	// Staat er minstens één aangevinkt event tussen, dan heet het "Onze tips"
+	const metTips = uitgelicht.some((event) => event.uitgelicht);
+
+	return { zoekterm, uitgelicht, metTips, events };
 }
 
 export const actions = {

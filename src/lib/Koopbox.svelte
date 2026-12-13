@@ -3,10 +3,11 @@
 
 	Alles wat hier over drukte of schaarste staat, is ECHT (ACM: nep-urgentie is
 	misleidend en verboden). Daarom:
-	- "X mensen bekijken dit nu": echte teller (src/routes/api/kijkers, fase15.sql),
+	- "X mensen bekijken dit nu": echte teller (src/routes/api/kijkers, fase17.sql),
 	  alleen bij 2 of meer.
 	- "X verkocht deze week": echte verkopen (verkocht_sinds), alleen bij 3 of meer.
-	- "X mensen zoeken tickets": echte aanvragen via /aanvragen (30 dagen), bij 2 of meer.
+	- "X mensen zoeken ook tickets": echte aanvragen via /aanvragen (30 dagen), bij 2 of meer.
+	  ALLEEN als er geen tickets zijn: zijn ze er wel, dan klopt "zoeken" niet (keuze juul).
 	- "Nog maar X": echte voorraad.
 	Geen afteltimers of getallen die niet uit de database komen.
 
@@ -103,16 +104,13 @@
 		</div>
 
 		<!-- Echte vraag (zie uitleg bovenaan dit bestand) -->
-		{#if (kijkers ?? 0) >= 2 || vraag.verkochtWeek >= 3 || vraag.zoekers >= 2}
+		{#if (kijkers ?? 0) >= 2 || vraag.verkochtWeek >= 3}
 			<ul class="vraag" aria-label="Drukte bij dit event">
 				{#if (kijkers ?? 0) >= 2}
 					<li class="vraag-regel live"><span class="live-stip" aria-hidden="true"></span> <span><strong>{kijkers} mensen</strong> bekijken dit event nu</span></li>
 				{/if}
 				{#if vraag.verkochtWeek >= 3}
 					<li class="vraag-regel"><span aria-hidden="true">🔥</span> <span><strong>{vraag.verkochtWeek} tickets</strong> verkocht deze week</span></li>
-				{/if}
-				{#if vraag.zoekers >= 2}
-					<li class="vraag-regel"><span aria-hidden="true">🙋</span> <span><strong>{vraag.zoekers} mensen</strong> zoeken nog tickets</span></li>
 				{/if}
 			</ul>
 		{/if}

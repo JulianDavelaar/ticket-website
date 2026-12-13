@@ -45,7 +45,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 		supabase
 			.from('events')
 			.select(
-				'id, naam, datum, plaats, locatie, slug, afbeelding, tickets (id, dag, soort, verkoopprijs_cent, status, afbeelding)'
+				'id, naam, datum, plaats, locatie, slug, afbeelding, uitgelicht, tickets (id, dag, soort, verkoopprijs_cent, status, afbeelding)'
 			)
 			.gte('datum', new Date().toISOString())
 			.is('verborgen_op', null) // verborgen events (zie /admin/events) niet tonen
@@ -74,6 +74,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 			locatie: formatLocatie(event), // "Zaal, Plaats"
 			slug: event.slug,
 			afbeelding: event.afbeelding,
+			uitgelicht: event.uitgelicht,
 			aantalBeschikbaar: beschikbaar.length,
 			vanafCent: beschikbaar[0]?.verkoopprijs_cent ?? null,
 			soorten: soortenOverzicht(beschikbaar),

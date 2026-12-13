@@ -5,7 +5,8 @@
 	  3. anders de vaste reserve-afbeelding (PLEKKEN.eventZonderFoto / tickettypeZonderFoto),
 	  4. anders een kleurverloop met de eventnaam.
 	Standaard decoratief (alt=""), want de naam staat er als tekst naast. Met
-	beschrijf=true krijgt de foto de alt-tekst uit afbeeldingen.js (eventkaarten).
+	beschrijf=true krijgt de foto de alt-tekst uit afbeeldingen.js (eventkaarten). Met
+	alt="…" een eigen alt-tekst (bv. de grote foto op de eventpagina, voor Google).
 	Vult het omringende element; geef dat een hoogte of aspect-ratio.
 -->
 <script>
@@ -16,7 +17,7 @@
 	 * @type {{
 	 *   afbeelding?: string | null, reserve?: string | null, soort?: 'event' | 'tickettype',
 	 *   naam: string, slug: string,
-	 *   sizes?: string, voorrang?: boolean, toonNaam?: boolean, beschrijf?: boolean, class?: string
+	 *   sizes?: string, voorrang?: boolean, toonNaam?: boolean, beschrijf?: boolean, alt?: string | null, class?: string
 	 * }}
 	 * voorrang: true voor de grote foto bovenaan de pagina (niet lui laden)
 	 */
@@ -30,6 +31,7 @@
 		voorrang = false,
 		toonNaam = true,
 		beschrijf = false,
+		alt = null,
 		class: klasse = ''
 	} = $props();
 
@@ -50,7 +52,7 @@
 		sizes={bron.srcset ? sizes : undefined}
 		width={bron.width}
 		height={bron.height}
-		alt={beschrijf ? (foto?.alt ?? '') : ''}
+		alt={alt ?? (beschrijf ? (foto?.alt ?? '') : '')}
 		loading={voorrang ? 'eager' : 'lazy'}
 		fetchpriority={voorrang ? 'high' : undefined}
 		decoding="async"

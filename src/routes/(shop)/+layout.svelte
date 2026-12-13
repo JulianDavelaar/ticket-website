@@ -19,6 +19,7 @@
 		{ href: '/tickets', tekst: 'Tickets' },
 		{ href: '/hoe-het-werkt', tekst: 'Hoe het werkt' },
 		{ href: '/aanvragen', tekst: 'Aanvragen' },
+		{ href: '/tickets-verkopen', tekst: 'Verkopen' },
 		{ href: '/faq', tekst: 'FAQ' },
 		{ href: '/contact', tekst: 'Contact' }
 	];
@@ -51,11 +52,8 @@
 <svelte:head>
 	<!-- Deelplaatje voor WhatsApp, Facebook, LinkedIn enz. (zie scripts/maak-afbeeldingen.mjs) -->
 	<meta property="og:site_name" content={w.handelsnaam} />
-	<meta property="og:type" content="website" />
-	<meta property="og:image" content="{page.url.origin}/og-image.png" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="{w.handelsnaam}: {w.heroTitel}" />
+	<!-- Titel, omschrijving, canonical en deelplaatje zet elke pagina zelf met <Seo> (src/lib/Seo.svelte) -->
+	<meta property="og:locale" content="nl_NL" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
@@ -169,6 +167,7 @@
 					<li><a href="/hoe-het-werkt">Hoe het werkt</a></li>
 					<li><a href="/faq">Veelgestelde vragen</a></li>
 					<li><a href="/aanvragen">Tickets aanvragen</a></li>
+					<li><a href="/tickets-verkopen">Tickets verkopen</a></li>
 					<li><a href="/nieuwsbrief">Nieuwsbrief</a></li>
 				</ul>
 			</section>

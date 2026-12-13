@@ -1,10 +1,12 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 </script>
 
-<svelte:head>
-	<title>Herroeping en terugbetaling · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Herroeping en terugbetaling | {w.handelsnaam}"
+	omschrijving="Wanneer krijg je je geld terug bij {w.handelsnaam}? Lees hoe herroeping en terugbetaling werken; terugbetalen gebeurt binnen {w.terugbetaaltermijn}."
+/>
 
 <article class="infopagina">
 	<h1>Herroeping en terugbetaling</h1>

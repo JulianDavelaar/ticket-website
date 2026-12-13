@@ -1,10 +1,12 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { BEDRIJFSGEGEVENS as w, postcodeEnPlaats } from '#lib/bedrijfsgegevens.js';
 </script>
 
-<svelte:head>
-	<title>Algemene voorwaarden · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel="Algemene voorwaarden | {w.handelsnaam}"
+	omschrijving="De algemene voorwaarden van {w.handelsnaam}: bestellen, betalen, levering van je tickets per mail en terugbetalen."
+/>
 
 <article class="infopagina">
 	<h1>Algemene voorwaarden</h1>

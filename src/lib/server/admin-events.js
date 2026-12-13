@@ -140,7 +140,8 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 		seoTitel: tekst(formData, 'seo_titel').replace(/\s+/g, ' '),
 		seoBeschrijving: tekst(formData, 'seo_beschrijving').replace(/\s+/g, ' '),
 		// Vinkje: aangevinkt = 'ja', anders ontbreekt het veld
-		zittend: formData.get('zittend') === 'ja'
+		zittend: formData.get('zittend') === 'ja',
+		uitgelicht: formData.get('uitgelicht') === 'ja'
 	};
 	const fouten = {};
 
@@ -207,7 +208,8 @@ export function leesEventFormulier(formData, { oudeDatum } = {}) {
 			afbeelding: leesAfbeelding(waarden.afbeelding),
 			zittend: waarden.zittend,
 			seo_titel: waarden.seoTitel || null,
-			seo_beschrijving: waarden.seoBeschrijving || null
+			seo_beschrijving: waarden.seoBeschrijving || null,
+			uitgelicht: waarden.uitgelicht
 		}
 	};
 }

@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import EventKaart from '#lib/EventKaart.svelte';
 	import EventBeeld from '#lib/EventBeeld.svelte';
 	import Badges from '#lib/Badges.svelte';
@@ -9,9 +10,11 @@
 	let { data, form } = $props();
 </script>
 
-<svelte:head>
-	<title>Alle tickets · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel={data.zoekterm ? `Tickets voor “${data.zoekterm}” | ${w.handelsnaam}` : `Alle tickets voor uitverkochte events | ${w.handelsnaam}`}
+	omschrijving="Bekijk alle beschikbare tickets voor uitverkochte festivals, concerten en shows. Zoek op event of plaats en bestel direct, veilig met {w.betaalmethode}."
+	noindex={!!data.zoekterm}
+/>
 
 <h1>Alle tickets</h1>
 
@@ -28,8 +31,10 @@
 {#if data.uitgelicht.length > 0}
 	<section class="sectie">
 		<h2>Uitgelicht</h2>
-		<p class="zacht">Events met de meeste beschikbare tickets.</p>
-		<ul class="kaartenraster">
+		<p class="zacht">
+			{data.metTips ? 'Onze tips voor jou.' : 'Events met de meeste beschikbare tickets.'}
+		</p>
+		<ul class="kaartenraster carrousel">
 			{#each data.uitgelicht as event (event.slug)}
 				<li><EventKaart {event} /></li>
 			{/each}
@@ -68,3 +73,36 @@
 		{/each}
 	{/if}
 </section>
+
+<style>
+	/* Mobiel: "Uitgelicht" als swipebare carrousel (CSS scroll-snap, geen JS).
+	   Kaarten van 85% breed, zodat de volgende kaart net in beeld piept.
+	   De lijst loopt door tot de schermrand (negatieve marge = containerpadding). */
+	@media (max-width: 599px) {
+		.carrousel {
+			display: flex;
+			gap: calc(var(--ruimte) * 0.75);
+			margin-inline: calc(var(--ruimte) * -1);
+			padding: 4px var(--ruimte) var(--ruimte); /* ruimte voor de kaartschaduw */
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--ruimte);
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+		}
+
+		.carrousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.carrousel > li {
+			flex: 0 0 85%;
+			scroll-snap-align: start;
+		}
+
+		/* Lagere foto in de carrousel: 16:9 i.p.v. 4:3 */
+		.carrousel :global(.eventkaart-beeld) {
+			aspect-ratio: 16 / 9;
+		}
+	}
+</style>

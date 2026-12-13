@@ -1,4 +1,5 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import { enhance } from '$app/forms';
 	import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS as w, whatsappLink } from '#lib/bedrijfsgegevens.js';
@@ -19,9 +20,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Winkelwagen · {w.handelsnaam}</title>
-</svelte:head>
+<Seo titel="Winkelwagen · {w.handelsnaam}" noindex />
 
 <div class="smalle-pagina">
 	<h1>Winkelwagen</h1>

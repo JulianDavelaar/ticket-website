@@ -1,4 +1,4 @@
-// Gedeelde controles voor de publieke formulieren (/aanvragen, /nieuwsbrief).
+// Gedeelde controles voor de publieke formulieren (/aanvragen, /tickets-verkopen, /nieuwsbrief).
 
 const EMAIL_PATROON = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
