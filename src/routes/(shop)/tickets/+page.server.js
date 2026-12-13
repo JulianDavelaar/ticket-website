@@ -4,6 +4,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { haalKomendeEventsOp } from '#lib/server/events.js';
 import { voegGroepToeAanWinkelwagen } from '#lib/server/winkelwagen.js';
 import { groepeerTickets } from '#lib/ticketgroepen.js';
+import { zoekEvents } from '#lib/zoeken.js';
 
 const AANTAL_UITGELICHT = 3;
 
@@ -14,13 +15,10 @@ export async function load({ url, locals }) {
 		.filter((event) => event.aantalBeschikbaar > 0)
 		.map(({ tickets, ...event }) => ({ ...event, dagen: groepeerTickets(tickets, idsInWinkelwagen) }));
 
-	// Zoeken op naam of locatie, hoofdletterongevoelig
+	// Zoeken op naam (ook artiest) of plaats/zaal; hoofdletters en accenten maken niet uit.
+	// Dezelfde zoekfunctie als de suggesties onder de zoekbalk (src/lib/zoeken.js).
 	const zoek = zoekterm.toLowerCase();
-	const events = zoek
-		? alleEvents.filter(
-				(event) => event.naam.toLowerCase().includes(zoek) || event.locatie.toLowerCase().includes(zoek)
-			)
-		: alleEvents;
+	const events = zoekEvents(alleEvents, zoekterm);
 
 	// Uitgelicht: eerst de events die in de admin zijn aangevinkt (op datum), daarna
 	// aangevuld met de meeste beschikbare tickets (bij gelijkspel: eerstvolgende datum).

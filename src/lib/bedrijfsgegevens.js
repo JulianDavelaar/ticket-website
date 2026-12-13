@@ -49,7 +49,7 @@ export const BEDRIJFSGEGEVENS = {
 	toonReviewWidget: false, // true = sectie "Wat klanten zeggen" op de homepage (pas aanzetten als er reviews zijn)
 
 	// ── Teksten ──────────────────────────────────────────────────────────────
-	heroTitel: 'Tickets voor uitverkochte events', // grote kop bovenaan de homepage
+	heroTitel: 'Zoek jouw events', // grote kop bovenaan de homepage
 	heroTekst: 'Wij regelen jouw tickets en sturen ze je per mail.', // zin onder die kop
 	introductie: '[[KORTE INTRODUCTIE: wie je bent en sinds wanneer, in één of twee zinnen]]' // onder "Wie we zijn" op /hoe-het-werkt
 };
