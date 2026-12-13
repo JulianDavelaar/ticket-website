@@ -4,6 +4,7 @@
 	import Vertrouwensbalk from '#lib/Vertrouwensbalk.svelte';
 	import Strepen from '#lib/Strepen.svelte';
 	import TrustBox from '#lib/TrustBox.svelte';
+	import Zoekbalk from '#lib/Zoekbalk.svelte';
 	import { PLEKKEN, imgBron } from '#lib/afbeeldingen.js';
 	import { BEDRIJFSGEGEVENS as w, ingevuld } from '#lib/bedrijfsgegevens.js';
 	import { page } from '$app/state';
@@ -67,11 +68,7 @@
 		<h1>{w.heroTitel}</h1>
 		<p>{w.heroTekst}</p>
 
-		<form class="zoekbalk" method="GET" action="/tickets" role="search">
-			<label for="zoek" class="visueel-verborgen">Zoek een event of locatie</label>
-			<input id="zoek" name="q" type="search" placeholder="Zoek event of plaats" autocomplete="off" />
-			<button type="submit" class="knop">Zoeken</button>
-		</form>
+		<Zoekbalk />
 		<a href="/tickets" class="hero-link">Of bekijk alle tickets →</a>
 	</div>
 
