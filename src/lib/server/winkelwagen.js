@@ -138,9 +138,18 @@ export async function voegToeAanWinkelwagen(cookies, ticketId) {
  */
 export async function voegGroepToeAanWinkelwagen(cookies, formData) {
 	const eventId = String(formData.get('event_id') ?? '');
-	const dag = String(formData.get('dag') ?? '').trim();
-	const soort = String(formData.get('soort') ?? '').trim();
-	const prijsCent = Number(formData.get('prijs'));
+	let dag = String(formData.get('dag') ?? '').trim();
+	let soort = String(formData.get('soort') ?? '').trim();
+	let prijsCent = Number(formData.get('prijs'));
+
+	// Koopbox: één keuzerondje "dag|soort|prijs" (de sleutel uit groepeerTickets)
+	const keuze = String(formData.get('keuze') ?? '');
+	if (keuze) {
+		const delen = keuze.split('|');
+		dag = (delen.shift() ?? '').trim();
+		prijsCent = Number(delen.pop());
+		soort = delen.join('|').trim();
+	}
 
 	if (!isUuid(eventId) || !soort || soort.length > 100 || dag.length > 40 || !Number.isInteger(prijsCent)) {
 		return { ok: false, status: 400, melding: 'Onbekend ticket.' };
@@ -163,11 +172,26 @@ export async function voegGroepToeAanWinkelwagen(cookies, formData) {
 		.limit(MAX_TICKETS + 1);
 	query = dag ? query.eq('dag', dag) : query.is('dag', null);
 
-	const vrij = controleer(await query).find((ticket) => !ids.includes(ticket.id));
-	if (!vrij) {
-		return { ok: false, status: 409, melding: 'Van dit ticket zijn er helaas geen meer beschikbaar.' };
+	// Aantal: 1 als het formulier niets meestuurt (oude knop), anders 1 t/m wat er nog past.
+	const gevraagd = Number(formData.get('aantal') ?? 1);
+	if (!Number.isInteger(gevraagd) || gevraagd < 1) return { ok: false, status: 400, melding: 'Kies een aantal.' };
+	const ruimte = MAX_TICKETS - ids.length;
+	if (gevraagd > ruimte) {
+		return { ok: false, status: 400, melding: `Je kunt maximaal ${MAX_TICKETS} tickets tegelijk kopen.` };
 	}
 
-	schrijfIds(cookies, [...ids, vrij.id]);
+	const vrij = controleer(await query).filter((ticket) => !ids.includes(ticket.id));
+	if (vrij.length === 0) {
+		return { ok: false, status: 409, melding: 'Van dit ticket zijn er helaas geen meer beschikbaar.' };
+	}
+	if (vrij.length < gevraagd) {
+		return {
+			ok: false,
+			status: 409,
+			melding: `Er ${vrij.length === 1 ? 'is' : 'zijn'} er nog maar ${vrij.length} van dit ticket. Kies een kleiner aantal.`
+		};
+	}
+
+	schrijfIds(cookies, [...ids, ...vrij.slice(0, gevraagd).map((ticket) => ticket.id)]);
 	return { ok: true };
 }
