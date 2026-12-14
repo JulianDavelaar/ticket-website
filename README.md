@@ -167,6 +167,89 @@ hem dan zelf.
 
 Online zetten: zie [Deployen naar Vercel](#deployen-naar-vercel).
 
+## Werken met Paseo
+
+[Paseo](https://getpaseo.com) start en bewaakt de dev-server, de tunnel en de agents die aan dit
+project werken. De instellingen staan in [`paseo.json`](paseo.json); de afspraken waar agents zich
+aan houden in [`CLAUDE.md`](CLAUDE.md).
+
+### Scripts
+
+Te starten en te stoppen in de app, bij de workspace:
+
+| Script | Type | Wat het doet |
+| --- | --- | --- |
+| `dev` | service | `npm run dev`, op een poort die Paseo toewijst |
+| `preview` | service | bouwt en start `npm run preview` |
+| `build` | script | eenmalig `npm run build` |
+| `tunnel` | script | cloudflared-tunnel, en zet de URL in `.env` |
+
+### Poorten
+
+Paseo geeft elke workspace een eigen poort uit **5173–5199** (`worktree.servicePorts` in
+`paseo.json`) en zet die in de omgevingsvariabele `PASEO_PORT`. [`vite.config.js`](vite.config.js)
+leest hem, zodat je in meerdere worktrees tegelijk een dev-server kunt draaien zonder botsing.
+Buiten Paseo blijft het gewoon 5173. Welke poort je kreeg, zie je in de app bij het script `dev`.
+
+### De tunnel
+
+Het script `tunnel` start cloudflared én zet de nieuwe URL meteen in `.env` als `PUBLIC_BASE_URL`
+(zie [`scripts/paseo-tunnel.mjs`](scripts/paseo-tunnel.mjs)). Dat scheelt de handmatige stap uit
+[Testbetalingen doen](#testbetalingen-doen); Vite herstart de dev-server daarna vanzelf.
+cloudflared moet wel geïnstalleerd zijn:
+
+```bash
+winget install --id Cloudflare.cloudflared
+```
+
+Start eerst `dev` en dan `tunnel`, zodat het script de juiste poort vindt.
+
+### Een worktree per taak
+
+Een agent die aan een taak werkt, krijgt een eigen map en branch (`branch-off` van `origin/main`).
+Omdat `.env` in `.gitignore` staat, is zo'n verse checkout zonder hulp niet bruikbaar. Daarom
+draait Paseo bij het aanmaken `worktree.setup` uit `paseo.json`:
+
+1. [`scripts/paseo-worktree.mjs`](scripts/paseo-worktree.mjs) `setup` kopieert `.env` en
+   `.env.local` uit de hoofdcheckout (bestaande bestanden worden niet overschreven);
+2. `npm install`, want `node_modules` wordt niet gedeeld tussen worktrees.
+
+Bij het opruimen draait `worktree.teardown` hetzelfde script met `teardown`, dat die kopie weer
+verwijdert. Het script weigert iets te doen als bron en doel dezelfde map zijn, zodat een teardown
+nooit de `.env` van je hoofdcheckout kan wissen.
+
+`PUBLIC_BASE_URL` wijst daarna nog naar de tunnel van de hoofdcheckout. Moet je in die worktree
+betalingen testen, start er dan het script `tunnel`.
+
+### Geheimen en agents
+
+`.env` bevat de Supabase-secret (die Row Level Security omzeilt), het admin-wachtwoord en de
+API-keys. Drie dingen houden dat in toom:
+
+- **In git komt het nooit.** `.gitignore` dekt `.env` en `.env.*`, en omdat dat bestand zelf in git
+  zit, geldt het in elke worktree net zo goed.
+- **Agents mogen het niet lezen.** `.claude/settings.json` weigert `Read` op `.env*`, en ook
+  `git push` en `npm publish`. De dev-server leest `.env` gewoon als proces, dus de app werkt
+  onverminderd. Let wel: dit is een drempel, geen muur — een agent die zelf een scriptje schrijft
+  kan er alsnog bij.
+- **Kopieën blijven niet slingeren,** dankzij de teardown hierboven.
+
+Wat dit níét oplost: lokaal, preview en productie delen één Supabase-database (zie
+[Wat er nog NIET werkt](#wat-er-nog-niet-werkt)). Zolang dat zo is, kan alles wat die secret in
+handen krijgt bij de echte orders. Een apart Supabase-project voor ontwikkelen is de enige echte
+oplossing.
+
+### Automatiseringen
+
+| Wat | Wanneer | Status |
+| --- | --- | --- |
+| **Backlog-agent** — pakt één punt uit [Wat er nog NIET werkt](#wat-er-nog-niet-werkt) op in een eigen worktree, draait de build, werkt de README bij, en commit of pusht **niets** | maandag 08:00 | actief |
+| **Placeholder-bewaker** — telt de placeholders in `src` en meldt wat er nog open staat | vrijdag 16:00 | actief |
+
+Pauzeren of aanpassen doe je in de app, onder Schedules. De backlog-agent draait onbewaakt en dus
+in auto-modus, met harde grenzen in zijn opdracht: geen database, geen `.env`, geen push. Maandag
+staat er dus werk in een losse worktree klaar dat jij nog moet nakijken en committen.
+
 ## Omgevingsvariabelen (`.env`)
 
 | Variabele             | Waar te vinden                                                        | Waarvoor                                     |
@@ -360,8 +443,16 @@ src/routes/admin/                   De admin, met eigen layout (admin.css)
   (werklijst ook: aanvragen met knop "Afgehandeld", aantal nieuwsbriefaanmeldingen)
 src/routes/api/webhook/+server.js   POST /api/webhook    webhook van Mollie
 scripts/maak-testbetaling.cjs       Testhulpje: order + iDEAL-testbetaling (zie Testbetalingen)
-vite.config.js                      SvelteKit-config: adapter-vercel, ingebouwde CSRF-check uit
+vite.config.js                      SvelteKit-config: adapter-vercel, ingebouwde CSRF-check uit,
+                                    dev-poort uit PASEO_PORT (zie Werken met Paseo)
 .vercelignore                       Houdt .env buiten een Vercel-deploy
+CLAUDE.md                           Afspraken voor agents die aan dit project werken
+paseo.json                          Paseo: scripts (dev, preview, build, tunnel), poortbereik,
+                                    worktree-setup en de toon van branches en commits
+scripts/paseo-tunnel.mjs            Start cloudflared en zet de URL in .env als PUBLIC_BASE_URL
+scripts/paseo-worktree.mjs          Kopieert .env naar een nieuwe worktree en ruimt die kopie weer
+                                    op (draait vanuit paseo.json: setup en teardown)
+.claude/settings.json               Wat agents niet mogen: .env lezen, git push, npm publish
 ```
 
 ### Uitgangspunten

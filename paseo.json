@@ -1,0 +1,43 @@
+{
+  "worktree": {
+    "setup": [
+      "node scripts/paseo-worktree.mjs setup",
+      "npm install"
+    ],
+    "teardown": [
+      "node scripts/paseo-worktree.mjs teardown"
+    ],
+    "servicePorts": {
+      "range": "5173-5199"
+    }
+  },
+  "scripts": {
+    "dev": {
+      "type": "service",
+      "command": "npm run dev"
+    },
+    "preview": {
+      "type": "service",
+      "command": "npm run build && npm run preview"
+    },
+    "build": {
+      "type": "script",
+      "command": "npm run build"
+    },
+    "tunnel": {
+      "type": "script",
+      "command": "node scripts/paseo-tunnel.mjs"
+    }
+  },
+  "metadataGeneration": {
+    "branchName": {
+      "instructions": "Nederlands, kleine letters met streepjes, maximaal vier woorden. Beschrijf wat er verandert, niet de fase. Bijvoorbeeld: uitgelicht-vinkje-admin."
+    },
+    "commitMessage": {
+      "instructions": "Nederlands, een enkele regel zonder punt aan het eind, die beschrijft wat de gebruiker merkt. Meerdere losse verbeteringen scheid je met komma's. Bijvoorbeeld: Uitgelicht-vinkje in de admin, carrousel op mobiel, rustige logo-hover. Geen conventional commits, geen Engels, geen prefix als feat: of fix:."
+    },
+    "pullRequest": {
+      "instructions": "Nederlands. Titel als de commit-tekst. Body: korte alinea wat er verandert en waarom, daarna een kopje 'Testen' met de stappen om het met de hand te controleren, en als laatste of er een supabase/faseN.sql uitgevoerd moet worden."
+    }
+  }
+}

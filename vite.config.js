@@ -2,6 +2,9 @@ import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
+// De poort die Paseo aan deze workspace gaf (zie paseo.json), of null buiten Paseo.
+const paseoPoort = Number(process.env.PASEO_PORT) || null;
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -26,8 +29,22 @@ export default defineConfig({
 	],
 
 	server: {
+		// Paseo geeft elke workspace een eigen poort uit het bereik in paseo.json en zet die in
+		// PASEO_PORT. Zo kun je in meerdere worktrees tegelijk een dev-server draaien zonder
+		// botsing. Buiten Paseo blijft het gewoon 5173.
+		port: paseoPoort ?? 5173,
+		// Met een poort van Paseo mag Vite niet stilletjes uitwijken naar een andere poort:
+		// de service zou dan op de verkeerde plek draaien.
+		strictPort: paseoPoort !== null,
+
 		// De dev-server weigert standaard verzoeken op een onbekende hostnaam.
 		// Sta cloudflared quick tunnels toe, zodat jij én Mollie (webhook) erbij kunnen.
+		allowedHosts: ['.trycloudflare.com']
+	},
+
+	preview: {
+		port: paseoPoort ?? 4173,
+		strictPort: paseoPoort !== null,
 		allowedHosts: ['.trycloudflare.com']
 	}
 });
