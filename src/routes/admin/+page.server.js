@@ -60,7 +60,7 @@ export async function load({ url }) {
 	const openGrens = new Date(nu - OPEN_NA_MINUTEN * 60000).toISOString();
 
 	// Alle queries tegelijk.
-	const [teLeveren, recentGeleverd, terugbetaald, openstaand, aanvragen, nieuwsbrief] = await Promise.all([
+	const [teLeveren, recentGeleverd, terugbetaald, openstaand, aanvragen, aanbiedingen, nieuwsbrief] = await Promise.all([
 		supabase
 			.from('orders')
 			.select(ORDER_VELDEN)
@@ -89,6 +89,13 @@ export async function load({ url }) {
 		supabase
 			.from('aanvragen')
 			.select('id, event_id, event_naam, dag, soort, datum, aantal, email, telefoon, status, aangemaakt_op')
+			.order('status', { ascending: false })
+			.order('aangemaakt_op', { ascending: false })
+			.limit(30),
+		// Aangeboden tickets (via /tickets-verkopen), zelfde volgorde
+		supabase
+			.from('aanbiedingen')
+			.select('id, event_naam, datum, aantal, soort, vraagprijs_cent, naam, email, telefoon, opmerking, status, aangemaakt_op')
 			.order('status', { ascending: false })
 			.order('aangemaakt_op', { ascending: false })
 			.limit(30),
@@ -142,6 +149,7 @@ export async function load({ url }) {
 		})),
 		openstaand: controleer(openstaand).map((order) => naarWeergave(order, nu)),
 		aanvragen: controleer(aanvragen),
+		aanbiedingen: controleer(aanbiedingen),
 		nieuwsbrief
 	};
 }
@@ -205,6 +213,21 @@ export const actions = {
 				.eq('status', 'nieuw')
 		);
 		redirect(303, '/admin#aanvragen');
+	},
+
+	aanbiedingAfgehandeld: async ({ request }) => {
+		const aanbiedingId = (await request.formData()).get('aanbieding_id');
+		if (!isUuid(aanbiedingId)) {
+			return fail(400, { melding: 'Onbekende aanbieding.' });
+		}
+		controleer(
+			await supabase
+				.from('aanbiedingen')
+				.update({ status: 'afgehandeld', afgehandeld_op: new Date().toISOString() })
+				.eq('id', aanbiedingId)
+				.eq('status', 'nieuw')
+		);
+		redirect(303, '/admin#aanbiedingen');
 	},
 
 	mailOpnieuw: async ({ request }) => {

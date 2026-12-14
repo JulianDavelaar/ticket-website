@@ -1,25 +1,25 @@
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import EventKaart from '#lib/EventKaart.svelte';
 	import EventBeeld from '#lib/EventBeeld.svelte';
 	import Badges from '#lib/Badges.svelte';
 	import TicketGroepen from '#lib/TicketGroepen.svelte';
+	import Zoekbalk from '#lib/Zoekbalk.svelte';
 	import { formatDatum } from '#lib/format.js';
 	import { BEDRIJFSGEGEVENS as w } from '#lib/bedrijfsgegevens.js';
 
 	let { data, form } = $props();
 </script>
 
-<svelte:head>
-	<title>Alle tickets · {w.handelsnaam}</title>
-</svelte:head>
+<Seo
+	titel={data.zoekterm ? `Tickets voor “${data.zoekterm}” | ${w.handelsnaam}` : `Alle tickets voor uitverkochte events | ${w.handelsnaam}`}
+	omschrijving="Bekijk alle beschikbare tickets voor uitverkochte festivals, concerten en shows. Zoek op event of plaats en bestel direct, veilig met {w.betaalmethode}."
+	noindex={!!data.zoekterm}
+/>
 
 <h1>Alle tickets</h1>
 
-<form class="zoekbalk zoekbalk-licht" method="GET" role="search">
-	<label for="zoek" class="visueel-verborgen">Zoek een event of locatie</label>
-	<input id="zoek" name="q" type="search" placeholder="Zoek event of plaats" value={data.zoekterm} />
-	<button type="submit" class="knop">Zoeken</button>
-</form>
+<Zoekbalk waarde={data.zoekterm} licht />
 
 {#if form?.melding}
 	<p class="melding fout" role="alert">{form.melding}</p>
@@ -47,9 +47,9 @@
 	{/if}
 
 	{#if data.events.length === 0}
-		<p>
-			{data.zoekterm ? 'Geen beschikbare tickets gevonden.' : 'Er zijn op dit moment geen tickets beschikbaar.'}
-			<a href="/aanvragen">Vraag tickets aan</a> en we kijken wat we kunnen doen.
+		<p>{data.zoekterm ? 'Geen events gevonden. Probeer een andere naam of plaats.' : 'Er zijn op dit moment geen tickets beschikbaar.'}</p>
+		<p class="aanvraag-klein">
+			<a href="/aanvragen">Staat jouw event er niet bij? Vraag het aan</a>
 		</p>
 	{:else}
 		{#each data.events as event (event.slug)}
@@ -72,6 +72,10 @@
 </section>
 
 <style>
+	.aanvraag-klein {
+		font-size: 0.88rem;
+	}
+
 	/* Mobiel: "Uitgelicht" als swipebare carrousel (CSS scroll-snap, geen JS).
 	   Kaarten van 85% breed, zodat de volgende kaart net in beeld piept.
 	   De lijst loopt door tot de schermrand (negatieve marge = containerpadding). */

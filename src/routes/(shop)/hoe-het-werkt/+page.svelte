@@ -4,16 +4,17 @@
 	we niet kunnen leveren) en src/lib/bedrijfsgegevens.js.
 -->
 <script>
+	import Seo from '#lib/Seo.svelte';
 	import Strepen from '#lib/Strepen.svelte';
 	import { BEDRIJFSGEGEVENS as w, ingevuld, whatsappLink } from '#lib/bedrijfsgegevens.js';
 
 	const whatsapp = whatsappLink('Hoi, ik heb een vraag over ');
 </script>
 
-<svelte:head>
-	<title>Hoe het werkt · {w.handelsnaam}</title>
-	<meta name="description" content="Zo werkt {w.handelsnaam}: kies je ticket, betaal veilig en krijg je tickets per mail." />
-</svelte:head>
+<Seo
+	titel="Hoe werkt {w.handelsnaam}? Zo koop je je tickets"
+	omschrijving="Zo werkt {w.handelsnaam}: kies je ticket, betaal veilig met {w.betaalmethode} en ontvang je tickets per mail, {w.levertijd}. Vragen? We zijn {w.bereikbaarheid} bereikbaar."
+/>
 
 <div class="gecentreerd">
 	<div class="paginakop">

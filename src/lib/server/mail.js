@@ -11,8 +11,21 @@ import { supabase, controleer } from './supabase.js';
 import { BASE_URL } from './base-url.js';
 import { BEDRIJFSGEGEVENS, postcodeEnPlaats, trustpilotReviewLink } from '#lib/bedrijfsgegevens.js';
 import { formatEuro, formatDatum, formatLocatie } from '#lib/format.js';
+// Het logo zit als bijlage ín de mail (zie LOGO_BIJLAGE), niet als link naar de
+// site: zo laadt het altijd, ook als mail-apps externe afbeeldingen blokkeren of
+// de site-URL (BASE_URL) niet publiek bereikbaar is. ?inline = base64-data-URL.
+import mailLogoDataUrl from '../../../static/mail-logo.png?inline';
 
 const RESEND_URL = 'https://api.resend.com/emails';
+
+/** Id waarmee de HTML naar het ingesloten logo verwijst: <img src="cid:…">. */
+const LOGO_CID = 'ticketmaatje-logo';
+const LOGO_BIJLAGE = {
+	filename: 'logo.png',
+	content: mailLogoDataUrl.slice(mailLogoDataUrl.indexOf(',') + 1),
+	content_type: 'image/png',
+	content_id: LOGO_CID
+};
 
 /** Fout van Resend (of het netwerk), met de melding die we aan de admin tonen. */
 export class MailFout extends Error {}
@@ -51,7 +64,9 @@ export async function verstuurMail({ aan, onderwerp, tekst, html, antwoordNaar, 
 				reply_to: antwoordNaar ?? BEDRIJFSGEGEVENS.email,
 				subject: onderwerp,
 				text: tekst,
-				html
+				html,
+				// Logo alleen meesturen als de HTML het gebruikt (alle mails met mailKop()).
+				...(html?.includes(`cid:${LOGO_CID}`) ? { attachments: [LOGO_BIJLAGE] } : {})
 			}),
 			signal: AbortSignal.timeout(10_000)
 		});
@@ -72,18 +87,48 @@ export async function verstuurMail({ aan, onderwerp, tekst, html, antwoordNaar, 
 // gelijk houden met src/thema.css.
 const MAIL = { merk: '#1b2a6b', tekst: '#15182b', zacht: '#545a73', rand: '#dde2ef', achtergrond: '#f5f7fc' };
 
-/** Kop met het logo als PNG (mail-apps tonen geen SVG). Gemaakt door scripts/maak-afbeeldingen.mjs. */
+/**
+ * Kop met het logo als PNG (mail-apps tonen geen SVG). Het logo is ingesloten
+ * als bijlage (cid:), zie LOGO_BIJLAGE. Een tabel, omdat mail-apps (Outlook)
+ * flexbox en vertical-align op <p> slecht ondersteunen.
+ */
 function mailKop() {
 	const e = escapeHtml;
-	return `<p style="margin:0 0 20px;"><img src="${e(BASE_URL)}/mail-logo.png" width="48" height="48" alt="" style="display:inline-block;vertical-align:middle;border:0;"> <span style="font-size:18px;font-weight:bold;color:${MAIL.merk};vertical-align:middle;">${e(BEDRIJFSGEGEVENS.handelsnaam)}</span></p>`;
+	return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:collapse;"><tr>
+<td style="padding:0 10px 0 0;vertical-align:middle;"><img src="cid:${LOGO_CID}" width="48" height="48" alt="${e(BEDRIJFSGEGEVENS.handelsnaam)}" style="display:block;width:48px;height:48px;border:0;"></td>
+<td style="vertical-align:middle;font-size:18px;font-weight:bold;color:${MAIL.merk};">${e(BEDRIJFSGEGEVENS.handelsnaam)}</td>
+</tr></table>`;
+}
+
+/**
+ * Gegevens als nette lijst: label links, waarde rechts, elk veld op een eigen
+ * regel. Een tabel, omdat dat in alle mail-apps werkt (white-space/regeleindes
+ * in een <p> worden door sommige apps genegeerd, dan staat alles achter elkaar).
+ * @param {{ label: string, waarde: string, link?: string }[]} velden
+ */
+function veldenTabel(velden) {
+	const e = escapeHtml;
+	const rijen = velden
+		.map(
+			(v) => `<tr>
+<td width="1%" style="padding:6px 16px 6px 0;vertical-align:top;white-space:nowrap;width:1%;color:${MAIL.zacht};border-bottom:1px solid ${MAIL.rand};">${e(v.label)}</td>
+<td style="padding:6px 0;vertical-align:top;font-weight:bold;border-bottom:1px solid ${MAIL.rand};">${v.link ? `<a href="${e(v.link)}">${e(v.waarde)}</a>` : e(v.waarde)}</td>
+</tr>`
+		)
+		.join('\n');
+	return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 16px;">
+${rijen}
+</table>`;
 }
 
 /**
  * Eenvoudige HTML-opmaak voor korte mails (aanvraag, nieuwsbrief): een kader met
- * een kop en alinea's. Alle tekst wordt ge-escaped; `links` worden knoppen.
- * @param {{ titel: string, alineas: string[], links?: { tekst: string, url: string }[] }} inhoud
+ * een kop, eventueel een lijst met gegevens (`velden`, elk op een eigen regel)
+ * en alinea's. Alle tekst wordt ge-escaped; `links` worden knoppen.
+ * @param {{ titel: string, velden?: { label: string, waarde: string, link?: string }[],
+ *           alineas?: string[], links?: { tekst: string, url: string }[] }} inhoud
  */
-export function eenvoudigeMailHtml({ titel, alineas, links = [] }) {
+export function eenvoudigeMailHtml({ titel, velden = [], alineas = [], links = [] }) {
 	const e = escapeHtml;
 	return `<!doctype html>
 <html lang="nl">
@@ -91,6 +136,7 @@ export function eenvoudigeMailHtml({ titel, alineas, links = [] }) {
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid ${MAIL.rand};border-radius:12px;padding:24px;">
 ${mailKop()}
 <h1 style="font-size:20px;margin:0 0 16px;color:${MAIL.merk};">${e(titel)}</h1>
+${velden.length ? veldenTabel(velden) : ''}
 ${alineas.map((a) => `<p style="white-space:pre-line;">${e(a)}</p>`).join('\n')}
 ${links.map((l) => `<p><a href="${e(l.url)}">${e(l.tekst)}</a></p>`).join('\n')}
 <p style="color:${MAIL.zacht};font-size:12px;border-top:1px solid ${MAIL.rand};padding-top:12px;margin-bottom:0;">${e(BEDRIJFSGEGEVENS.handelsnaam)}</p>

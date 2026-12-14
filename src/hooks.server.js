@@ -52,6 +52,8 @@ export async function handle({ event, resolve }) {
 
 	// Doorverwijzing naar een geüploade foto: geen winkelwagen (scheelt een databasevraag per foto).
 	if (routeId === '/fotos/[bestand]') return resolve(event);
+	// Sitemap en robots.txt (voor zoekmachines): ook geen winkelwagen nodig.
+	if (routeId === '/sitemap.xml' || routeId === '/robots.txt') return resolve(event);
 
 	const { tickets, verwijderd } = await laadWinkelwagen(event.cookies);
 
