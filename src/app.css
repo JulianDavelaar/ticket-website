@@ -423,7 +423,7 @@ main.container {
 }
 
 /* Smalle telefoons: logo, Menu en winkelwagen moeten samen op één regel passen */
-@media (max-width: 859px) {
+@media (max-width: 1079px) {
 	.header-inhoud {
 		gap: 6px 8px;
 	}
@@ -453,7 +453,10 @@ main.container {
 	}
 }
 
-@media (min-width: 860px) {
+/* Het menu staat pas naast het logo als alle zeven items op één regel passen; dat is
+   rond 1010 px. Daaronder (tablets, kleine laptops) gebruiken we de Menu-knop, anders
+   breekt het menu af in twee rijen. De marge erbovenop is voor bredere systeemletters. */
+@media (min-width: 1080px) {
 	.header-inhoud {
 		flex-wrap: nowrap;
 		gap: var(--ruimte);
