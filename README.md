@@ -917,9 +917,11 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 - De focusrand is altijd zichtbaar bij toetsenbordgebruik.
 
 ### Navigatie
-- **Menu:** Tickets, Hoe het werkt, Aanvragen, FAQ, Contact. Op een computer naast elkaar, op een
-  telefoon achter een **Menu**-knop (Escape sluit hem). Zonder JavaScript staat het menu gewoon
-  open.
+- **Menu:** Home, Tickets, Hoe het werkt, Ticket aanvragen, Verkopen, FAQ, Contact. Vanaf 1080 px
+  breed naast elkaar; smaller (telefoon, tablet, kleine laptop) achter een **Menu**-knop (Escape
+  sluit hem), want daaronder passen de zeven items niet op één regel. Zonder JavaScript staat het
+  menu gewoon open. **Home** licht alleen op de homepage zelf op, niet op elke pagina.
+- "Ticket aanvragen" heet in het menu en in de footer (lijst Informatie) hetzelfde.
 - **Winkelwagen:** alleen een rond oranje icoon met een teller. Schermlezers horen "Winkelwagen,
   2 tickets" (verborgen tekst in de link, geen `aria-label`, zodat het aantal niet wegvalt).
 
@@ -982,7 +984,7 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 
 | Pagina | Mobiel | Desktop |
 |---|---|---|
-| Header | Logo, Menu-knop, oranje winkelwagen; menu klapt uit onder de header | Logo links, menu en winkelwagen rechts op één regel |
+| Header | Logo, Menu-knop, oranje winkelwagen; menu klapt uit onder de header (ook op tablet, tot 1080 px) | Logo links, menu en winkelwagen rechts op één regel |
 | `/` | Tekst en zoekbalk, daaronder de foto met strepen; vertrouwensbalk; eventkaarten onder elkaar | Tekst links, foto rechts met een tweede kleine foto en grote strepen; kaarten in 4 kolommen (tablet 2) met hover-strook |
 | `/tickets` | Per event een kop met fotootje, daaronder de soorten met prijs en een brede koopknop | Soorten op één regel: naam, prijs, knop |
 | `/event/[slug]` | Foto met naam en datum, beschrijving, tickets per dag (foto, soort, prijs, brede knop), zekerheden, disclaimer | Tickets links, de vier zekerheden rechts in een vaste kolom |

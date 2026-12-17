@@ -16,14 +16,20 @@
 	onMount(startAnalytics);
 
 	const navigatie = [
+		{ href: '/', tekst: 'Home' },
 		{ href: '/tickets', tekst: 'Tickets' },
 		{ href: '/hoe-het-werkt', tekst: 'Hoe het werkt' },
-		{ href: '/aanvragen', tekst: 'Aanvragen' },
+		{ href: '/aanvragen', tekst: 'Ticket aanvragen' },
 		{ href: '/tickets-verkopen', tekst: 'Verkopen' },
 		{ href: '/faq', tekst: 'FAQ' },
 		{ href: '/contact', tekst: 'Contact' }
 	];
-	const isHuidig = (href) => page.url.pathname === href || page.url.pathname.startsWith(href + '/');
+	// De homepage telt alleen als "huidige pagina" als je er echt op staat: elke URL begint
+	// met '/', dus zonder deze uitzondering zou Home op elke pagina oplichten.
+	const isHuidig = (href) =>
+		href === '/'
+			? page.url.pathname === '/'
+			: page.url.pathname === href || page.url.pathname.startsWith(href + '/');
 
 	// Menu op mobiel: uitklapbaar. Zonder JavaScript staat het menu gewoon open
 	// (de klasse `met-menuknop` komt er pas bij als de pagina interactief is).
@@ -166,7 +172,7 @@
 				<ul class="footer-lijst">
 					<li><a href="/hoe-het-werkt">Hoe het werkt</a></li>
 					<li><a href="/faq">Veelgestelde vragen</a></li>
-					<li><a href="/aanvragen">Tickets aanvragen</a></li>
+					<li><a href="/aanvragen">Ticket aanvragen</a></li>
 					<li><a href="/tickets-verkopen">Tickets verkopen</a></li>
 					<li><a href="/nieuwsbrief">Nieuwsbrief</a></li>
 				</ul>
