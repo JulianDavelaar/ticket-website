@@ -237,7 +237,7 @@
 			</span>
 		</label>
 
-		<!-- Uitgelicht: staat op /tickets bovenaan, vóór de automatisch gekozen events -->
+		<!-- Uitgelicht: staat op de homepage vooraan bij Komende events -->
 		<label class="breed vinkje-regel">
 			<input type="checkbox" name="uitgelicht" value="ja" checked={waarden.uitgelicht ?? false} />
 			<span>

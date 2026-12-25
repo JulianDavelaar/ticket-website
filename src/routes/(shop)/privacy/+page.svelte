@@ -41,11 +41,11 @@
 			niet; die gaan rechtstreeks naar Mollie.
 		</li>
 		<li>
-			Bij een <strong>aanvraag</strong> (<a href="/aanvragen">/aanvragen</a>): het event, de datum,
+			Bij een <strong>aanvraag</strong> (<a href="/#aanvragen">Tickets aanvragen</a>): het event, de datum,
 			het aantal tickets, je e-mailadres en, als je dat invult, je telefoonnummer.
 		</li>
 		<li>
-			Als je <strong>tickets aanbiedt</strong> (<a href="/tickets-verkopen">/tickets-verkopen</a>): het
+			Als je <strong>tickets aanbiedt</strong> (<a href="/tickets-verkopen">Tickets verkopen</a>): het
 			event, de datum, het aantal en soort tickets, je vraagprijs, je naam, je e-mailadres en, als je
 			dat invult, je telefoonnummer en opmerking.
 		</li>

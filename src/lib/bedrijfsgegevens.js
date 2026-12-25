@@ -1,7 +1,6 @@
 // BEDRIJFS- EN BELEIDSGEGEVENS: alles op ÉÉN plek.
 //
-// Elke pagina (/contact, /voorwaarden, /privacy, /retour, /hoe-het-werkt, de
-// homepage, …) en elke mail leest zijn gegevens uit dit bestand. Pas je hier
+// Elke pagina (de homepage, /voorwaarden, /privacy, /retour, …) en elke mail leest zijn gegevens uit dit bestand. Pas je hier
 // iets aan, dan verandert het overal tegelijk. Zie ook "Bedrijfsgegevens
 // aanpassen" bovenaan de README.
 //
@@ -25,12 +24,12 @@ export const BEDRIJFSGEGEVENS = {
 	email: 'info@ticketmaatje.nl', // contactadres op de site; antwoorden op mails en nieuwe aanvragen komen hier binnen
 	telefoon: '06-83819275', // zoals het op de site moet staan, bv. 06 12 34 56 78
 	whatsappNummer: '06-83819275', // voor de WhatsApp-knop en -links
-	bereikbaarheid: '24/7', // op /contact en /hoe-het-werkt
+	bereikbaarheid: '24/7', // "We zijn … bereikbaar" bij Contact op de homepage
 
 	// ── Bestellen, leveren en terugbetalen ───────────────────────────────────
 	betaalmethode: 'iDEAL', // moet kloppen met wat in je Mollie-dashboard aanstaat
-	levertijd: 'meestal binnen 24 uur', // "meestal binnen …": in de bevestigingsmail, /hoe-het-werkt en /voorwaarden
-	terugbetaaltermijn: '14 dagen', // "binnen …": op /retour, /hoe-het-werkt en /voorwaarden
+	levertijd: 'meestal binnen 24 uur', // complete tekst, dus mét "meestal binnen": homepage, eventpagina, bevestigingsmail en /voorwaarden
+	terugbetaaltermijn: '14 dagen', // "binnen …": op de homepage, eventpagina, /retour en /voorwaarden
 	servicekosten: 'geen', // alleen TEKST op /voorwaarden; de app rekent zelf geen servicekosten
 
 	// ── Juridische pagina's ──────────────────────────────────────────────────
@@ -49,9 +48,9 @@ export const BEDRIJFSGEGEVENS = {
 	toonReviewWidget: false, // true = sectie "Wat klanten zeggen" op de homepage (pas aanzetten als er reviews zijn)
 
 	// ── Teksten ──────────────────────────────────────────────────────────────
-	heroTitel: 'Zoek jouw events', // grote kop bovenaan de homepage
+	heroTitel: 'Tickets voor uitverkochte events', // grote kop bovenaan de homepage; hier zoeken mensen op in Google
 	heroTekst: 'Wij regelen jouw tickets en sturen ze je per mail.', // zin onder die kop
-	introductie: '[[KORTE INTRODUCTIE: wie je bent en sinds wanneer, in één of twee zinnen]]' // onder "Wie we zijn" op /hoe-het-werkt
+	introductie: '[[KORTE INTRODUCTIE: wie je bent en sinds wanneer, in één of twee zinnen]]' // onder "Waarom Ticketmaatje" op de homepage
 };
 
 /** "2215XK Plaats", voor adresregels. */

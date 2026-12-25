@@ -1,8 +1,8 @@
 <!--
 	Nieuwsbriefpopup. Verschijnt na 8 seconden OF na 50% scrollen (wat eerst komt),
 	nooit direct bij openen, en maximaal één keer per 30 dagen per bezoeker
-	(zie src/lib/nieuwsbriefPopup.js). Niet op /winkelwagen, /bedankt, /nieuwsbrief
-	en in de admin (de admin gebruikt deze layout niet).
+	(zie src/lib/nieuwsbriefPopup.js). Niet op /winkelwagen, /bedankt en
+	/nieuwsbrief/…, en niet terwijl iemand een formulier invult.
 
 	Toegankelijk: een native <dialog> met showModal(). De rest van de pagina is dan
 	"inert" (niet te bereiken met Tab of klikken), dus de focus blijft in de popup.
@@ -14,7 +14,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import NieuwsbriefFormulier from '#lib/NieuwsbriefFormulier.svelte';
-	import { popupMagVerschijnen, popupGesloten, nieuwsbriefAangemeld } from '#lib/nieuwsbriefPopup.js';
+	import { popupMagVerschijnen, popupGesloten } from '#lib/nieuwsbriefPopup.js';
 
 	const NA_SECONDEN = 8;
 	const NA_SCROLLEN = 0.5; // deel van de pagina
@@ -31,6 +31,8 @@
 
 	function toon() {
 		if (getoond || !dialoog || verboden(page.url.pathname) || !popupMagVerschijnen()) return;
+		// Niet storen bij het invullen; bij verder scrollen proberen we het opnieuw
+		if (document.activeElement?.matches('input, select, textarea')) return;
 		// Niet over een andere modal heen (bv. een open <dialog> elders)
 		if (document.querySelector('dialog[open]')) return;
 		getoond = true;
@@ -99,12 +101,6 @@
 		<p id="popup-tekst">
 			Hoor als eerste over nieuwe events en aanbiedingen. Je kiest zelf hoe: per mail, per WhatsApp of allebei.
 		</p>
-		<NieuwsbriefFormulier
-			popup
-			onaangemeld={() => {
-				aangemeld = true;
-				nieuwsbriefAangemeld();
-			}}
-		/>
+		<NieuwsbriefFormulier onaangemeld={() => (aangemeld = true)} />
 	</div>
 </dialog>

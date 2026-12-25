@@ -15,11 +15,11 @@
 			<strong>Je bent uitgeschreven.</strong> Je ontvangt geen berichten meer van ons, per e-mail en per
 			WhatsApp/sms.
 		</div>
-		<p>Toch weer berichten? <a href="/nieuwsbrief">Meld je opnieuw aan</a>.</p>
+		<p>Toch weer berichten? <a href="/#nieuwsbrief">Meld je opnieuw aan</a>.</p>
 	{:else if form?.resultaat === 'ongeldig' || !data.geldig}
 		<p class="melding fout" role="alert">
 			Deze link klopt niet. Gebruik de uitschrijflink uit een van onze mails, of mail ons via de
-			<a href="/contact">contactpagina</a>.
+			<a href="/#contact">contactgegevens</a>.
 		</p>
 	{:else}
 		<p>Wil je geen berichten meer van ons ontvangen, per e-mail en per WhatsApp/sms?</p>

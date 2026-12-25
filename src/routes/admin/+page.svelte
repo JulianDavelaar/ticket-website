@@ -115,7 +115,7 @@
 	{/if}
 </section>
 
-<!-- Aanvragen via /aanvragen -->
+<!-- Aanvragen via de homepage -->
 <section id="aanvragen">
 	<h2>
 		Aanvragen

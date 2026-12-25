@@ -15,39 +15,22 @@
 	// Vercel Web Analytics: alleen in de winkel, alleen in de browser (zie src/lib/analytics.js)
 	onMount(startAnalytics);
 
+	// Secties van de homepage (src/routes/(shop)/+page.svelte). Vanaf een andere pagina brengt
+	// zo'n link je terug naar die plek op de homepage.
 	const navigatie = [
-		{ href: '/tickets', tekst: 'Tickets' },
-		{ href: '/hoe-het-werkt', tekst: 'Hoe het werkt' },
-		{ href: '/aanvragen', tekst: 'Aanvragen' },
-		{ href: '/tickets-verkopen', tekst: 'Verkopen' },
-		{ href: '/faq', tekst: 'FAQ' },
-		{ href: '/contact', tekst: 'Contact' }
+		{ href: '/', tekst: 'Home' },
+		{ href: '/#tickets', tekst: 'Tickets' },
+		{ href: '/#aanvragen', tekst: 'Ticket aanvragen' },
+		{ href: '/#verkopen', tekst: 'Verkopen' },
+		{ href: '/#hoe-het-werkt', tekst: 'Hoe het werkt' },
+		{ href: '/#faq', tekst: 'FAQ' },
+		{ href: '/#contact', tekst: 'Contact' }
 	];
-	const isHuidig = (href) => page.url.pathname === href || page.url.pathname.startsWith(href + '/');
-
-	// Menu op mobiel: uitklapbaar. Zonder JavaScript staat het menu gewoon open
-	// (de klasse `met-menuknop` komt er pas bij als de pagina interactief is).
-	let menuKnopActief = $state(false);
-	let menuOpen = $state(false);
-	onMount(() => (menuKnopActief = true));
-
-	// Na het kiezen van een pagina gaat het menu weer dicht.
-	$effect(() => {
-		page.url.pathname;
-		menuOpen = false;
-	});
-
-	function sluitMetEscape(event) {
-		if (event.key === 'Escape' && menuOpen) {
-			menuOpen = false;
-			document.getElementById('menuknop')?.focus();
-		}
-	}
+	const isHuidig = (href) => page.url.pathname === href;
+	const kooppagina = $derived(isHuidig('/winkelwagen') || page.url.pathname.startsWith('/event/'));
 
 	const aantal = $derived(data.aantalInWinkelwagen);
 </script>
-
-<svelte:window onkeydown={sluitMetEscape} />
 
 <svelte:head>
 	<!-- Deelplaatje voor WhatsApp, Facebook, LinkedIn enz. (zie scripts/maak-afbeeldingen.mjs) -->
@@ -60,39 +43,24 @@
 <div class="shop">
 	<a class="naar-inhoud" href="#inhoud">Naar de inhoud</a>
 
-	<header class="site-header" class:met-menuknop={menuKnopActief} class:menu-open={menuOpen}>
+	<header class="site-header">
 		<div class="container header-inhoud">
 			<a href="/" class="logo">
 				<span class="logo-rondje"><Logo /></span>
 				<span class="logo-naam">{w.handelsnaam}</span>
 			</a>
 
-			{#if menuKnopActief}
-				<button
-					type="button"
-					id="menuknop"
-					class="menuknop"
-					aria-expanded={menuOpen}
-					aria-controls="hoofdnav"
-					onclick={() => (menuOpen = !menuOpen)}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						{#if menuOpen}
-							<path d="M6 6l12 12M18 6L6 18" />
-						{:else}
-							<path d="M4 7h16M4 12h16M4 17h16" />
-						{/if}
-					</svg>
-					Menu
-				</button>
-			{/if}
+			<!-- Op een telefoon is het menu een popover: openen, sluiten (ook met Escape of een tik
+			     ernaast) en de focus regelt de browser zelf. Op een groot scherm staat het er gewoon. -->
+			<button type="button" class="menuknop" popovertarget="hoofdnav">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+				Menu
+			</button>
 
-			<nav class="hoofdnav" id="hoofdnav" aria-label="Hoofdmenu">
+			<nav class="hoofdnav" id="hoofdnav" popover aria-label="Hoofdmenu">
 				<ul>
-					{#each navigatie as item (item.href)}
-						<li>
-							<a href={item.href} aria-current={isHuidig(item.href) ? 'page' : undefined}>{item.tekst}</a>
-						</li>
+					{#each navigatie as { href, tekst } (href)}
+						<li><a {href} onclick={(e) => e.currentTarget.closest('nav')?.hidePopover?.()}>{tekst}</a></li>
 					{/each}
 				</ul>
 			</nav>
@@ -146,7 +114,7 @@
 				<!-- Kort en rustig; de volledige uitleg staat in de voorwaarden en de FAQ. -->
 				<p class="footer-disclaimer">
 					Alle tickets worden doorverkocht; de organisator kan doorverkochte tickets ongeldig verklaren.
-					<a href="/faq#geldigheid">Meer hierover</a>
+					<a href="/#geldigheid">Meer hierover</a>
 				</p>
 			</section>
 
@@ -157,18 +125,18 @@
 					{#if whatsappLink()}
 						<li><a href={whatsappLink()} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
 					{/if}
-					<li><a href="/contact">Alle contactgegevens</a></li>
+					<li><a href="/#contact">Alle contactgegevens</a></li>
 				</ul>
 			</section>
 
 			<section>
 				<h2>Informatie</h2>
 				<ul class="footer-lijst">
-					<li><a href="/hoe-het-werkt">Hoe het werkt</a></li>
-					<li><a href="/faq">Veelgestelde vragen</a></li>
-					<li><a href="/aanvragen">Tickets aanvragen</a></li>
+					<li><a href="/#hoe-het-werkt">Hoe het werkt</a></li>
+					<li><a href="/#faq">Veelgestelde vragen</a></li>
+					<li><a href="/#aanvragen">Ticket aanvragen</a></li>
 					<li><a href="/tickets-verkopen">Tickets verkopen</a></li>
-					<li><a href="/nieuwsbrief">Nieuwsbrief</a></li>
+					<li><a href="/#nieuwsbrief">Nieuwsbrief</a></li>
 				</ul>
 			</section>
 
@@ -188,11 +156,11 @@
 	</footer>
 
 	<!-- Op /winkelwagen en eventpagina's niet zwevend op mobiel: daar staat een gewone link bij de koopknop. -->
-	<WhatsAppKnop verbergOpMobiel={isHuidig('/winkelwagen') || page.url.pathname.startsWith('/event/')} />
+	<WhatsAppKnop verbergOpMobiel={kooppagina} />
 
 	<!-- Na 8 seconden of halverwege scrollen; max. één keer per 30 dagen (zie NieuwsbriefPopup.svelte).
 	     Niet op eventpagina's en de winkelwagen: daar wil de bezoeker kopen, dan zit een popup in de weg. -->
-	{#if !page.url.pathname.startsWith('/event/') && !isHuidig('/winkelwagen')}
+	{#if !kooppagina}
 		<NieuwsbriefPopup />
 	{/if}
 </div>

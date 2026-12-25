@@ -99,7 +99,7 @@ export async function laadWinkelwagen(cookies) {
 }
 
 /**
- * Zet een ticket in de winkelwagen (gebruikt door de eventpagina en /tickets).
+ * Zet een ticket in de winkelwagen (gebruikt door de eventpagina).
  * Kijkt altijd opnieuw in de database: het formulier kan oud zijn.
  * @returns {Promise<{ ok: true } | { ok: false, status: number, melding: string }>}
  */
@@ -132,7 +132,7 @@ export async function voegToeAanWinkelwagen(cookies, ticketId) {
 /**
  * Zet één ticket uit een groep (event + dag + soort + prijs) in de winkelwagen.
  * De koper kiest geen los ticket: we pakken een vrij ticket dat nog niet in de
- * winkelwagen zit. Gebruikt door de eventpagina en /tickets.
+ * winkelwagen zit. Gebruikt door de eventpagina.
  * @param {FormData} formData  met event_id, dag (mag leeg), soort en prijs (cent)
  * @returns {Promise<{ ok: true } | { ok: false, status: number, melding: string }>}
  */

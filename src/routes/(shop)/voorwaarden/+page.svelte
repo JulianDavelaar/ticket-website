@@ -42,7 +42,7 @@
 	<h2>4. Levering</h2>
 	<p>
 		Na je betaling sturen we de tickets handmatig per e-mail naar het e-mailadres dat je bij de
-		bestelling hebt opgegeven, meestal binnen {w.levertijd}. Je krijgt direct na de betaling een
+		bestelling hebt opgegeven, {w.levertijd}. Je krijgt direct na de betaling een
 		bevestigingsmail, en een tweede mail met de tickets.
 	</p>
 	<p>[[LEVERING: vorm van de tickets (pdf, overdracht via app, …), uiterste levertermijn]]</p>

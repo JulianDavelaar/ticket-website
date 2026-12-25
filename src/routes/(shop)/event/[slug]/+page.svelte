@@ -3,6 +3,7 @@
 	import { datumBlok } from '#lib/eventkleur.js';
 	import EventBeeld from '#lib/EventBeeld.svelte';
 	import Badges from '#lib/Badges.svelte';
+	import Stappen from '#lib/Stappen.svelte';
 	import Beloftes from '#lib/Beloftes.svelte';
 	import Koopbox from '#lib/Koopbox.svelte';
 	import { formatEuro } from '#lib/format.js';
@@ -71,26 +72,24 @@
 				address: { '@type': 'PostalAddress', addressLocality: data.event.plaats || '', addressCountry: 'NL' }
 			},
 			...(data.event.website ? { sameAs: data.event.website } : {}),
-			...(data.vanafCent !== null && !data.voorbij
-				? {
+			...(data.voorbij
+				? {}
+				: {
 						offers: {
 							'@type': 'Offer',
 							url: eventUrl,
-							price: (data.vanafCent / 100).toFixed(2),
-							priceCurrency: 'EUR',
-							availability: 'https://schema.org/InStock'
+							availability: `https://schema.org/${data.vanafCent === null ? 'SoldOut' : 'InStock'}`,
+							...(data.vanafCent === null ? {} : { price: (data.vanafCent / 100).toFixed(2), priceCurrency: 'EUR' })
 						}
-					}
-				: {})
+					})
 		};
-		// Kruimelpad voor Google: Home › Tickets › Event
+		// Kruimelpad voor Google: Home › Event
 		const kruimelpad = {
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
 				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
-				{ '@type': 'ListItem', position: 2, name: 'Tickets', item: `${site}/tickets` },
-				{ '@type': 'ListItem', position: 3, name: data.event.naam, item: eventUrl }
+				{ '@type': 'ListItem', position: 2, name: data.event.naam, item: eventUrl }
 			]
 		};
 		// "<" escapen, zodat tekst uit de database het script-blok nooit kan afsluiten
@@ -105,7 +104,7 @@
 	{@html `<script type="application/ld+json">${googleGegevens}</script>`}
 </svelte:head>
 
-<p class="terug"><a href="/tickets">← Alle tickets</a></p>
+<p class="terug"><a href="/#tickets">← Alle tickets</a></p>
 
 <div class="verkooppagina">
 	<!-- ── Links: foto, titel, kerngegevens ── -->
@@ -150,7 +149,7 @@
 	<!-- ── Rechts (mobiel: direct onder de titel): de koopbox ── -->
 	<aside class="vp-koop" bind:this={koopblok}>
 		{#if data.voorbij}
-			<div class="koopbox"><p><strong>Dit event is al geweest.</strong></p><a href="/tickets" class="knop knop-breed">Bekijk andere events</a></div>
+			<div class="koopbox"><p><strong>Dit event is al geweest.</strong></p><a href="/#tickets" class="knop knop-breed">Bekijk andere events</a></div>
 		{:else}
 			<Koopbox
 				event={data.event}
@@ -196,11 +195,7 @@
 
 		<section class="vp-blok" aria-labelledby="stappen-kop">
 			<h2 id="stappen-kop">Zo werkt het</h2>
-			<ol class="vp-stappen">
-				<li><strong>Kies je ticket</strong><span>en het aantal, en klik op Koop nu.</span></li>
-				<li><strong>Betaal veilig</strong><span>met {w.betaalmethode}, via Mollie.</span></li>
-				<li><strong>Ticket in je mail</strong><span>{w.levertijd}.</span></li>
-			</ol>
+			<Stappen />
 		</section>
 
 		<section class="vp-blok faq" aria-labelledby="vragen-kop">
@@ -224,7 +219,7 @@
 					jou betekent, lees je in <a href="/voorwaarden#ongeldig">artikel 6 van de voorwaarden</a>.
 				</p>
 			</details>
-			<p class="klein"><a href="/faq">Alle vragen</a></p>
+			<p class="klein"><a href="/#faq">Alle vragen</a></p>
 		</section>
 	</div>
 </div>

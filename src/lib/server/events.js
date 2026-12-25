@@ -1,5 +1,5 @@
-// Komende events met hun beschikbare tickets. Gebruikt door de homepage, /tickets
-// en de eventpagina. Ook de badges ("Nog maar 2 tickets", "Veel gevraagd") worden
+// Komende events met hun beschikbare tickets. Gebruikt door de homepage,
+// de zoekbalk en de eventpagina. Ook de badges ("Nog maar 2 tickets", "Veel gevraagd") worden
 // hier berekend, altijd uit echte data.
 import { supabase, controleer } from './supabase.js';
 import { releaseExpiredReservations } from './reserveringen.js';
@@ -33,11 +33,8 @@ export function badgesVoor(aantalBeschikbaar, recentVerkocht) {
 	};
 }
 
-/**
- * @param {{ metTickets?: boolean }} [opties]
- *   metTickets: ook de losse beschikbare tickets meesturen (voor /tickets)
- */
-export async function haalKomendeEventsOp({ metTickets = false } = {}) {
+/** Alle komende, zichtbare events op datum, met de laagste prijs en het aantal beschikbare tickets. */
+export async function haalKomendeEventsOp() {
 	// Eerst verlopen reserveringen vrijgeven, zodat die tickets weer meetellen.
 	await releaseExpiredReservations();
 
@@ -45,7 +42,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 		supabase
 			.from('events')
 			.select(
-				'id, naam, datum, plaats, locatie, slug, afbeelding, uitgelicht, tickets (id, dag, soort, verkoopprijs_cent, status, afbeelding)'
+				'id, naam, datum, plaats, locatie, slug, afbeelding, uitgelicht, tickets (dag, soort, verkoopprijs_cent, status)'
 			)
 			.gte('datum', new Date().toISOString())
 			.is('verborgen_op', null) // verborgen events (zie /admin/events) niet tonen
@@ -58,14 +55,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 		// Let op: inkoopprijs_cent vragen we bewust NIET op.
 		const beschikbaar = event.tickets
 			.filter((ticket) => ticket.status === 'beschikbaar')
-			.sort((a, b) => a.verkoopprijs_cent - b.verkoopprijs_cent)
-			.map(({ id, dag, soort, verkoopprijs_cent, afbeelding }) => ({
-				id,
-				dag,
-				soort,
-				verkoopprijs_cent,
-				afbeelding
-			}));
+			.sort((a, b) => a.verkoopprijs_cent - b.verkoopprijs_cent);
 
 		return {
 			id: event.id,
@@ -78,8 +68,7 @@ export async function haalKomendeEventsOp({ metTickets = false } = {}) {
 			aantalBeschikbaar: beschikbaar.length,
 			vanafCent: beschikbaar[0]?.verkoopprijs_cent ?? null,
 			soorten: soortenOverzicht(beschikbaar),
-			badges: badgesVoor(beschikbaar.length, recent.get(event.id) ?? 0),
-			...(metTickets ? { tickets: beschikbaar } : {})
+			badges: badgesVoor(beschikbaar.length, recent.get(event.id) ?? 0)
 		};
 	});
 }
