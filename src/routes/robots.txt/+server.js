@@ -7,11 +7,10 @@ export function GET() {
 	const tekst = [
 		'User-agent: *',
 		'Allow: /',
-		// Admin, betaalpagina's en de winkelwagen horen niet in Google
+		// De winkelwagen en bedankpagina staan hier bewust niet: die hebben zelf "noindex", en
+		// dat ziet Google alleen als hij de pagina mag openen.
 		'Disallow: /admin',
 		'Disallow: /api/',
-		'Disallow: /winkelwagen',
-		'Disallow: /bedankt/',
 		'',
 		`Sitemap: ${site}/sitemap.xml`,
 		''

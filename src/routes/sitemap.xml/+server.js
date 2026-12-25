@@ -5,19 +5,7 @@
 import { supabase, controleer } from '#lib/server/supabase.js';
 import { BASE_URL } from '#lib/server/base-url.js';
 
-const VASTE_PAGINAS = [
-	{ pad: '/', prioriteit: '1.0', frequentie: 'daily' },
-	{ pad: '/tickets', prioriteit: '0.9', frequentie: 'daily' },
-	{ pad: '/aanvragen', prioriteit: '0.6', frequentie: 'monthly' },
-	{ pad: '/tickets-verkopen', prioriteit: '0.6', frequentie: 'monthly' },
-	{ pad: '/hoe-het-werkt', prioriteit: '0.5', frequentie: 'monthly' },
-	{ pad: '/faq', prioriteit: '0.5', frequentie: 'monthly' },
-	{ pad: '/contact', prioriteit: '0.4', frequentie: 'yearly' },
-	{ pad: '/nieuwsbrief', prioriteit: '0.3', frequentie: 'yearly' },
-	{ pad: '/voorwaarden', prioriteit: '0.2', frequentie: 'yearly' },
-	{ pad: '/privacy', prioriteit: '0.2', frequentie: 'yearly' },
-	{ pad: '/retour', prioriteit: '0.2', frequentie: 'yearly' }
-];
+const VASTE_PAGINAS = ['/', '/tickets-verkopen', '/voorwaarden', '/privacy', '/retour'];
 
 const xml = (tekst) =>
 	String(tekst).replace(/[&<>"']/g, (t) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[t]);
@@ -27,21 +15,15 @@ export async function GET() {
 	const events = controleer(
 		await supabase
 			.from('events')
-			.select('slug, aangemaakt_op')
+			.select('slug')
 			.gte('datum', new Date().toISOString())
 			.is('verborgen_op', null)
 			.order('datum')
 	);
 
-	const regels = [
-		...VASTE_PAGINAS.map(
-			(p) => `<url><loc>${xml(site + p.pad)}</loc><changefreq>${p.frequentie}</changefreq><priority>${p.prioriteit}</priority></url>`
-		),
-		...events.map(
-			(e) =>
-				`<url><loc>${xml(`${site}/event/${e.slug}`)}</loc>${e.aangemaakt_op ? `<lastmod>${xml(e.aangemaakt_op.slice(0, 10))}</lastmod>` : ''}<changefreq>daily</changefreq><priority>0.8</priority></url>`
-		)
-	];
+	const regels = [...VASTE_PAGINAS, ...events.map((e) => `/event/${e.slug}`)].map(
+		(pad) => `<url><loc>${xml(site + pad)}</loc></url>`
+	);
 
 	return new Response(
 		`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${regels.join('\n')}\n</urlset>\n`,

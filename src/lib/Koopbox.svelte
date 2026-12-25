@@ -94,7 +94,7 @@
 		{#if vraag.zoekers >= 2}
 			<p class="vraag-regel"><span aria-hidden="true">🙋</span> {vraag.zoekers} mensen zoeken ook tickets voor dit event</p>
 		{/if}
-		<a href="/aanvragen" class="knop knop-kopen knop-breed">Zet me op de lijst</a>
+		<a href="/#aanvragen" class="knop knop-kopen knop-breed">Zet me op de lijst</a>
 	{:else}
 		<div class="koopbox-kop">
 			<p class="koopbox-vanaf">

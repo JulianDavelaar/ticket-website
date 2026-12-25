@@ -1,22 +1,23 @@
 <!--
-	Zoekbalk van de winkel (homepage en /tickets). Zoekt in ALLE events met beschikbare
+	Zoekbalk bovenaan de homepage. Zoekt in ALLE events met beschikbare
 	tickets op onze site, op naam (dus ook artiest) of plaats/zaal.
 
-	- Zonder JavaScript is het een gewoon formulier: Enter of "Zoeken" gaat naar /tickets?q=…
+	- Zonder JavaScript is het een gewoon formulier: Enter of "Zoeken" filtert de events op de
+	  homepage (/?q=…#tickets)
 	- Met JavaScript verschijnen al tijdens het typen suggesties onder de zoekbalk. De lijst
 	  komt één keer van /api/zoeken en wordt daarna in de browser gefilterd (src/lib/zoeken.js,
 	  dezelfde zoekfunctie als de resultatenpagina).
-	- Pas als er niets gevonden wordt, staat er een kleine link naar /aanvragen.
+	- Pas als er niets gevonden wordt, staat er een kleine link naar het aanvraagformulier.
 
-	Gebruik: <Zoekbalk />  of  <Zoekbalk waarde={data.zoekterm} licht />
+	Gebruik: <Zoekbalk waarde={data.zoekterm} />
 -->
 <script>
 	import { goto } from '$app/navigation';
 	import { formatEuro } from '#lib/format.js';
 	import { zoekEvents } from '#lib/zoeken.js';
 
-	/** @type {{ waarde?: string, licht?: boolean, id?: string }} */
-	let { waarde = '', licht = false, id = 'zoek' } = $props();
+	/** @type {{ waarde?: string, id?: string }} */
+	let { waarde = '', id = 'zoek' } = $props();
 
 	const MIN_TEKENS = 2;
 	const MAX_SUGGESTIES = 6;
@@ -50,7 +51,7 @@
 	const zoekt = $derived(term.trim().length >= MIN_TEKENS);
 	const gevonden = $derived(zoekt && events ? zoekEvents(events, term) : []);
 	const getoond = $derived(gevonden.slice(0, MAX_SUGGESTIES));
-	const zoekUrl = $derived(`/tickets?q=${encodeURIComponent(term.trim())}`);
+	const zoekUrl = $derived(`/?q=${encodeURIComponent(term.trim())}#tickets`);
 	// Kiesbare regels: de getoonde events, plus "Bekijk alle …" als er meer zijn
 	const regels = $derived([
 		...getoond.map((e) => `/event/${e.slug}`),
@@ -91,8 +92,8 @@
 	}
 </script>
 
-<div class="zoekvak" class:zoekvak-licht={licht} onfocusout={bijFocusWeg}>
-	<form class="zoekbalk" class:zoekbalk-licht={licht} method="GET" action="/tickets" role="search">
+<div class="zoekvak" onfocusout={bijFocusWeg}>
+	<form class="zoekbalk" method="GET" action="/#tickets" role="search" onsubmit={() => (open = false)}>
 		<label for={id} class="visueel-verborgen">Zoek in alle beschikbare events op event, artiest of plaats</label>
 		<input
 			{id}
@@ -153,7 +154,7 @@
 		{#if gevonden.length === 0}
 			<p class="suggesties-leeg">
 				Geen events gevonden voor “{term.trim()}”.
-				<a href="/aanvragen" class="aanvraag-link">Staat jouw event er niet bij? Vraag het aan</a>
+				<a href="/#aanvragen" class="aanvraag-link">Staat jouw event er niet bij? Vraag het aan</a>
 			</p>
 		{/if}
 	</div>
@@ -162,7 +163,7 @@
 <style>
 	.zoekvak {
 		position: relative;
-		z-index: 5; /* suggesties over de hero-foto heen */
+		z-index: 5; /* suggesties over de events heen */
 		max-width: 520px;
 	}
 
@@ -260,13 +261,5 @@
 	   en duwt de Zoeken-knop op een smal scherm (390px) buiten beeld. */
 	.zoekvak :global(.zoekbalk input) {
 		width: 0;
-	}
-
-	.zoekvak-licht {
-		margin: 0 0 var(--ruimte);
-	}
-
-	.zoekvak-licht :global(.zoekbalk-licht) {
-		margin: 0;
 	}
 </style>

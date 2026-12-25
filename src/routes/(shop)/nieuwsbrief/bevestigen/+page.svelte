@@ -15,15 +15,15 @@
 			<strong>Je aanmelding is bevestigd.</strong> Je ontvangt vanaf nu onze berichten. Uitschrijven kan
 			altijd via de link in elke mail.
 		</div>
-		<p><a href="/tickets">Bekijk de beschikbare tickets</a></p>
+		<p><a href="/#tickets">Bekijk de beschikbare tickets</a></p>
 	{:else if form?.resultaat === 'verlopen'}
 		<p class="melding fout" role="alert">
-			Deze link is verlopen. <a href="/nieuwsbrief">Meld je opnieuw aan</a>, dan sturen we een nieuwe.
+			Deze link is verlopen. <a href="/#nieuwsbrief">Meld je opnieuw aan</a>, dan sturen we een nieuwe.
 		</p>
 	{:else if form?.resultaat === 'ongeldig' || !data.geldig}
 		<p class="melding fout" role="alert">
 			Deze link klopt niet (meer). Gebruik de link uit de laatste mail, of
-			<a href="/nieuwsbrief">meld je opnieuw aan</a>.
+			<a href="/#nieuwsbrief">meld je opnieuw aan</a>.
 		</p>
 	{:else}
 		<p>Klik op de knop om je aanmelding voor de nieuwsbrief te bevestigen.</p>

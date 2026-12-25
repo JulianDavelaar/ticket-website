@@ -1,5 +1,6 @@
 // Draait bij ELK verzoek aan de server (pagina's, navigatie, form actions).
 //
+// 0. Oude pagina's doorsturen naar hun plek op de homepage.
 // 1. CSRF: cross-site formulieren weigeren (behalve Mollie's webhook).
 // 2. /admin: controleren of je bent ingelogd (behalve op /admin/login).
 // 3. Winkel: de winkelwagen lezen en valideren, zodat elke load-functie en
@@ -20,7 +21,21 @@ export function init() {
 	meldMollieModus();
 }
 
+// Pagina's die nu een sectie van de homepage zijn. Zo blijven oude links en de resultaten
+// in Google werken. 308 = voorgoed verhuisd.
+const VERHUISD = {
+	'/tickets': '#tickets',
+	'/aanvragen': '#aanvragen',
+	'/hoe-het-werkt': '#hoe-het-werkt',
+	'/faq': '#faq',
+	'/contact': '#contact',
+	'/nieuwsbrief': '#nieuwsbrief'
+};
+
 export async function handle({ event, resolve }) {
+	const sectie = VERHUISD[event.url.pathname.replace(/\/$/, '')];
+	if (sectie) redirect(308, `/${event.url.search}${sectie}`);
+
 	// ── 1. CSRF (zie src/lib/server/csrf.js). Net als de ingebouwde check van
 	// SvelteKit alleen buiten dev: via de tunnel ziet de dev-server http:// terwijl
 	// de browser https:// als Origin stuurt, en dan zou elk formulier falen.

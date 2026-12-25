@@ -8,8 +8,10 @@
 // Het antwoord aan de bezoeker is bij aanmelden altijd hetzelfde ("check je mail"),
 // zodat niemand kan uitzoeken welke adressen al op de lijst staan.
 import { randomBytes } from 'node:crypto';
+import { fail } from '@sveltejs/kit';
 import { supabase, controleer } from './supabase.js';
-import { verstuurMail, eenvoudigeMailHtml } from './mail.js';
+import { schoonEmail, schoonTelefoon, isSpam } from './formulieren.js';
+import { verstuurMail, eenvoudigeMailHtml, foutTekst } from './mail.js';
 import { BASE_URL } from './base-url.js';
 import { BEDRIJFSGEGEVENS } from '#lib/bedrijfsgegevens.js';
 
@@ -175,4 +177,55 @@ export async function nieuwsbriefTellingen() {
 		tel((q) => q.is('bevestigd_op', null))
 	]);
 	return { totaal, perMail, perWhatsapp, wachtend };
+}
+
+/** Form action van het aanmeldformulier (homepage en popup). Het resultaat staat onder `nieuwsbrief`. */
+export async function verwerkAanmelding({ request }) {
+	const formulier = await request.formData();
+
+	if (isSpam(formulier)) {
+		console.warn('[nieuwsbrief] honeypot ingevuld, genegeerd');
+		return { nieuwsbrief: { aangemeld: true } };
+	}
+
+	const waarden = {
+		email: String(formulier.get('email') ?? '').trim(),
+		telefoon: String(formulier.get('telefoon') ?? '').trim(),
+		perMail: formulier.get('per_mail') === 'ja',
+		perWhatsapp: formulier.get('per_whatsapp') === 'ja'
+	};
+
+	const fouten = {};
+	const email = schoonEmail(waarden.email);
+	if (!email) fouten.email = 'Vul een geldig e-mailadres in.';
+	const telefoon = schoonTelefoon(waarden.telefoon);
+	if (telefoon === null) fouten.telefoon = 'Dit telefoonnummer klopt niet.';
+	if (!waarden.perMail && !waarden.perWhatsapp) {
+		fouten.kanalen = 'Kies hoe je berichten wilt ontvangen.';
+	}
+	if (waarden.perWhatsapp && !telefoon) {
+		fouten.telefoon = 'Vul je telefoonnummer in voor berichten via WhatsApp/sms.';
+	}
+
+	if (Object.keys(fouten).length > 0) {
+		return fail(400, { nieuwsbrief: { fouten, waarden } });
+	}
+
+	try {
+		// Opgeschoonde email/telefoon ná de ruwe waarden, zodat die winnen.
+		const resultaat = await aanmelden({ ...waarden, email, telefoon });
+		// Bewust geen verschil in wat de bezoeker ziet (al actief / te snel / verstuurd):
+		// zo kan niemand uitzoeken welke adressen al op de lijst staan.
+		console.log(`[nieuwsbrief] aanmelding: ${resultaat}`);
+	} catch (fout) {
+		console.error(`[nieuwsbrief] aanmelden MISLUKT: ${foutTekst(fout)}`);
+		return fail(502, {
+			nieuwsbrief: {
+				waarden,
+				fouten: { algemeen: 'Er ging iets mis bij het aanmelden. Probeer het later opnieuw.' }
+			}
+		});
+	}
+
+	return { nieuwsbrief: { aangemeld: true } };
 }

@@ -23,34 +23,36 @@ Prototype van een site voor doorverkoop van tickets.
 - **Fase 11:** prijzen als "v.a. €X", Trustpilot (geleverd-mail, knop op `/bedankt`, optionele
   TrustBox), nieuwsbriefpopup, en alle afbeeldingen in één bestand
   (zie [Afbeeldingen vervangen](#afbeeldingen-vervangen)).
+- **One-page:** de hele winkel staat op de homepage; het menu springt naar de secties. Zie
+  [De homepage: alles op één pagina](#de-homepage-alles-op-één-pagina).
 
 Stack: SvelteKit 3 (JavaScript), Supabase, Mollie, Resend, plain CSS, Vercel.
 
 ## Bedrijfsgegevens aanpassen
 
 Alle bedrijfs- en beleidsgegevens staan in **één bestand:
-[`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js)**. Pagina's, header, footer,
-vertrouwensbalk en alle mails lezen hun waarden daaruit. Nergens anders in de code staat nog een
+[`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js)**. Pagina's, header, footer
+en alle mails lezen hun waarden daaruit. Nergens anders in de code staat nog een
 KvK-nummer, adres, contactadres of levertijd.
 
 | Veld | Wat | Waar te zien |
 |---|---|---|
-| `bedrijfsnaam` | Officiële naam bij de KvK | Footer, /contact, /voorwaarden, /privacy, mail |
+| `bedrijfsnaam` | Officiële naam bij de KvK | Footer, homepage (Contact), /voorwaarden, /privacy, mail |
 | `handelsnaam` | Merknaam (Ticketmaatje) | Header, paginatitels, mails, afzendernaam, Mollie-omschrijving |
-| `kvkNummer`, `btwNummer` | KvK- en btw-nummer | Footer, /contact, /voorwaarden, mail, vertrouwensbalk |
-| `adres`, `postcode`, `plaats` | Vestigingsadres | /contact, /voorwaarden, /privacy, mail |
+| `kvkNummer`, `btwNummer` | KvK- en btw-nummer | Footer, homepage (Waarom, Contact), eventpagina, /voorwaarden, mail |
+| `adres`, `postcode`, `plaats` | Vestigingsadres | Homepage (Contact), /voorwaarden, /privacy, mail |
 | `email` | Contactadres | Hele site; antwoorden op mails en nieuwe aanvragen komen hier binnen |
-| `telefoon` | Telefoonnummer, zoals het op de site moet staan | /contact (leeg = geen telefoonregel) |
+| `telefoon` | Telefoonnummer, zoals het op de site moet staan | Homepage (Contact; leeg = geen telefoonregel) |
 | `whatsappNummer` | Alleen cijfers met landcode, bv. `31612345678` | WhatsApp-knop en -links (leeg = geen WhatsApp) |
-| `bereikbaarheid` | Wanneer je bereikbaar bent / reageert | /contact, /hoe-het-werkt |
-| `betaalmethode` | Bv. `iDEAL`; moet kloppen met je Mollie-dashboard | Vertrouwensbalk, /hoe-het-werkt, /winkelwagen, /voorwaarden |
-| `levertijd` | "Meestal binnen …" | Bevestigingsmail, /hoe-het-werkt, /voorwaarden |
-| `terugbetaaltermijn` | "Binnen …" terugbetalen | /retour, /hoe-het-werkt, /voorwaarden |
+| `bereikbaarheid` | Wanneer je bereikbaar bent / reageert | Homepage (Contact) |
+| `betaalmethode` | Bv. `iDEAL`; moet kloppen met je Mollie-dashboard | Homepage, eventpagina, /winkelwagen, /voorwaarden |
+| `levertijd` | Complete tekst, dus mét "meestal binnen" | Homepage, eventpagina, bevestigingsmail, /voorwaarden |
+| `terugbetaaltermijn` | "Binnen …" terugbetalen | Homepage, eventpagina, /retour, /voorwaarden |
 | `servicekosten` | Tekst, bv. `geen` | /voorwaarden |
 | `versieVoorwaarden`, `versiePrivacy` | Datum van de versie | /voorwaarden, /privacy |
 | `bewaartermijn` | Hoe lang je bestelgegevens bewaart | /privacy |
 | `heroTitel`, `heroTekst` | Belofte bovenaan de homepage | Homepage |
-| `introductie` | Wie je bent, in één of twee zinnen | /hoe-het-werkt |
+| `introductie` | Wie je bent, in één of twee zinnen | Homepage, onder "Waarom Ticketmaatje" |
 
 - **`[[…]]` = nog invullen.** Zolang er een placeholder in het bestand staat, toont `/admin` welke
   velden het zijn. Alle placeholders in de hele site vinden: `grep -rn "[[" src`.
@@ -89,11 +91,7 @@ De bestanden zelf staan in **`static/images/`** (en een kleinere versie in `stat
 
 | Plek | Waar op de site | Bijgesneden tot | Advies |
 |---|---|---|---|
-| `heroGroot` | Homepage, grote foto bovenaan (desktop rechts, mobiel onder de tekst) | 4:3 liggend | 1600×1200 px |
-| `heroKlein` | Homepage, kleine foto linksonder over de grote (alleen desktop) | 16:10 | 1200×750 px |
-| `aanvragen` | `/aanvragen`, brede foto boven het formulier | 16:7 (breed en laag) | 1600×700 px |
-| `eventZonderFoto` | Event zonder eigen foto (kaarten, `/tickets`, eventpagina). `null` = kleurverloop met de naam | 16:9 en een brede strook | 1600×900 px |
-| `tickettypeZonderFoto` | Tickettype zonder eigen foto, naast de prijs. `null` = de eventfoto | klein vlak | 600×600 px |
+| `eventZonderFoto` | Event zonder eigen foto (kaarten, eventpagina). `null` = kleurverloop met de naam | 16:9 en een brede strook | 1600×900 px |
 
 Altijd: WebP of JPG, liefst **onder 200 KB**, en alleen rechtenvrije foto's (Unsplash- of
 Pexels-licentie, zonder festivallogo's, posters, herkenbare locaties met branding of herkenbare
@@ -148,7 +146,7 @@ Je hebt Node.js 20 of nieuwer nodig (getest met Node 24).
        `events.seo_beschrijving` (titel en omschrijving in Google). Voer dit uit vóórdat de code
        met "Nieuw event met AI" live gaat.
    14. [`supabase/fase15.sql`](supabase/fase15.sql): de kolom `events.uitgelicht` (handmatig
-       bovenaan bij "Uitgelicht" op /tickets).
+       vooraan bij Komende events op de homepage).
 
    Fase 2 tot en met 15 kun je veilig vaker uitvoeren. Voer je `fase2.sql` of `fase8.sql` opnieuw
    uit, voer dan daarna ook de latere bestanden weer uit (`fase3.sql`, `fase8.sql`, `fase9.sql`):
@@ -371,21 +369,26 @@ static/favicon.svg, favicon-32.png, apple-touch-icon.png, og-image.png, mail-log
                                     Gemaakt door scripts/maak-afbeeldingen.mjs (niet met de hand aanpassen)
 static/images/                      Alle foto's als WebP (groot + klein/), zie "Afbeeldingen vervangen"
 scripts/maak-afbeeldingen.mjs       Maakt favicons, deelplaatje, mail-logo en de WebP-foto's opnieuw
-src/lib/afbeeldingen.js             ALLE afbeeldingen: vaste plekken (hero, /aanvragen, reserves) en de fotobibliotheek
+src/lib/afbeeldingen.js             ALLE afbeeldingen: de reservefoto en de fotobibliotheek
 src/lib/TrustBox.svelte             "Wat klanten zeggen" met de Trustpilot-widget (alleen als hij aan staat)
-src/lib/NieuwsbriefFormulier.svelte Aanmeldformulier nieuwsbrief (pagina én popup)
+src/lib/NieuwsbriefFormulier.svelte Aanmeldformulier nieuwsbrief (homepage én popup)
 src/lib/NieuwsbriefPopup.svelte     Nieuwsbriefpopup; src/lib/nieuwsbriefPopup.js onthoudt sluiten/aanmelden
-src/lib/strepen.js, Strepen.svelte  De diagonale strepen (sfeeraccent)
+src/lib/strepen.js                  De diagonale strepen op het deelplaatje (scripts/maak-afbeeldingen.mjs)
 src/lib/Logo.svelte                 Het logo inline (neemt de tekstkleur aan)
-src/lib/EventBeeld.svelte           Foto van een event of tickettype, of een kleurverloop met de naam
-src/lib/TicketGroepen.svelte        Tickets per dag en soort met koopknop (eventpagina, /tickets)
+src/lib/EventBeeld.svelte           Foto van een event, of een kleurverloop met de naam
 src/lib/ticketgroepen.js            Groeperen per dag/soort, dagvolgorde, standaardwaarden
 src/lib/Badges.svelte               "Nog maar X tickets" en "Veel gevraagd" (alleen uit echte data)
-src/lib/Beloftes.svelte             Vier zekerheden op de eventpagina
-src/lib/EventKiezer.svelte          Toegankelijke combobox voor het eventveld op /aanvragen
+src/lib/Beloftes.svelte             "Waarom bij ons" (homepage en eventpagina; alleen ware claims)
+src/lib/Stappen.svelte              "Zo werkt het" in genummerde stappen
+src/lib/Zoekbalk.svelte             Zoekbalk met suggesties; src/lib/zoeken.js is de zoekfunctie
+src/lib/AanvraagFormulier.svelte    Tickets aanvragen (homepage)
+src/lib/VerkoopFormulier.svelte     Tickets aan ons verkopen (homepage en /tickets-verkopen)
+src/lib/Veld.svelte                 Eén formulierveld: label, invoer en foutmelding
+src/lib/verstuur.js                 Na versturen de bevestiging of het foute veld in beeld brengen
+src/lib/EventKiezer.svelte          Toegankelijke combobox voor het eventveld bij Tickets aanvragen
 src/lib/admin/FotoKiezer.svelte     Stockfoto kiezen in de admin (voorbeeldjes als radioknoppen)
 src/env.js                          Declaratie (en controle) van de omgevingsvariabelen
-src/hooks.server.js                 CSRF-check; beschermt /admin; leest en valideert de winkelwagen
+src/hooks.server.js                 Stuurt oude pagina's door; CSRF-check; beschermt /admin; leest en valideert de winkelwagen
 src/lib/server/csrf.js              De CSRF-check zelf, met WEBHOOK_PAD als enige uitzondering
 src/lib/server/base-url.js          Publieke URL: PUBLIC_BASE_URL, of anders de Vercel-productie-URL
 src/lib/server/supabase.js          Supabase-client + controleer()
@@ -407,10 +410,11 @@ src/lib/bedrijfsgegevens.js         Alle bedrijfs- en beleidsgegevens, op één 
 src/lib/Disclaimer.svelte           Disclaimer over doorverkochte tickets (footer + eventpagina)
 src/lib/EventKaart.svelte           Eventkaart: datumblok op kleurverloop, prijs, aantal
 src/lib/eventkleur.js               Kleurverloop per event (uit de slug) en het datumblok
-src/lib/Vertrouwensbalk.svelte      Balk onder de hero (alleen ware claims)
 src/lib/WhatsAppKnop.svelte         Zwevende WhatsApp-knop rechtsonder
 src/lib/Honeypot.svelte             Onzichtbaar veld tegen spambots
-src/lib/server/events.js            Komende events met beschikbare tickets (homepage, /tickets)
+src/lib/server/events.js            Komende events met beschikbare tickets (homepage, zoekbalk)
+src/lib/server/aanvragen.js         Aanvraag controleren, opslaan en mailen
+src/lib/server/aanbiedingen.js      Aangeboden tickets controleren, opslaan en mailen
 src/lib/server/formulieren.js       E-mail/telefoon controleren, honeypot
 src/lib/server/nieuwsbrief.js       Aanmelden (double opt-in), bevestigen, uitschrijven, tellingen
 src/lib/analytics.js                Vercel Web Analytics (alleen winkel), URL's opgeschoond
@@ -421,17 +425,14 @@ src/app.css                         Opmaak van de winkel (gebruikt alleen variab
 src/routes/+layout.svelte           Root: alleen CSS en favicon
 src/routes/(shop)/                  De winkel; "(shop)" telt niet mee in de URL
   +layout.*                           header met menu en winkelwagen, footer, WhatsApp-knop
-  +page.*                             /                  hero, vertrouwensbalk, eventkaarten
-  tickets/+page.*                     /tickets           alles per event, "Uitgelicht", zoeken, toevoegen
-  hoe-het-werkt/+page.svelte          /hoe-het-werkt     het verhaal in vijf kaarten
-  faq/+page.svelte                    /faq               veelgestelde vragen (uitklapbaar)
+  +page.*                             /                  de hele winkel: zoeken, events, aanvragen/verkopen,
+                                                         waarom, hoe het werkt, FAQ, contact, nieuwsbrief
+  tickets-verkopen/+page.*            /tickets-verkopen  zelfde verkoopformulier, eigen pagina voor Google
   event/[slug]/+page.*                /event/[slug]      productpagina: foto, beschrijving, tickets per dag/soort
   winkelwagen/+page.*                 /winkelwagen       actions "verwijderen" en "afrekenen"
   bedankt/[orderId]/+page.*           /bedankt/[id]      status van de bestelling
-  aanvragen/+page.*                   /aanvragen         aanvraagformulier
-  nieuwsbrief/+page.*                 /nieuwsbrief       aanmelden
   nieuwsbrief/bevestigen/, uitschrijven/   links uit de mail (eerst een knop, dan pas de wijziging)
-  voorwaarden/, contact/, privacy/, retour/   de verplichte pagina's (met placeholders)
+  voorwaarden/, privacy/, retour/   de verplichte pagina's (met placeholders)
 src/routes/admin/                   De admin, met eigen layout (admin.css)
   login/+page.*                       /admin/login       inloggen
   uitloggen/+server.js                POST /admin/uitloggen
@@ -695,7 +696,7 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
   en krijg je een melding. De database controleert de status bij elke wijziging opnieuw.
 - **Bevestigen in twee stappen:** vervallen, terugzetten, verbergen en verwijderen klappen eerst
   een blok open met een vraag. Pas de tweede knop ("Ja, …") voert het uit.
-- **Verbergen:** het event verdwijnt van de homepage en `/tickets`, de eventpagina geeft een 404,
+- **Verbergen:** het event verdwijnt van de homepage, de eventpagina geeft een 404,
   en tickets ervan gaan uit iemands winkelwagen. Ook `reserveer_tickets()` weigert ze, dus
   afrekenen kan echt niet meer. Orders en tickets blijven bewaard; met **Weer tonen** staat het
   event terug in de winkel.
@@ -709,7 +710,7 @@ Gemaakt voor een telefoon: één kolom, grote knoppen, en prijsvelden openen het
   aanvullen: voeg een regel toe met `naam` en `soort` (`festival`, `evenement` of `locatie`).
 - **Admin, nieuw event:** het veld "Naam" stelt namen voor uit die lijst plus de events die al
   bestaan. Staat het er niet tussen, typ dan gewoon; het wordt als nieuw event opgeslagen.
-- **`/aanvragen`:** de eventkiezer toont eerst de events die we verkopen (met datum), en na twee
+- **Tickets aanvragen:** de eventkiezer toont eerst de events die we verkopen (met datum), en na twee
   letters ook bekende namen die we (nog) niet verkopen, met "nog niet in de verkoop, je kunt hem
   aanvragen". Kies je zo'n naam, dan vul je zelf de datum in, net als bij vrij typen.
 - **Zittend event** (vinkje onder "Event bewerken", standaard uit, kolom `events.zittend`):
@@ -806,7 +807,7 @@ Instellen in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); leeg 
 | Pagina | Wat erop staat |
 |---|---|
 | `/voorwaarden` | Algemene voorwaarden: wie wij zijn, doorverkochte tickets, prijzen, levering, niet leverbaar, ongeldig verklaard, aansprakelijkheid, klachten |
-| `/contact` | Bedrijfsnaam, adres, e-mail, telefoon, KvK, btw |
+| Homepage, `#contact` | Bedrijfsnaam, adres, e-mail, telefoon, KvK, btw |
 | `/privacy` | Welke gegevens, waarvoor, hoe lang, verwerkers (Supabase, Mollie, Resend, Vercel), cookies, verwijdering |
 | `/retour` | Herroeping en wanneer/hoe er terugbetaald wordt |
 
@@ -814,7 +815,7 @@ Instellen in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); leeg 
 - **Disclaimer:** wettelijk moeten kopers weten dat een doorverkocht ticket ongeldig kan worden
   verklaard. Dat staat klein en rustig op elke eventpagina (onderaan), in de footer, in één regel
   vlak boven **Afrekenen** en onderaan de bevestigingsmail. De volledige uitleg staat in
-  `/voorwaarden` (artikel 6) en `/faq`. Op de homepage en in de hero's staat hij bewust niet.
+  `/voorwaarden` (artikel 6), en korter bij de FAQ op de homepage.
 - **Geen verzonnen juridische tekst.** Er staan alleen kopjes, feitelijke beschrijvingen van wat de
   site doet, en placeholders `[[…]]`.
 - **Lijstje per pagina.** Onderaan elk `.svelte`-bestand staat een HTML-comment met wat je nog moet
@@ -824,20 +825,17 @@ Instellen in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); leeg 
 
 **Korte gegevens** (adres, KvK, contact, levertijd, terugbetaaltermijn, versiedatums, …) vul je in
 in [`src/lib/bedrijfsgegevens.js`](src/lib/bedrijfsgegevens.js); zie
-[Bedrijfsgegevens aanpassen](#bedrijfsgegevens-aanpassen). "KvK-geregistreerd" in de
-vertrouwensbalk verschijnt vanzelf zodra `kvkNummer` is ingevuld.
+[Bedrijfsgegevens aanpassen](#bedrijfsgegevens-aanpassen). "Geregistreerd bedrijf" bij
+Waarom Ticketmaatje verschijnt vanzelf zodra `kvkNummer` is ingevuld.
 
 **Per pagina, in het `.svelte`-bestand zelf:**
 
 | Pagina | Placeholders |
 |---|---|
-| Alle vier | `[[CONCEPT …]]`-blok bovenaan (weghalen als de pagina klaar is) |
-| `/contact` | `[[KORTE INLEIDING]]` |
+| Alle drie | `[[CONCEPT …]]`-blok bovenaan (weghalen als de pagina klaar is) |
 | `/voorwaarden` | `[[TOEPASSELIJKHEID]]`, `[[TOELICHTING]]` (doorverkochte tickets), `[[PRIJZEN]]`, `[[MOMENT VAN BETALING]]`, `[[LEVERING]]`, `[[WAT ER VERDER GEBEURT]]` (niet leverbaar), `[[GEVOLGEN]]` (ongeldig verklaard), `[[AANSPRAKELIJKHEID]]`, `[[KLACHTENREGELING]]`, `[[TOEPASSELIJK RECHT EN BEVOEGDE RECHTER]]` |
 | `/privacy` | `[[AANVULLEN]]`, `[[ANDERE DOELEN]]`, `[[GRONDSLAG]]`, `[[VESTIGINGSLAND / REGIO VAN DE DATABASE]]`, `[[VERWIJZING NAAR PRIVACYVERKLARING MOLLIE]]`, `[[VESTIGINGSLAND]]` (Resend, Vercel), `[[VERWERKERSOVEREENKOMSTEN]]`, `[[COOKIETEKST]]`, `[[REACTIETERMIJN EN UITZONDERINGEN]]`, `[[KLACHT BIJ DE AUTORITEIT PERSOONSGEGEVENS]]` |
 | `/retour` | `[[HERROEPINGSRECHT]]`, `[[VOORWAARDEN EN BEDRAG]]` (niet leverbaar), `[[VOORWAARDEN]]` (afgelast/verplaatst, ongeldig verklaard), `[[ANDERE SITUATIES]]`, `[[WAT JE NOG MEER MOET MEESTUREN]]` |
-| `/hoe-het-werkt` | `[[WHATSAPP …]]` zolang `whatsappNummer` niet is ingevuld |
-| `/nieuwsbrief` | `[[NIEUWSBRIEF: hoe vaak en waarover je berichten stuurt]]` |
 | `/privacy` (fase 7) | `[[NIEUWSBRIEF: hoe lang je aanmeldgegevens bewaart na uitschrijven]]`, `[[WHATSAPP: rol van Meta en verwijzing naar hun privacybeleid]]`, `[[STATISTIEKEN: …]]` (Vercel Web Analytics) |
 
 **Laten nakijken**, naast de placeholders:
@@ -851,8 +849,8 @@ vertrouwensbalk verschijnt vanzelf zodra `kvkNummer` is ingevuld.
 - **Feitelijke zinnen:** de pagina's bevatten ook feitelijke beschrijvingen van wat de site doet
   (welke gegevens, welke cookies, terugbetaling via Mollie, levering per mail). Laat die ook
   meelezen.
-- **Beloftes op de site:** "geld volledig terug als we niet kunnen leveren" (/hoe-het-werkt,
-  vertrouwensbalk) moet hetzelfde zeggen als /voorwaarden en /retour. "Veilig betalen met …"
+- **Beloftes op de site:** "geld volledig terug als we niet kunnen leveren" (homepage,
+  eventpagina) moet hetzelfde zeggen als /voorwaarden en /retour. "Veilig betalen met …"
   (`betaalmethode`) klopt alleen als die methode in je Mollie-profiel aan staat.
 - **Nieuwsbrief:** de tekst bij de twee vinkjes (toestemming per kanaal).
 
@@ -900,15 +898,6 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
   (mailprogramma's tonen geen SVG). Nieuw logo of nieuwe kleuren? Draai het script opnieuw.
 - **Hover op het logo:** een lichtblauw rondje en een kleine schaal, alleen met een muis.
 
-### Strepen
-- **Wat:** diagonale strepen (45°, vanuit één hoek) in navy, lichter blauw, oranje en geel, half
-  doorzichtig over elkaar. Inline SVG uit [`src/lib/strepen.js`](src/lib/strepen.js): een vaste
-  lijst, dus elke keer hetzelfde.
-- **Waar:** groot in de hero (rechtsboven, achter de foto); klein in de hoek van "Komende events"
-  en bovenaan `/hoe-het-werkt`, `/aanvragen` en `/faq`. Nooit achter lopende tekst of formulieren.
-- **Beweging:** ze schuiven bij het laden in beeld, behalve bij "minder beweging"
-  (`prefers-reduced-motion`). Op mobiel zijn ze kleiner en vallen de helft van de strepen weg.
-
 ### Hover, focus en beweging
 - Hover-effecten staan alleen binnen `@media (hover: hover) and (pointer: fine)`. Op een
   touchscreen verbergt of verandert hover nooit iets.
@@ -916,19 +905,44 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
   gloed en tillen een paar pixels op. Bij "minder beweging" blijft alleen de gloed.
 - De focusrand is altijd zichtbaar bij toetsenbordgebruik.
 
-### Navigatie
-- **Menu:** Tickets, Hoe het werkt, Aanvragen, FAQ, Contact. Op een computer naast elkaar, op een
-  telefoon achter een **Menu**-knop (Escape sluit hem). Zonder JavaScript staat het menu gewoon
-  open.
+### De homepage: alles op één pagina
+De meeste bezoekers komen op een telefoon en raakten de weg kwijt in losse pagina's. Daarom staat
+alles op de homepage, in deze volgorde (tussen haakjes het id waar het menu naartoe springt):
+
+1. Kop en zoekbalk. Zoeken zonder een suggestie te kiezen filtert de events (`/?q=…#tickets`).
+2. Komende events (`#tickets`): horizontaal swipen met CSS scroll-snap. Events met het vinkje
+   "Uitgelicht" in de admin staan vooraan, de rest op datum.
+3. Aanvragen of verkopen (`#aanvragen`, `#verkopen`): één blok met een schakelaar. De schakelaar
+   bestaat uit twee gewone links; de `#` in de URL bepaalt welk formulier je ziet.
+4. Waarom Ticketmaatje, hoe het werkt (`#hoe-het-werkt`), FAQ (`#faq`), contact (`#contact`) en
+   nieuwsbrief (`#nieuwsbrief`).
+
+- **Menu:** gewone links naar die secties, ook vanaf andere pagina's. Tot 1080 px breed staat het
+  achter de **Menu**-knop: een popover van de browser zelf, zonder eigen JavaScript voor openen,
+  Escape of een tik ernaast.
+- **Oude adressen** (`/tickets`, `/aanvragen`, `/hoe-het-werkt`, `/faq`, `/contact`,
+  `/nieuwsbrief`) sturen met een 308 door naar hun sectie; zie `VERHUISD` in
+  [`src/hooks.server.js`](src/hooks.server.js). Verander je een id, pas dan ook die lijst en het
+  menu aan.
 - **Winkelwagen:** alleen een rond oranje icoon met een teller. Schermlezers horen "Winkelwagen,
   2 tickets" (verborgen tekst in de link, geen `aria-label`, zodat het aantal niet wegvalt).
+
+### Vindbaarheid in Google
+- **Eigen pagina's** hebben alleen wat los gevonden moet worden: elk event, `/tickets-verkopen` en
+  de juridische pagina's. Google ziet een stukje met een `#` niet als aparte pagina. Die pagina's
+  staan ook in `/sitemap.xml`.
+- **Titel, omschrijving en canonical** zet elke pagina met `src/lib/Seo.svelte`.
+- **Gegevens voor Google** (schema.org): bedrijf en site op de homepage; op een eventpagina datum,
+  plaats, prijs en of er nog tickets zijn (`InStock` of `SoldOut`).
+- **Winkelwagen en bedankpagina** hebben `noindex` en staan daarom juist niet in `robots.txt`:
+  Google moet de pagina kunnen openen om dat te zien.
 
 ### Eventpagina en badges
 - **Bovenaan:** de eventfoto met naam, datum en locatie. Daaronder de eigen beschrijving en
   eventueel de link naar de officiële site.
 - **Tickets per dag en soort,** met foto, aantal, prijs en een oranje koopknop. Tickets met
   dezelfde dag, soort en prijs zijn één regel; de knop pakt zelf een vrij ticket uit die groep
-  (`voegGroepToeAanWinkelwagen()`). Op `/tickets` dezelfde groepering, zonder foto's.
+  (`voegGroepToeAanWinkelwagen()`).
 - **Badges** (alleen uit echte data, berekend in
   [`src/lib/server/events.js`](src/lib/server/events.js)):
   - **"🔥 Nog maar X tickets"** als een event 1 tot en met `NOG_MAAR_VANAF` (3) beschikbare
@@ -936,17 +950,17 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
   - **"Veel gevraagd"** als er in de afgelopen `VEEL_GEVRAAGD_DAGEN` (7) dagen minstens
     `VEEL_GEVRAAGD_AANTAL` (5) tickets van het event zijn verkocht (betaald, niet terugbetaald;
     `verkocht_sinds()` in fase10.sql).
-- **Vier zekerheden** (`src/lib/Beloftes.svelte`): tickets per mail, WhatsApp (alleen met
-  nummer), veilig betalen, geld terug als we niet kunnen leveren (zoals in artikel 5 van de
-  voorwaarden).
-- **Eventkaarten** (homepage en "Uitgelicht" op `/tickets`, `src/lib/EventKaart.svelte`):
+- **Waarom bij ons** (`src/lib/Beloftes.svelte`, ook op de homepage): veilig betalen, tickets per
+  mail, geld terug als we niet kunnen leveren (artikel 5 van de voorwaarden), en WhatsApp en KvK
+  als die zijn ingevuld.
+- **Eventkaarten** (homepage, `src/lib/EventKaart.svelte`):
   - witte kaart met afgeronde hoeken en een subtiele schaduw; de hele kaart is één link;
   - bovenaan de eventfoto uit de admin over de volle breedte (4:3, bijgesneden, met alt-tekst),
     of een kleurverloop met de eventnaam;
   - linksboven een wit datumblokje (ZO / 12 / JUN), in de code een `<time>`; rechtsboven de
     oranje badge "Nog X tickets", alleen bij 3 of minder beschikbaar;
   - daaronder de naam (vet, maximaal 2 regels), de locatie in grijs en "v.a. **€X**";
-  - 4 kolommen op desktop, 2 op tablet, 1 op mobiel;
+  - naast elkaar in een strook die je horizontaal swipet, op elk scherm;
   - met een muis: lichte lift en een oranje gloed, en onderin de foto een strook met de eerste
     twee tickettypes en hun prijs. Op touch is die strook er niet.
 
@@ -958,9 +972,9 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 
 | Id | Waar | Fotograaf | Bron |
 |---|---|---|---|
-| `hero-dansen` | Homepage (hero) | Philipp | [Unsplash](https://unsplash.com/photos/people-dancing-during-sunset-KPkIpGg-GFE) |
-| `hero-vrienden` | Homepage (hero, desktop) | Duy Pham | [Unsplash](https://unsplash.com/photos/people-holding-shoulders-sitting-on-wall-Cecb0_8Hx-o) |
-| `hero-hartje` | /aanvragen | Anthony DELANOIX | [Unsplash](https://unsplash.com/photos/person-performing-heart-hand-gesture-hzgs56Ze49s) |
+| `hero-dansen` | Eventfoto (sfeer) | Philipp | [Unsplash](https://unsplash.com/photos/people-dancing-during-sunset-KPkIpGg-GFE) |
+| `hero-vrienden` | Eventfoto (sfeer) | Duy Pham | [Unsplash](https://unsplash.com/photos/people-holding-shoulders-sitting-on-wall-Cecb0_8Hx-o) |
+| `hero-hartje` | Eventfoto (sfeer) | Anthony DELANOIX | [Unsplash](https://unsplash.com/photos/person-performing-heart-hand-gesture-hzgs56Ze49s) |
 | `techno-groen` | Eventfoto (techno) | A J. | [Unsplash](https://unsplash.com/photos/people-dancing-inside-room-with-green-lights-A_0C42zmz1Q) |
 | `techno-laser` | Eventfoto (techno) | Aleksandr Popov | [Unsplash](https://unsplash.com/photos/a-group-of-people-standing-around-in-a-room-9vDdkxSCAD4) |
 | `techno-rood` | Eventfoto (techno) | Pim Myten | [Unsplash](https://unsplash.com/photos/people-partying-inside-room-m41k1lTzjVM) |
@@ -983,13 +997,10 @@ Betalingen die vóór de wissel zijn aangemaakt, houden hun oude webhook-URL. De
 | Pagina | Mobiel | Desktop |
 |---|---|---|
 | Header | Logo, Menu-knop, oranje winkelwagen; menu klapt uit onder de header | Logo links, menu en winkelwagen rechts op één regel |
-| `/` | Tekst en zoekbalk, daaronder de foto met strepen; vertrouwensbalk; eventkaarten onder elkaar | Tekst links, foto rechts met een tweede kleine foto en grote strepen; kaarten in 4 kolommen (tablet 2) met hover-strook |
-| `/tickets` | Per event een kop met fotootje, daaronder de soorten met prijs en een brede koopknop | Soorten op één regel: naam, prijs, knop |
+| `/` | Alles onder elkaar; events swipen, waarbij de volgende kaart net in beeld piept | Zelfde volgorde; vier kaarten in beeld, contact en nieuwsbrief naast elkaar |
+| `/tickets-verkopen` | Uitleg, formulier als witte kaart, drie stappen | Idem, 640 px breed |
 | `/event/[slug]` | Foto met naam en datum, beschrijving, tickets per dag (foto, soort, prijs, brede knop), zekerheden, disclaimer | Tickets links, de vier zekerheden rechts in een vaste kolom |
 | `/winkelwagen` | Lijst, totaal, e-mail, één disclaimerregel, brede oranje knop | Idem, smalle kolom |
-| `/faq` | Uitklapbare vragen onder elkaar, strepen in de hoek boven de kop | Idem, maximaal 720 px breed |
-| `/hoe-het-werkt` | Vijf kaarten onder elkaar, gecentreerd, knoppen onderaan | Idem, smalle gecentreerde kolom |
-| `/aanvragen` | Kop met strepen, foto, formulier als witte kaart | Idem, gecentreerd, 640 px breed |
 
 ### Apple Pay
 Geen code nodig. We gebruiken de **hosted checkout** van Mollie zonder vaste betaalmethode. Volgens
@@ -1029,7 +1040,7 @@ Alle kleuren, het lettertype en de maten van de winkel staan in
 - **Kleurverloop per event:** wordt berekend uit de naam van het event (`src/lib/eventkleur.js`),
   donker genoeg voor witte tekst bij elke tint.
 
-- **Logo, strepen, favicon en mail volgen mee.** Het logo en de strepen gebruiken de variabelen.
+- **Logo, strepen, favicon en mail volgen mee.** Het logo gebruikt de variabelen; de strepen staan op het deelplaatje.
   Na een kleurwijziging draai je `node scripts/maak-afbeeldingen.mjs logo` voor favicon,
   deelplaatje en mail-logo; de mailkleuren staan vast bovenin `src/lib/server/mail.js`.
 - **Tekstkleuren:** koppen en merkelementen in `--kleur-merk`, lopende tekst en eventnamen in
@@ -1065,7 +1076,7 @@ tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopk
 `--kleur-merk`.
 
 ## Aanvragen
-- **Formulier:** `/aanvragen` vraagt het event, het aantal (1–20), het e-mailadres en eventueel een
+- **Formulier:** Aanvragen op de homepage (`#aanvragen`) vraagt het event, het aantal (1–20), het e-mailadres en eventueel een
   telefoonnummer.
 - **Eventveld met suggesties:** typ en kies uit de komende events (pijltjes, Enter, Escape; een
   toegankelijke combobox). Kies je een event, dan vult de site de datum zelf in en verschijnen
@@ -1082,7 +1093,7 @@ tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopk
   is, maar slaat niets op.
 
 ## Nieuwsbrief
-- **Aanmelden:** op `/nieuwsbrief` met e-mail (verplicht) en telefoon (optioneel), plus twee aparte
+- **Aanmelden:** onderaan de homepage (`#nieuwsbrief`) met e-mail (verplicht) en telefoon (optioneel), plus twee aparte
   vinkjes: per e-mail en per WhatsApp/sms. Per kanaal wordt het tijdstip van toestemming
   opgeslagen.
 - **Double opt-in:** er gaat een mail met een bevestiglink (7 dagen geldig) en een uitschrijflink.
@@ -1098,20 +1109,21 @@ tekst op die kleur nog minstens 4,5:1 haalt. Let vooral op wit op `--kleur-koopk
 
 ### Nieuwsbriefpopup
 - **Wanneer:** na 8 seconden of na 50% scrollen, wat het eerst gebeurt. Nooit direct bij openen.
-- **Hoe vaak:** na sluiten 30 dagen niet meer; na aanmelden (in de popup of op `/nieuwsbrief`)
+- **Hoe vaak:** na sluiten 30 dagen niet meer; na aanmelden (in de popup of op de homepage)
   niet meer op dat apparaat. Dat staat in `localStorage` van de bezoeker; is dat geblokkeerd, dan
   verschijnt de popup voor de zekerheid niet. Instellen in
   [`src/lib/NieuwsbriefPopup.svelte`](src/lib/NieuwsbriefPopup.svelte) (`NA_SECONDEN`,
   `NA_SCROLLEN`) en [`src/lib/nieuwsbriefPopup.js`](src/lib/nieuwsbriefPopup.js)
   (`NIET_TONEN_DAGEN`).
-- **Niet op:** `/winkelwagen` (de checkout), `/bedankt`, `/nieuwsbrief` en de admin.
+- **Niet op:** eventpagina's, `/winkelwagen` (de checkout), `/bedankt`, `/nieuwsbrief/…` en de admin.
+  Ook niet terwijl iemand een formulier invult.
 - **Vorm:** op een computer een venster in het midden; op een telefoon een paneel onderaan van
   maximaal een half scherm (de inhoud scrolt). Een native `<dialog>`: de pagina erachter is
   onbereikbaar, dus de focus blijft in de popup. Sluiten met de sluitknop, Escape of een klik
   ernaast; daarna gaat de focus terug.
-- **Formulier:** hetzelfde als op `/nieuwsbrief` ([`NieuwsbriefFormulier.svelte`](src/lib/NieuwsbriefFormulier.svelte)):
-  losse vinkjes per kanaal, honeypot en double opt-in. In de popup verschijnt het telefoonveld pas
-  als je WhatsApp/sms aanvinkt.
+- **Formulier:** hetzelfde als op de homepage ([`NieuwsbriefFormulier.svelte`](src/lib/NieuwsbriefFormulier.svelte)):
+  losse vinkjes per kanaal, honeypot en double opt-in. Het telefoonveld verschijnt pas als je
+  WhatsApp/sms aanvinkt.
 
 Actieve aanmeldingen opzoeken:
 ```sql
@@ -1367,7 +1379,7 @@ Loop dit af op je productie-URL.
 **Moet opgelost zijn vóór live gaan:**
 - **Live gaan** kan nu: een live-key werkt in Production (zie [Mollie: test of live](#mollie-test-of-live)).
   Doe dat pas als de punten hieronder zijn opgelost.
-- **Verplichte pagina's zijn nog concept.** `/voorwaarden`, `/contact`, `/privacy` en `/retour`
+- **Verplichte pagina's zijn nog concept.** `/voorwaarden`, `/privacy` en `/retour`
   staan vol placeholders. Vul ze in en laat ze nakijken vóór Mollie je site beoordeelt (zie
   [Alle placeholders](#alle-placeholders)).
 - **Echte klanten krijgen nog geen bevestigingsmail** zolang je domein niet bij Resend
@@ -1384,12 +1396,17 @@ Loop dit af op je productie-URL.
 
 **Fase 10:**
 - **Volledige tekst over ongeldig verklaarde tickets** ontbreekt nog: artikel 6 van
-  `/voorwaarden` heeft een placeholder voor de gevolgen. `/faq` verwijst ernaar.
+  `/voorwaarden` heeft een placeholder voor de gevolgen. De FAQ verwijst ernaar.
 - **"Veel gevraagd"** verschijnt pas als er echte verkopen zijn; met de huidige (lege) orders nooit.
 - **Foto's per categorie:** 2 à 3 per soort event. Krijgen meerdere events dezelfde foto, voeg dan
   foto's toe (zie [Stockfoto's](#stockfotos)).
 - **Niet getest op een echte iPhone of in Safari;** wel in Chromium op 375 px en op desktop.
 - **Apple Pay** is niet getest (zie [Apple Pay](#apple-pay)).
+
+**One-page:**
+- **Wisselen tussen aanvragen en verkopen** heeft JavaScript nodig. Zonder JavaScript zie je
+  alleen Aanvragen; verkopen kan dan via `/tickets-verkopen` (link onderaan elke pagina).
+- **Niet getest op een echte iPhone of in Safari;** wel in Chromium op 320, 375, 768 en 1280 px.
 
 **Fase 11:**
 - **Trustpilot staat nog uit:** `trustpilotUrl`, business unit id en template id zijn leeg. De

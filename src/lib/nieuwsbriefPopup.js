@@ -38,7 +38,7 @@ export function popupGesloten() {
 	schrijf({ nietTonenTot: new Date(Date.now() + NIET_TONEN_DAGEN * 864e5).toISOString() });
 }
 
-/** Na aanmelden (popup of /nieuwsbrief): niet meer tonen op dit apparaat. */
+/** Na aanmelden (popup of homepage): niet meer tonen op dit apparaat. */
 export function nieuwsbriefAangemeld() {
 	schrijf({ aangemeld: true, nietTonenTot: new Date(Date.now() + NIET_TONEN_DAGEN * 864e5).toISOString() });
 }

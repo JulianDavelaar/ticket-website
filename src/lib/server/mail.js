@@ -304,8 +304,8 @@ export function bouwBevestigingsmail(order) {
 
 	const onderwerp = `Betaling ontvangen – bestelling ${nummer}`;
 
-	const levering = `Je tickets sturen we handmatig naar dit e-mailadres, meestal binnen ${w.levertijd}. Daarvoor krijg je een tweede e-mail. Deze mail is alleen de bevestiging van je betaling, geen toegangsbewijs.`;
-	// Wettelijk verplicht, maar rustig: één korte regel onderaan (volledige uitleg in /faq en /voorwaarden).
+	const levering = `Je tickets sturen we handmatig naar dit e-mailadres, ${w.levertijd}. Daarvoor krijg je een tweede e-mail. Deze mail is alleen de bevestiging van je betaling, geen toegangsbewijs.`;
+	// Wettelijk verplicht, maar rustig: één korte regel onderaan (volledige uitleg in de FAQ en /voorwaarden).
 	const disclaimer = 'Goed om te weten: doorverkochte tickets kunnen door de organisator ongeldig worden verklaard.';
 	const probleem =
 		nietLeverbaar > 0

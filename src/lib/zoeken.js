@@ -1,5 +1,5 @@
 // Zoeken in de beschikbare events: op naam (dus ook artiest) of plaats/zaal.
-// Mag zowel op de server (/tickets) als in de browser (suggesties onder de zoekbalk)
+// Mag zowel op de server (homepage) als in de browser (suggesties onder de zoekbalk)
 // draaien, zodat beide precies hetzelfde vinden.
 
 /** Hoofdletters en accenten maken niet uit: "Rotterdám" → "rotterdam". */

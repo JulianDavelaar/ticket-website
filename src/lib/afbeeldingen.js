@@ -22,56 +22,11 @@
 // ── 1. Vaste plekken ──────────────────────────────────────────────────────
 
 export const PLEKKEN = {
-	// Homepage, bovenaan (hero): de grote foto. Desktop rechts naast de kop, mobiel eronder.
-	// Wordt bijgesneden tot 4:3 (liggend). Advies: 1600×1200 px.
-	heroGroot: {
-		bestand: 'festival-confetti.webp',
-		klein: 'klein/festival-confetti.webp',
-		alt: 'Een regen van confetti boven juichend publiek voor een verlicht podium in het donker',
-		breedte: 1600,
-		hoogte: 1068
-	},
-
-	// Homepage, hero: de kleine foto die linksonder over de grote heen valt. Alleen op desktop.
-	// Wordt bijgesneden tot 16:10. Advies: 1200×750 px.
-	heroKlein: {
-		bestand: 'festival-vuurwerk.webp',
-		klein: 'klein/festival-vuurwerk.webp',
-		alt: 'Vuurwerk boven een overkapt podium, met juichend publiek ervoor',
-		breedte: 1600,
-		hoogte: 1067
-	},
-
-	// /aanvragen: de brede foto boven het formulier.
-	// Wordt bijgesneden tot 16:7 (breed en laag). Advies: 1600×700 px.
-	aanvragen: {
-		bestand: 'hero-hartje.webp',
-		klein: 'klein/hero-hartje.webp',
-		alt: 'Iemand in het publiek maakt een hartje met de handen richting het podium',
-		breedte: 1600,
-		hoogte: 1066
-	},
-
-	// /tickets-verkopen: de brede foto boven het formulier (net als /aanvragen).
-	// Wordt bijgesneden tot 16:7 (breed en laag). Advies: 1600×700 px.
-	verkopen: {
-		bestand: 'festival-handen.webp',
-		klein: 'klein/festival-handen.webp',
-		alt: 'Festivalgangers steken hun handen in de lucht bij zonsondergang',
-		breedte: 1600,
-		hoogte: 1066
-	},
-
-	// Reserve voor een event zonder eigen foto (homepage, /tickets, eventpagina).
+	// Reserve voor een event zonder eigen foto (homepage en eventpagina).
 	// null = een kleurverloop met de eventnaam (standaard).
 	// Of bv. { bestand: 'mijn-foto.webp', alt: '' } (alt leeg: de naam staat er al naast).
 	// Wordt bijgesneden tot 16:9 op de kaarten en tot een brede strook op de eventpagina.
-	eventZonderFoto: null,
-
-	// Reserve voor een tickettype zonder eigen foto (eventpagina, naast de prijs).
-	// null = de foto van het event (of, als die er ook niet is, eventZonderFoto).
-	// Klein vlak, wordt bijgesneden. Advies: 600×600 px.
-	tickettypeZonderFoto: null
+	eventZonderFoto: null
 };
 
 // ── 2. Fotobibliotheek: hieruit kies je in de admin ───────────────────────
@@ -83,7 +38,7 @@ export const PLEKKEN = {
 
 /** @type {(Afbeelding & { id: string, categorie: string, fotograaf: string, bron: string, licentie: string })[]} */
 export const FOTOBIBLIOTHEEK = [
-	// ── Sfeer (homepage, /aanvragen); ook te kiezen als eventfoto ──
+	// ── Sfeer: eventfoto ──
 	{
 		id: 'hero-vrienden',
 		categorie: 'hero',

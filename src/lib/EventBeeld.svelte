@@ -1,9 +1,8 @@
 <!--
-	Afbeelding van een event (of tickettype), uit src/lib/afbeeldingen.js:
+	Afbeelding van een event, uit src/lib/afbeeldingen.js:
 	  1. de gekozen foto (afbeelding),
-	  2. anders de reserve (bv. de eventfoto bij een tickettype zonder eigen foto),
-	  3. anders de vaste reserve-afbeelding (PLEKKEN.eventZonderFoto / tickettypeZonderFoto),
-	  4. anders een kleurverloop met de eventnaam.
+	  2. anders de vaste reserve-afbeelding (PLEKKEN.eventZonderFoto),
+	  3. anders een kleurverloop met de eventnaam.
 	Standaard decoratief (alt=""), want de naam staat er als tekst naast. Met
 	beschrijf=true krijgt de foto de alt-tekst uit afbeeldingen.js (eventkaarten). Met
 	alt="…" een eigen alt-tekst (bv. de grote foto op de eventpagina, voor Google).
@@ -15,7 +14,7 @@
 
 	/**
 	 * @type {{
-	 *   afbeelding?: string | null, reserve?: string | null, soort?: 'event' | 'tickettype',
+	 *   afbeelding?: string | null,
 	 *   naam: string, slug: string,
 	 *   sizes?: string, voorrang?: boolean, toonNaam?: boolean, beschrijf?: boolean, alt?: string | null, class?: string
 	 * }}
@@ -23,8 +22,6 @@
 	 */
 	let {
 		afbeelding = null,
-		reserve = null,
-		soort = 'event',
 		naam,
 		slug,
 		sizes = '(min-width: 960px) 360px, (min-width: 600px) 50vw, 100vw',
@@ -35,12 +32,7 @@
 		class: klasse = ''
 	} = $props();
 
-	const foto = $derived(
-		bibliotheekFoto(afbeelding) ??
-			bibliotheekFoto(reserve) ??
-			(soort === 'tickettype' ? PLEKKEN.tickettypeZonderFoto : null) ??
-			PLEKKEN.eventZonderFoto
-	);
+	const foto = $derived(bibliotheekFoto(afbeelding) ?? PLEKKEN.eventZonderFoto);
 	const bron = $derived(foto ? imgBron(foto) : null);
 </script>
 

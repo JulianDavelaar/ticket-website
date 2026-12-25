@@ -12,5 +12,5 @@
 
 <p class="disclaimer {klasse}">
 	Goed om te weten: alle tickets op deze site worden doorverkocht. De organisator van een evenement kan
-	doorverkochte tickets ongeldig verklaren. <a href="/faq#geldigheid">Wat betekent dat?</a>
+	doorverkochte tickets ongeldig verklaren. <a href="/#geldigheid">Wat betekent dat?</a>
 </p>
